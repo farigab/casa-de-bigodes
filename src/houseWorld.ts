@@ -311,7 +311,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       : [...Array.from(actors.values(), actor => actor.root), ...props.values()];
     const intersection = ray.intersectObjects(objects, true)[0];
     let target = intersection?.object;
-    while (target && !target.userData.pick) target = target.parent ?? undefined;
+    while (target && !target.userData.pick && target.parent) target = target.parent;
     if (target?.userData.pick) { onPick(target.userData.pick as MapPick); return; }
     if (!ray.ray.intersectPlane(floor, hit)) return;
     if (!options.editing && options.view === 'all' && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {

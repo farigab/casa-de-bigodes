@@ -250,7 +250,11 @@ function CatDetails({ id, game, now, feedback, onCare, onAdopt }: {
           </select>
         </label>
         <button className="button button--primary" disabled={wait > 0 || !selected}
-          onClick={() => selected && onCare({ type: 'care', cat: id, activity: training ? 'practice' : 'explore', item: selected })}>
+          onClick={() => {
+            if (!selected) return;
+            if (training) onCare({ type: 'care', cat: id, activity: 'practice', item: selected });
+            else onCare({ type: 'care', cat: id, activity: 'explore', item: selected });
+          }}>
           <Icon name="spark" /> {training ? 'Treinar' : 'Experimentar'}
         </button>
       </div>}
@@ -299,7 +303,11 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
         </select>
       </label>
       <button className="button button--quiet" disabled={!trainee || wait > 0}
-        onClick={() => trainee && onCare({ type: 'care', cat: trainee, activity: training ? 'practice' : 'explore', item: id })}>
+        onClick={() => {
+          if (!trainee) return;
+          if (training) onCare({ type: 'care', cat: trainee, activity: 'practice', item: id });
+          else onCare({ type: 'care', cat: trainee, activity: 'explore', item: id });
+        }}>
         <Icon name="spark" /> {training ? 'Treinar' : 'Apresentar'}
       </button>
     </div>}
