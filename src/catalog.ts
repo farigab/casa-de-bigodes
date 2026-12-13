@@ -55,6 +55,18 @@ export type CatId = keyof typeof cats;
 export const catIds = Object.keys(cats) as CatId[];
 export const starterCats: CatId[] = ['canela', 'nina'];
 
+// Baseline heritable values. Future offspring can store an interpolated genome
+// while using the same actor, behavior and locomotion systems as every cat.
+export type CatGenes = { agility: number; curiosity: number; playfulness: number; sociability: number; energy: number };
+export const catGenes = {
+  canela: { agility: .92, curiosity: .55, playfulness: .68, sociability: .54, energy: .78 },
+  nina: { agility: .46, curiosity: .88, playfulness: .36, sociability: .48, energy: .40 },
+  bento: { agility: .80, curiosity: .72, playfulness: .55, sociability: .67, energy: .73 },
+  eclipse: { agility: .66, curiosity: .96, playfulness: .64, sociability: .38, energy: .62 },
+  nuvem: { agility: .34, curiosity: .43, playfulness: .31, sociability: .62, energy: .27 },
+  pingo: { agility: .74, curiosity: .70, playfulness: .94, sociability: .91, energy: .86 },
+} as const satisfies Record<CatId, CatGenes>;
+
 export const bondHints = {
   canela: ['Ela passa mais tempo olhando para cima do que para baixo.', 'Também gosta de subir com calma, um degrau por vez.'],
   nina: ['Ela costuma procurar um lugar macio por onde passe um raio de sol.', 'Quando quer ficar quieta, procura um teto baixinho e paredes de vime.'],

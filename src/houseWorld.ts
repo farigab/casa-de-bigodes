@@ -1,8 +1,10 @@
 import * as T from 'three';
 import { activityFor, findItem, type GameState } from './game.ts';
-import { cats, type CatId, type FurnitureId } from './catalog.ts';
+import { cats, catGenes, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
+import { chooseAutonomousIntent } from './catBehavior.ts';
+import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { areaIds, areas, dimensions, slotById, slots, type HouseView, type Point, type SlotId } from './house.ts';
-import { houseObstacles, nearestFloor, passable, walkingRoute, walkableSegment } from './houseNavigation.ts';
+import { houseObstacles, nearestFloor, passable, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
@@ -14,13 +16,18 @@ export type WorldOptions = { game: GameState; view: HouseView; zoom: number; edi
 type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number };
 type Actor = ReturnType<typeof makeCat> & {
-  id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean; resting: boolean;
+  id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
+  resting: boolean; genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; randomSeed: number;
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
   active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
 
 const clamp = T.MathUtils.clamp;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+function nextRandom(actor: Actor) {
+  actor.randomSeed = (Math.imul(actor.randomSeed, 1664525) + 1013904223) >>> 0;
+  return actor.randomSeed / 0x1_0000_0000;
+}
 
 export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
@@ -140,7 +147,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     obstacles = houseObstacles(game.layout);
   }
 
-  function makeActor(id: CatId, n: number): Actor {
+  function makeActor(id: CatId, n: number, genes: CatGenes = catGenes[id]): Actor {
     const cat = makeCat(id, model);
     const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
@@ -153,7 +160,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     label.addEventListener('click', () => onPick({ kind: 'cat', id }));
     overlay.append(label);
     scene.add(cat.root);
-    return { ...cat, id, label, path: [], needsRoute: true, resting: false };
+    return { ...cat, id, label, path: [], needsRoute: true, resting: false, genes, profile: profileForCat(id, genes),
+      velocity: { x: 0, z: 0 }, decisionAt: 0, randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
   }
 
   function setTargets(game: GameState) {
@@ -190,10 +198,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         && (!previous.landing || distance(previous.landing, destination.landing!) < .01)) return;
       actor.target = destination;
       actor.needsRoute = true;
+      actor.path = [];
+      actor.decisionAt = 0;
     });
   }
 
   function jumpTo(actor: Actor, destination: T.Vector3) {
+    actor.velocity.x = 0;
+    actor.velocity.z = 0;
     actor.jump = { from: actor.root.position.clone(), to: destination, elapsed: 0,
       duration: .39 + Math.abs(destination.y - actor.root.position.y) * .20 };
     actor.root.rotation.y = Math.atan2(destination.x - actor.root.position.x, destination.z - actor.root.position.z);
@@ -231,32 +243,17 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         actor.needsRoute = false;
       }
     } else if (actor.path.length > 0) {
-      const point = actor.path[0];
-      const gap = distance(position, point);
-      if (gap < .08) actor.path.shift();
-      else {
-        const travel = Math.min(gap, dt * 2.15);
-        const x = (point.x - position.x) / gap;
-        const z = (point.z - position.z) / gap;
-        let step = { x: position.x + x * travel, z: position.z + z * travel };
-        const neighbors = Array.from(actors.values()).filter(other => other !== actor && Math.abs(other.root.position.y - position.y) < .33);
-        const clear = (next: Point) => neighbors.every(other => {
-          const gap = distance(next, other.root.position);
-          return gap > .55 || gap >= distance(position, other.root.position);
-        });
-        if (!clear(step)) {
-          const side = { x: position.x + (x - z * .8) * travel, z: position.z + (z + x * .8) * travel };
-          if (clear(side) && walkableSegment(position, side, obstacles)) step = side;
-          else step = position;
-        }
-        moving = step !== position && walkableSegment(position, step, obstacles);
-        if (moving) {
-          position.set(step.x, 0, step.z);
-          const heading = Math.atan2(x, z);
-          actor.root.rotation.y += Math.atan2(Math.sin(heading - actor.root.rotation.y), Math.cos(heading - actor.root.rotation.y)) * Math.min(1, dt * 12);
-          const screenDirection = x * .894 - z * .447;
-          actor.sprite.scale.x = Math.sign(screenDirection || 1) * .91;
-        }
+      const neighbors = Array.from(actors.values())
+        .filter(other => other !== actor && Math.abs(other.root.position.y - position.y) < .33)
+        .map(other => ({ x: other.root.position.x, z: other.root.position.z }));
+      const step = steerAlongPath(position, actor.velocity, actor.path, dt, actor.profile, obstacles, neighbors);
+      moving = step.moving;
+      if (step.blocked) { actor.needsRoute = true; actor.path = []; }
+      if (moving) {
+        actor.root.rotation.y += Math.atan2(Math.sin(step.heading - actor.root.rotation.y), Math.cos(step.heading - actor.root.rotation.y))
+          * (1 - Math.exp(-actor.profile.turnSpeed * dt));
+        const screenDirection = Math.sin(step.heading) * .894 - Math.cos(step.heading) * .447;
+        actor.sprite.scale.x = Math.sign(screenDirection || 1) * .91;
       }
     } else if (destination.landing && !actor.perch && distance(position, destination.ground) < .24) {
       actor.perch = destination.ground;
@@ -268,13 +265,34 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const wave = reduce.matches ? 0 : time * 13;
     actor.resting = rest;
     actor.setPose(rest ? 'rest' : moving ? 'walk' : 'idle', time);
-    const bob = reduce.matches ? 0 : moving ? Math.abs(Math.sin(wave)) * .07 : play ? Math.max(0, Math.sin(time * 2.7) - .45) * .20 : Math.sin(time * 2 + actor.id.length) * .016;
+    const stride = Math.abs(Math.sin(wave));
+    const bob = reduce.matches ? 0 : moving ? .035 + stride * .145 : play ? Math.max(0, Math.sin(time * 2.7) - .4) * .23 : Math.sin(time * 2 + actor.id.length) * .024;
     actor.sprite.position.y = .015 + bob;
-    actor.sprite.scale.x = Math.sign(actor.sprite.scale.x || 1) * .91;
-    actor.sprite.scale.y = rest ? .88 : moving ? 1.10 + Math.abs(Math.sin(wave)) * .035 : 1.12 + (play ? bob * .16 : 0);
-    actor.sprite.material.rotation = reduce.matches ? 0 : moving ? Math.sin(wave) * .035 : play ? Math.sin(time * 2.7) * .055 : Math.sin(time * 1.7 + actor.id.length) * .012;
+    actor.sprite.scale.x = Math.sign(actor.sprite.scale.x || 1) * (moving ? .91 + stride * .045 : rest ? .88 : .91);
+    actor.sprite.scale.y = rest ? .86 : moving ? 1.03 + stride * .13 : 1.10 + Math.sin(time * 2 + actor.id.length) * .025 + (play ? bob * .15 : 0);
+    actor.sprite.material.rotation = reduce.matches ? 0 : moving ? Math.sin(wave) * .095 : play ? Math.sin(time * 2.7) * .07 : Math.sin(time * 1.7 + actor.id.length) * .025;
     actor.shadow.position.y = .014 - position.y;
     actor.shadow.scale.set(.38 + bob * .12, .25 + bob * .06, 1);
+
+    const currentTarget = actor.target;
+    const settled = currentTarget && !actor.needsRoute && !actor.jump && actor.path.length === 0
+      && Math.hypot(actor.velocity.x, actor.velocity.z) < .08
+      && (!currentTarget.landing || !!actor.perch);
+    if (settled && currentTarget) {
+      if (!actor.decisionAt) {
+        const pause = currentTarget.pose === 'rest' ? 4.5 : currentTarget.pose === 'play' ? 2.2 : 1.6;
+        actor.decisionAt = time + pause + nextRandom(actor) * (2.5 + (1 - actor.genes.energy) * 2.5);
+      } else if (time >= actor.decisionAt) {
+        const neighbors = Array.from(actors.values()).filter(other => other !== actor)
+          .map(other => ({ x: other.root.position.x, z: other.root.position.z }));
+        const intent = chooseAutonomousIntent(actor.id, { x: position.x, z: position.z }, options!.game.layout,
+          obstacles, () => nextRandom(actor), neighbors, actor.genes);
+        actor.target = { ...intent, pose: intent.pose };
+        actor.path = [];
+        actor.needsRoute = true;
+        actor.decisionAt = 0;
+      }
+    }
   }
 
   function animate(milliseconds: number) {
