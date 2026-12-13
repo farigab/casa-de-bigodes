@@ -909,17 +909,24 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .door-portrait { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #dfe8e6; }
 .door-portrait .sprite { width: 42px; }
 
-.app--editing .home-layout { grid-template-columns: minmax(0, 1fr); }
-.app--editing .world-stage { height: clamp(250px, min(66svh, calc(100svh - 336px)), 705px); }
+.app--editing .home-layout {
+  --edit-map-height: clamp(250px, min(66svh, calc(100svh - 336px)), 705px);
+  grid-template-columns: minmax(0, 1fr); align-items: stretch;
+}
+.app--editing .world-panel { display: grid; align-items: center; }
+.app--editing .world-stage { height: var(--edit-map-height); }
 .app--editing .world-stage--plan { height: auto; }
-.app--editing .world-zoom { bottom: 0; }
+.app--editing .world-zoom { top: 50%; transform: translateY(calc(var(--edit-map-height) / 2 - 100%)); }
 .edit-dock {
   width: min(100%, 925px); margin: 14px auto 0; overflow: hidden; padding: 12px;
   border-radius: 28px; background: var(--paper);
 }
 .edit-inventory-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
 .edit-inventory-row[data-paged="true"] { gap: 8px; }
-.edit-dock .inventory { grid-column: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; min-width: 0; padding: 0; }
+.edit-inventory-pages { grid-column: 2; display: grid; min-width: 0; }
+/* Let the tallest page size the shelf so changing pages cannot move the map. */
+.edit-dock .inventory { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; min-width: 0; padding: 0; }
+.edit-dock .inventory[inert] { visibility: hidden; }
 .edit-page { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--soft-green); font-size: 25px; line-height: 1; }
 .edit-page:hover:not([aria-disabled="true"]) { background: var(--canvas); }
 .edit-page[aria-disabled="true"] { opacity: .45; cursor: default; }
@@ -1162,7 +1169,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--editing .world-stage { height: clamp(265px, 47svh, 440px); }
   .app--editing .world-stage--plan { height: auto; }
   .app--editing .world-toolbar { left: var(--gutter); right: var(--gutter); }
-  .app--editing .world-zoom { right: var(--gutter); }
+  .app--editing .world-zoom { top: auto; right: var(--gutter); bottom: 0; transform: none; }
   .edit-dock { margin-top: auto; }
   .edit-dock .inventory { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .edit-inventory-row[data-paged="true"] { gap: 4px; }

@@ -148,7 +148,6 @@ function DecorationInventory({ items, game, selected, showUnlocks, onItem, onCat
   const perPage = compact ? 3 : 5;
   const pages = Math.ceil((items.length + Number(showUnlocks)) / perPage);
   const page = Math.max(0, Math.min(pageIndex, pages - 1));
-  const start = page * perPage;
   const selectedIndex = selected ? items.indexOf(selected) : -1;
 
   useEffect(() => {
@@ -165,12 +164,16 @@ function DecorationInventory({ items, game, selected, showUnlocks, onItem, onCat
   return <div className="edit-inventory-row" data-paged={pages > 1}>
     {pages > 1 && <button type="button" className="edit-page" aria-label="Objetos anteriores" aria-controls="edit-inventory"
       aria-disabled={page === 0} onClick={() => { if (page > 0) setPage(page - 1); }}>‹</button>}
-    <div className="inventory" id="edit-inventory">
-      {items.slice(start, start + perPage).map(id => <FurnitureCard id={id} game={game} key={id} compact selected={selected === id}
-        onClick={() => onItem(id)} />)}
-      {showUnlocks && page === pages - 1 && <button type="button" className="dock-unlocks" onClick={onCatalog}>
-        <strong>No nível {houseProgress(game).level + 1}</strong><span>Ver catálogo</span>
-      </button>}
+    <div className="edit-inventory-pages" id="edit-inventory">
+      {Array.from({ length: pages }, (_, index) => (
+        <div className="inventory" key={index} inert={index !== page}>
+          {items.slice(index * perPage, (index + 1) * perPage).map(id => <FurnitureCard id={id} game={game} key={id} compact
+            selected={selected === id} onClick={() => onItem(id)} />)}
+          {showUnlocks && index === pages - 1 && <button type="button" className="dock-unlocks" onClick={onCatalog}>
+            <strong>No nível {houseProgress(game).level + 1}</strong><span>Ver catálogo</span>
+          </button>}
+        </div>
+      ))}
     </div>
     {pages > 1 && <button type="button" className="edit-page" aria-label="Próximos objetos" aria-controls="edit-inventory"
       aria-disabled={page + 1 === pages} onClick={() => { if (page + 1 < pages) setPage(page + 1); }}>›</button>}
