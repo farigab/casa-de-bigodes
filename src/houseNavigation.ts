@@ -1,0 +1,122 @@
+import { dimensions, houseWalls, slots, type Obstacle, type Point } from './house.ts';
+import type { Layout } from './game.ts';
+
+const columns = 32;
+const rows = 28;
+const step = .5;
+const origin = { x: -7.75, z: -6.75 };
+const bodyRadius = .22;
+
+export function houseObstacles(layout: Layout): Obstacle[] {
+  const obstacles = [...houseWalls];
+  for (const slot of slots) {
+    const item = layout[slot.id];
+    if (!item || item === 'rug') continue;
+    const [width, depth] = dimensions[item];
+    obstacles.push({ x: slot.x, z: slot.z, halfWidth: width / 2, halfDepth: depth / 2 });
+  }
+  return obstacles;
+}
+
+export function passable(point: Point, obstacles: readonly Obstacle[]): boolean {
+  return Math.abs(point.x) <= 7.74 && Math.abs(point.z) <= 6.74 && !obstacles.some(wall =>
+    Math.abs(point.x - wall.x) < wall.halfWidth + bodyRadius &&
+    Math.abs(point.z - wall.z) < wall.halfDepth + bodyRadius);
+}
+
+function cellPoint(cell: number): Point {
+  return { x: origin.x + (cell % columns) * step, z: origin.z + Math.floor(cell / columns) * step };
+}
+
+function distance(a: Point, b: Point) {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+export function walkableSegment(a: Point, b: Point, obstacles: readonly Obstacle[]): boolean {
+  const samples = Math.max(1, Math.ceil(distance(a, b) / .12));
+  for (let index = 0; index <= samples; index++) {
+    const t = index / samples;
+    if (!passable({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, obstacles)) return false;
+  }
+  return true;
+}
+
+export function nearestFloor(point: Point, obstacles: readonly Obstacle[]): Point {
+  if (passable(point, obstacles)) return point;
+  let nearest = point;
+  let cost = Infinity;
+  for (let cell = 0; cell < columns * rows; cell++) {
+    const candidate = cellPoint(cell);
+    const gap = distance(candidate, point);
+    if (gap < cost && passable(candidate, obstacles)) {
+      nearest = candidate;
+      cost = gap;
+    }
+  }
+  return nearest;
+}
+
+export function walkingRoute(from: Point, to: Point, obstacles: readonly Obstacle[]): Point[] {
+  const target = nearestFloor(to, obstacles);
+  if (walkableSegment(from, target, obstacles)) return [target];
+
+  const grid = Array.from({ length: columns * rows }, (_, cell) => cellPoint(cell));
+  const floor = grid.map(point => passable(point, obstacles));
+  function nearestCell(point: Point) {
+    let best = -1;
+    let cost = Infinity;
+    grid.forEach((position, index) => {
+      const gap = distance(position, point);
+      if (floor[index] && gap < cost && walkableSegment(point, position, obstacles)) {
+        best = index;
+        cost = gap;
+      }
+    });
+    return best;
+  }
+  const start = nearestCell(from);
+  const goal = nearestCell(target);
+  if (start === -1 || goal === -1) return [];
+
+  const open = new Set([start]);
+  const parent = new Int32Array(grid.length).fill(-1);
+  const costs = new Float64Array(grid.length).fill(Infinity);
+  costs[start] = 0;
+  while (open.size > 0) {
+    let current = -1;
+    let estimated = Infinity;
+    for (const candidate of open) {
+      const score = costs[candidate] + distance(grid[candidate], grid[goal]);
+      if (score < estimated) { estimated = score; current = candidate; }
+    }
+    if (current === goal) {
+      const raw = [target];
+      for (let at = goal; at !== -1; at = parent[at]) raw.push(grid[at]);
+      raw.reverse();
+      const route: Point[] = [];
+      let previous = from;
+      for (let at = 0; at < raw.length;) {
+        let far = raw.length - 1;
+        while (far > at && !walkableSegment(previous, raw[far], obstacles)) far--;
+        previous = raw[far];
+        route.push(previous);
+        at = far + 1;
+      }
+      return route;
+    }
+    open.delete(current);
+    const col = current % columns;
+    const row = Math.floor(current / columns);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if ((!dx && !dz) || col + dx < 0 || col + dx >= columns || row + dz < 0 || row + dz >= rows) continue;
+      const next = current + dx + dz * columns;
+      if (!floor[next] || !walkableSegment(grid[current], grid[next], obstacles)) continue;
+      const cost = costs[current] + Math.hypot(dx, dz) * step;
+      if (cost >= costs[next]) continue;
+      parent[next] = current;
+      costs[next] = cost;
+      open.add(next);
+    }
+  }
+  return [];
+}

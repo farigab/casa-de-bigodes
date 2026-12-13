@@ -1,0 +1,352 @@
+import * as T from 'three';
+import { activityFor, type GameState } from './game.ts';
+import { cats, type CatId, type FurnitureId } from './catalog.ts';
+import { areaIds, areas, dimensions, slotById, slots, type HouseView, type Point, type SlotId } from './house.ts';
+import { houseObstacles, nearestFloor, passable, walkingRoute, walkableSegment } from './houseNavigation.ts';
+import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
+
+export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
+  | { kind: 'slot'; id: SlotId } | { kind: 'area'; id: Exclude<HouseView, 'all'> };
+export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null };
+
+type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
+type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number };
+type Actor = ReturnType<typeof makeCat> & {
+  id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
+};
+
+const clamp = T.MathUtils.clamp;
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void) {
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  renderer.setClearColor('#dce5cc');
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  host.append(renderer.domElement);
+
+  const overlay = document.createElement('div');
+  overlay.className = 'world-overlay';
+  host.append(overlay);
+  const model = new Models();
+  const scene = new T.Scene();
+  scene.add(makeHouse(model));
+  scene.add(new T.HemisphereLight('#fff6e1', '#7e927a', 2.3));
+  const sun = new T.DirectionalLight('#ffe7bb', 2.6);
+  sun.position.set(-6, 14, 10);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -14;
+  sun.shadow.camera.right = 14;
+  sun.shadow.camera.top = 13;
+  sun.shadow.camera.bottom = -13;
+  sun.shadow.camera.far = 35;
+  sun.shadow.normalBias = .027;
+  sun.shadow.bias = -.0002;
+  scene.add(sun);
+
+  const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
+  const lookAt = new T.Vector3(0, .14, 0);
+  const offset = new T.Vector3(9.5, 17, 19);
+  const projector = new T.Vector3();
+  const ray = new T.Raycaster();
+  const pointer = new T.Vector2();
+  const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  const hit = new T.Vector3();
+  const physical = new Map<FurnitureId, T.Group>();
+  const props = new Map<FurnitureId, T.Group>();
+  const actors = new Map<CatId, Actor>();
+  const placements = new Map<SlotId, T.Group>();
+  const cameraLabels = new Map<Exclude<HouseView, 'all'>, HTMLButtonElement>();
+  const placementGroup = new T.Group();
+  scene.add(placementGroup);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let options: WorldOptions | undefined;
+  let previousPlan = '';
+  let previousDecor = '';
+  let obstacles = houseObstacles({});
+  let width = 1;
+  let height = 1;
+  let frame = 0;
+  let earlier = 0;
+  let scale = 1;
+
+  for (const id of areaIds) {
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'world-room-label';
+    label.textContent = areas[id].name;
+    label.style.setProperty('--room-color', areas[id].color);
+    label.addEventListener('click', () => onPick({ kind: 'area', id }));
+    cameraLabels.set(id, label);
+    overlay.append(label);
+  }
+
+  for (const slot of slots) {
+    const marker = new T.Group();
+    marker.position.set(slot.x, .065, slot.z);
+    marker.userData.pick = { kind: 'slot', id: slot.id } satisfies MapPick;
+    model.disc(marker, slot.feature === 'sun' ? '#ffce78' : '#eaf1db', 0, 0, 0, .38, .035);
+    model.disc(marker, '#8cae76', 0, .025, 0, .29, .026);
+    model.box(marker, '#fffbe3', 0, .043, 0, .30, .03, .045);
+    model.box(marker, '#fffbe3', 0, .043, 0, .044, .03, .30);
+    placements.set(slot.id, marker);
+    placementGroup.add(marker);
+  }
+
+  function resize() {
+    width = Math.max(1, host.clientWidth);
+    height = Math.max(1, host.clientHeight);
+    renderer.setSize(width, height, false);
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  resize();
+
+  function putLabel(label: HTMLElement, x: number, y: number, z: number) {
+    projector.set(x, y, z).project(camera);
+    const visible = projector.z > -1 && projector.z < 1 && Math.abs(projector.x) < 1 && Math.abs(projector.y) < 1;
+    label.style.visibility = visible ? 'visible' : 'hidden';
+    if (visible) label.style.transform = `translate3d(${(projector.x + 1) * width / 2}px,${(1 - projector.y) * height / 2}px,0) translate(-50%,-50%)`;
+  }
+
+  function setDecor(game: GameState) {
+    for (const prop of props.values()) scene.remove(prop);
+    props.clear();
+    for (const slot of slots) {
+      const id = game.layout[slot.id];
+      if (!id) continue;
+      let model3d = physical.get(id);
+      if (!model3d) {
+        model3d = makeFurniture(id, model);
+        model3d.userData.pick = { kind: 'item', id } satisfies MapPick;
+        physical.set(id, model3d);
+      }
+      model3d.position.set(slot.x, 0, slot.z);
+      props.set(id, model3d);
+      scene.add(model3d);
+    }
+    obstacles = houseObstacles(game.layout);
+  }
+
+  function makeActor(id: CatId, n: number): Actor {
+    const cat = makeCat(id, model);
+    const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
+    cat.root.position.set(start.x, 0, start.z);
+    cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'world-cat-label';
+    label.textContent = cats[id].name;
+    label.setAttribute('aria-label', `Abrir ficha de ${cats[id].name}`);
+    label.addEventListener('click', () => onPick({ kind: 'cat', id }));
+    overlay.append(label);
+    scene.add(cat.root);
+    return { ...cat, id, label, path: [], needsRoute: true };
+  }
+
+  function setTargets(game: GameState) {
+    const reserved: Point[] = [];
+    const elevated = new Set<SlotId>();
+    game.residents.forEach((id, index) => {
+      let actor = actors.get(id);
+      if (!actor) { actor = makeActor(id, index); actors.set(id, actor); }
+      const action = activityFor(id, game.layout, Math.max(1, game.cycle));
+      const slot = action.slot && slotById.get(action.slot);
+      const item = action.slot && game.layout[action.slot];
+      let destination: MotionTarget;
+      if (slot && item) {
+        const [w, d, h] = dimensions[item];
+        const sides = [
+          { x: slot.x, z: slot.z + d / 2 + .36 }, { x: slot.x + w / 2 + .37, z: slot.z },
+          { x: slot.x - w / 2 - .37, z: slot.z }, { x: slot.x, z: slot.z - d / 2 - .36 },
+        ].filter(point => passable(point, obstacles) && reserved.every(other => distance(point, other) > .76));
+        sides.sort((a, b) => distance(actor!.root.position, a) - distance(actor!.root.position, b));
+        const ground = sides[0] ?? nearestFloor({ x: slot.x - .85, z: slot.z + .85 }, obstacles);
+        const useTop = (action.kind === 'climb' || action.kind === 'rest') && !elevated.has(slot.id) && item !== 'bed';
+        if (useTop) elevated.add(slot.id);
+        const landing = useTop ? new T.Vector3(slot.x + (item === 'steps' ? .39 : 0), h, slot.z) : undefined;
+        destination = { ground, landing, pose: action.kind };
+      } else {
+        const room = areas[areaIds[(Math.floor(game.cycle / 2) + index) % areaIds.length]];
+        const ground = nearestFloor({ x: room.x + (index % 2 ? -.8 : .65), z: room.z + (index % 3 - 1) * .66 }, obstacles);
+        destination = { ground, pose: 'idle' };
+      }
+      reserved.push(destination.ground);
+      const previous = actor.target;
+      if (previous && previous.pose === destination.pose && distance(previous.ground, destination.ground) < .01
+        && previous.landing?.y === destination.landing?.y && (!!previous.landing === !!destination.landing)
+        && (!previous.landing || distance(previous.landing, destination.landing!) < .01)) return;
+      actor.target = destination;
+      actor.needsRoute = true;
+    });
+  }
+
+  function jumpTo(actor: Actor, destination: T.Vector3) {
+    actor.jump = { from: actor.root.position.clone(), to: destination, elapsed: 0,
+      duration: .39 + Math.abs(destination.y - actor.root.position.y) * .20 };
+    actor.root.rotation.y = Math.atan2(destination.x - actor.root.position.x, destination.z - actor.root.position.z);
+  }
+
+  function updateActor(actor: Actor, dt: number, time: number) {
+    const destination = actor.target;
+    if (!destination) return;
+    const position = actor.root.position;
+    let moving = false;
+    if (reduce.matches) {
+      if (destination.landing) position.copy(destination.landing);
+      else position.set(destination.ground.x, 0, destination.ground.z);
+      actor.needsRoute = false;
+      actor.jump = undefined;
+      actor.perch = destination.landing ? destination.ground : undefined;
+    } else if (actor.jump) {
+      const jump = actor.jump;
+      jump.elapsed += dt;
+      const p = clamp(jump.elapsed / jump.duration, 0, 1);
+      position.lerpVectors(jump.from, jump.to, p);
+      position.y += (.27 + Math.max(0, jump.to.y - jump.from.y) * .17) * 4 * p * (1 - p);
+      if (p === 1) actor.jump = undefined;
+    } else if (actor.needsRoute) {
+      if (actor.perch) {
+        const stepOff = nearestFloor(actor.perch, obstacles);
+        actor.perch = undefined;
+        jumpTo(actor, new T.Vector3(stepOff.x, 0, stepOff.z));
+      } else {
+        if (!passable(position, obstacles)) {
+          const free = nearestFloor(position, obstacles);
+          position.set(free.x, 0, free.z);
+        }
+        actor.path = walkingRoute(position, destination.ground, obstacles);
+        actor.needsRoute = false;
+      }
+    } else if (actor.path.length > 0) {
+      const point = actor.path[0];
+      const gap = distance(position, point);
+      if (gap < .08) actor.path.shift();
+      else {
+        const travel = Math.min(gap, dt * 2.15);
+        const x = (point.x - position.x) / gap;
+        const z = (point.z - position.z) / gap;
+        let step = { x: position.x + x * travel, z: position.z + z * travel };
+        const neighbors = Array.from(actors.values()).filter(other => other !== actor && Math.abs(other.root.position.y - position.y) < .33);
+        const clear = (next: Point) => neighbors.every(other => {
+          const gap = distance(next, other.root.position);
+          return gap > .55 || gap >= distance(position, other.root.position);
+        });
+        if (!clear(step)) {
+          const side = { x: position.x + (x - z * .8) * travel, z: position.z + (z + x * .8) * travel };
+          if (clear(side) && walkableSegment(position, side, obstacles)) step = side;
+          else step = position;
+        }
+        moving = step !== position && walkableSegment(position, step, obstacles);
+        if (moving) {
+          position.set(step.x, 0, step.z);
+          const heading = Math.atan2(x, z);
+          actor.root.rotation.y += Math.atan2(Math.sin(heading - actor.root.rotation.y), Math.cos(heading - actor.root.rotation.y)) * Math.min(1, dt * 12);
+        }
+      }
+    } else if (destination.landing && !actor.perch && distance(position, destination.ground) < .24) {
+      actor.perch = destination.ground;
+      jumpTo(actor, destination.landing);
+    }
+
+    const rest = !moving && !actor.jump && destination.pose === 'rest';
+    const play = !reduce.matches && !moving && !actor.jump && destination.pose === 'play';
+    const wave = reduce.matches ? 0 : time * 13;
+    actor.body.scale.y = T.MathUtils.lerp(actor.body.scale.y, rest ? .57 : 1, .14);
+    actor.body.position.y = moving ? Math.abs(Math.sin(wave)) * .041 : play ? Math.max(0, Math.sin(time * 2.7) - .57) * .54 : 0;
+    actor.legs.forEach((leg, i) => { leg.rotation.x = moving ? Math.sin(wave + (i === 0 || i === 3 ? 0 : Math.PI)) * .65 : rest ? .92 : 0; });
+    actor.tail.rotation.y = reduce.matches ? 0 : Math.sin(time * 3.4) * (moving ? .37 : .18);
+    actor.head.rotation.y = !moving && !reduce.matches ? Math.sin(time * 1.45) * .15 : 0;
+  }
+
+  function animate(milliseconds: number) {
+    frame = requestAnimationFrame(animate);
+    const dt = earlier ? Math.min(.055, (milliseconds - earlier) / 1000) : .016;
+    earlier = milliseconds;
+    const cameraArea = options?.view && options.view !== 'all' ? areas[options.view] : undefined;
+    const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
+    lookAt.x = T.MathUtils.lerp(lookAt.x, cameraArea?.x ?? 0, factor);
+    lookAt.y = T.MathUtils.lerp(lookAt.y, cameraArea ? .42 : .12, factor);
+    lookAt.z = T.MathUtils.lerp(lookAt.z, cameraArea?.z ?? 0, factor);
+    scale = T.MathUtils.lerp(scale, options?.zoom ?? 1, factor);
+    const ratio = width / height;
+    const extent = (cameraArea ? Math.max(7.4, 10.8 / ratio) : Math.max(13.8, 20.4 / ratio)) / scale;
+    camera.left = -extent * ratio / 2;
+    camera.right = -camera.left;
+    camera.top = extent / 2;
+    camera.bottom = -camera.top;
+    camera.position.copy(lookAt).add(offset);
+    camera.lookAt(lookAt);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    const time = milliseconds / 1000;
+    for (const actor of actors.values()) {
+      updateActor(actor, dt, time);
+      const { x, y, z } = actor.root.position;
+      actor.label.hidden = !!options?.editing || (!!cameraArea && (Math.abs(x - cameraArea.x) > 4.25 || Math.abs(z - cameraArea.z) > 3.85));
+      if (!actor.label.hidden) putLabel(actor.label, x, y + (actor.body.scale.y < .8 ? .64 : .97), z);
+    }
+    for (const [id, label] of cameraLabels) {
+      label.hidden = options?.view !== 'all' || !!options.editing;
+      if (!label.hidden) putLabel(label, areas[id].x - 1.95, .07, areas[id].z + 3.04);
+    }
+    renderer.render(scene, camera);
+  }
+  frame = requestAnimationFrame(animate);
+
+  function click(event: PointerEvent) {
+    if (!options || event.button !== 0) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height);
+    ray.setFromCamera(pointer, camera);
+    const objects = options.editing
+      ? Array.from(placements.values()).filter(marker => marker.visible)
+      : [...Array.from(actors.values(), actor => actor.root), ...props.values()];
+    const intersection = ray.intersectObjects(objects, true)[0];
+    let target = intersection?.object;
+    while (target && !target.userData.pick) target = target.parent ?? undefined;
+    if (target?.userData.pick) { onPick(target.userData.pick as MapPick); return; }
+    if (!ray.ray.intersectPlane(floor, hit)) return;
+    if (!options.editing && options.view === 'all' && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
+      const id = areaIds.find(id => Math.abs(areas[id].x - hit.x) < 4 && Math.abs(areas[id].z - hit.z) < 3.5);
+      if (id) onPick({ kind: 'area', id });
+    }
+    if (options.editing) {
+      const slot = slots.find(slot => placements.get(slot.id)?.visible && distance(slot, hit) < .83);
+      if (slot) onPick({ kind: 'slot', id: slot.id });
+    }
+  }
+  renderer.domElement.addEventListener('pointerup', click);
+
+  return {
+    sync(next: WorldOptions) {
+      options = next;
+      const decor = JSON.stringify(slots.map(slot => next.game.layout[slot.id] ?? null));
+      if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
+      const plan = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
+      if (plan !== previousPlan) { previousPlan = plan; setTargets(next.game); }
+      for (const slot of slots) {
+        const item = next.game.layout[slot.id];
+        const source = next.selected && props.get(next.selected)?.parent;
+        const canPlace = item ? !next.selected || (!!source && item !== next.selected) : !!next.selected;
+        placements.get(slot.id)!.visible = next.editing && canPlace && (next.view === 'all' || next.view === slot.area);
+      }
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      renderer.domElement.removeEventListener('pointerup', click);
+      renderer.dispose();
+      model.dispose();
+      renderer.domElement.remove();
+      overlay.remove();
+    },
+  };
+}

@@ -1,0 +1,339 @@
+import {
+  cats, furniture, scenes, slots, starterCats, visitorIds, visitors,
+  type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
+} from './catalog.ts';
+import { slotById } from './house.ts';
+
+export const CYCLE_MS = 30_000;
+export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
+export const CARE_MS = 20_000;
+export const SAVE_KEY = 'casa-de-bigodes:v3';
+export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
+
+export type Layout = Partial<Record<SlotId, FurnitureId>>;
+type CatPoints = Partial<Record<CatId, number>>;
+export type Recap = { elapsedMs: number; coins: number; scenes: SceneId[]; gains: CatPoints; visitors?: VisitorId[] };
+export type GameState = {
+  version: 3;
+  coins: number;
+  processedAt: number;
+  cycle: number;
+  owned: FurnitureId[];
+  layout: Layout;
+  attributes: CatPoints;
+  affection: CatPoints;
+  album: Partial<Record<SceneId, number>>;
+  recap: Recap | null;
+  residents: CatId[];
+  visitors: VisitorId[];
+  lureProgress: Partial<Record<VisitorId, number>>;
+  lastCare: CatPoints;
+};
+
+export type ActivityKind = 'idle' | 'rest' | 'climb' | 'play';
+export type Activity = { slot?: SlotId; label: string; scene?: SceneId; kind: ActivityKind };
+export type CareAction = { type: 'care'; cat: CatId } & (
+  { activity: 'pet' | 'memory' }
+  | { activity: 'practice'; item?: FurnitureId }
+  | { activity: 'explore'; item: FurnitureId }
+);
+export type GameAction =
+  | { type: 'buy'; item: FurnitureId }
+  | { type: 'place'; item: FurnitureId; slot: SlotId }
+  | { type: 'store'; item: FurnitureId }
+  | CareAction
+  | { type: 'adopt'; cat: VisitorId }
+  | { type: 'dismiss-recap' };
+
+export function newGame(now: number): GameState {
+  return {
+    version: 3,
+    coins: 30,
+    processedAt: now,
+    cycle: 0,
+    owned: ['scratcher', 'pillow'],
+    layout: { back: 'scratcher', left: 'pillow' },
+    attributes: { canela: 1, nina: 1 },
+    affection: {},
+    album: { home: now },
+    recap: null,
+    residents: [...starterCats],
+    visitors: [],
+    lureProgress: {},
+    lastCare: {},
+  };
+}
+
+export function restoreGame(value: unknown): GameState | null {
+  const save = value as (Partial<Omit<GameState, 'version'>> & { version?: number }) | null;
+  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3) || !Number.isFinite(save.processedAt)
+    || !Number.isFinite(save.coins) || !Number.isSafeInteger(save.cycle)
+    || !Array.isArray(save.owned) || !save.layout || !save.attributes || !save.album) return null;
+
+  if (save.version === 1) {
+    return { ...newGame(save.processedAt!), ...save, affection: {}, version: 3 };
+  }
+
+  if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
+  if (save.version === 2) return { ...save, affection: {}, version: 3 } as GameState;
+  if (!save.affection) return null;
+  return save as GameState;
+}
+
+const houseThresholds = [0, 2, 4, 7, 10];
+const catThresholds = [1, 8, 25, 60, 125];
+const affectionThresholds = [0, 4, 10, 18] as const;
+const affectionLabels = ['Primeiro contato', 'À vontade', 'Confiança', 'Laço forte'];
+
+function levelFor(points: number, thresholds: readonly number[]) {
+  const upper = thresholds.findIndex(threshold => points < threshold);
+  const at = upper === -1 ? thresholds.length - 1 : Math.max(0, upper - 1);
+  return { level: at + 1, points, start: thresholds[at], next: thresholds[at + 1] };
+}
+
+export function houseProgress(game: GameState) {
+  const discoveries = Math.max(0, Object.keys(game.album).length - 1);
+  return levelFor(discoveries, houseThresholds);
+}
+
+export function residentLimit(game: GameState) {
+  return Math.min(6, houseProgress(game).level + 2);
+}
+
+export function catProgress(points: number) {
+  return levelFor(points, catThresholds);
+}
+
+export function affectionProgress(state: GameState, cat: CatId) {
+  const progress = levelFor(state.affection[cat] ?? 0, affectionThresholds);
+  return { ...progress, label: affectionLabels[progress.level - 1] };
+}
+
+export function knownFavorites(state: GameState, cat: CatId): readonly FurnitureId[] {
+  return cats[cat].favorites.slice(0, affectionProgress(state, cat).level - 1);
+}
+
+export function memoryFor(cat: CatId) {
+  return `memory-${cat}` as const;
+}
+
+export function findItem(layout: Layout, item: FurnitureId): SlotId | undefined {
+  return slots.find(({ id }) => layout[id] === item)?.id;
+}
+
+function findFeature(layout: Layout, item: FurnitureId, feature: 'sun' | 'quiet') {
+  return slots.find(slot => slot.feature === feature && layout[slot.id] === item)?.id;
+}
+
+export function practiceItem(cat: CatId, layout: Layout): FurnitureId | undefined {
+  return (cats[cat].favorites as readonly FurnitureId[]).find(item => findItem(layout, item));
+}
+
+export function visitorReady(cat: VisitorId, layout: Layout): boolean {
+  const rule = visitors[cat];
+  return rule.items.every((item, index) => {
+    if (index === 0 && 'slot' in rule) {
+      const feature = slotById.get(rule.slot)?.feature;
+      return feature ? !!findFeature(layout, item, feature) : layout[rule.slot] === item;
+    }
+    return findItem(layout, item) !== undefined;
+  });
+}
+
+export function careWait(state: GameState, cat: CatId, now: number) {
+  const last = state.lastCare[cat];
+  return last === undefined ? 0 : Math.max(0, last + CARE_MS - now);
+}
+
+export function activityFor(cat: CatId, layout: Layout, cycle: number): Activity {
+  const toy = findItem(layout, 'toy');
+  if (toy && cycle % 3 === 0) {
+    if (cat === 'canela' || cat === 'nina') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
+    if (cat === 'pingo') return { slot: toy, label: 'Perseguindo as penas', scene: 'chase', kind: 'play' };
+  }
+
+  const place = (item: FurnitureId, label: string, kind: ActivityKind, scene?: SceneId): Activity | undefined => {
+    const slot = findItem(layout, item);
+    return slot ? { slot, label, kind, scene } : undefined;
+  };
+  const idle: Activity = { label: 'Passeando pela sala', kind: 'idle' };
+
+  switch (cat) {
+    case 'canela': {
+      const tree = place('scratcher', 'Explorando o arranhador', 'climb', 'high');
+      const stairs = place('steps', 'Praticando na escadinha', 'climb', 'climb');
+      return (cycle % 2 === 0 ? stairs ?? tree : tree ?? stairs) ?? idle;
+    }
+    case 'nina': {
+      const bed = place('bed', 'Descansando na toca', 'rest', 'hide');
+      const quiet = findFeature(layout, 'bed', 'quiet');
+      if (quiet && cycle % 2 === 0) return bed!;
+      const sun = findFeature(layout, 'pillow', 'sun');
+      if (sun) return { slot: sun, label: 'Cochilando ao sol', scene: 'sun', kind: 'rest' };
+      if (bed && (quiet || !findItem(layout, 'pillow'))) return bed;
+      return place('pillow', 'Cochilando na almofada', 'rest') ?? idle;
+    }
+    case 'bento': {
+      const snack = place('bowl', 'Procurando petiscos', 'idle', 'snack');
+      const stairs = place('steps', 'Exercitando as patas', 'climb');
+      return (cycle % 2 === 0 ? snack ?? stairs : stairs ?? snack) ?? idle;
+    }
+    case 'eclipse': {
+      const puzzle = place('puzzle', 'Farejando os petiscos escondidos', 'play', 'puzzle');
+      const tunnel = place('tunnel', 'Investigando o túnel', 'play', 'tunnel');
+      return (cycle % 2 === 0 ? puzzle ?? tunnel : tunnel ?? puzzle) ?? idle;
+    }
+    case 'nuvem':
+      return place('rug', 'Cochilando no tapete', 'rest', 'rug') ?? place('bed', 'Descansando na toca', 'rest') ?? idle;
+    case 'pingo':
+      return place('grass', 'Explorando a graminha', 'idle', 'grass')
+        ?? place('toy', 'Perseguindo as penas', 'play', 'chase') ?? idle;
+  }
+}
+
+function visitorRoll(seed: number, cycle: number, visitorIndex: number) {
+  const value = Math.imul((seed >>> 0) ^ Math.imul(cycle + visitorIndex * 149, 7328747), 12582917);
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+}
+
+export function advanceGame(state: GameState, now: number, returning = false): GameState {
+  const elapsedMs = now - state.processedAt;
+  const cycles = Math.floor(Math.min(elapsedMs, MAX_AWAY_MS) / CYCLE_MS);
+  if (cycles < 1) return state;
+
+  const album = { ...state.album };
+  const attributes = { ...state.attributes };
+  const gains: CatPoints = {};
+  const discovered: SceneId[] = [];
+  const arrived: VisitorId[] = [];
+  const lureProgress = { ...state.lureProgress };
+  const pending = [...state.visitors];
+  const processedAt = elapsedMs > MAX_AWAY_MS
+    ? now - (elapsedMs % CYCLE_MS)
+    : state.processedAt + cycles * CYCLE_MS;
+  const residents = state.residents;
+  const eligible = visitorIds.filter(id => !residents.includes(id) && !pending.includes(id) && visitorReady(id, state.layout));
+  const activityPlan = residents.map(id => ({
+    id,
+    activities: Array.from({ length: 6 }, (_, index) => activityFor(id, state.layout, index)),
+  }));
+  let coins = 0;
+
+  for (const id of visitorIds) {
+    if (!eligible.includes(id)) delete lureProgress[id];
+  }
+
+  for (let step = 1; step <= cycles; step++) {
+    const cycle = state.cycle + step;
+    for (const { id, activities } of activityPlan) {
+      const { slot, scene } = activities[cycle % 6];
+      if (!slot) continue;
+
+      const current = attributes[id] ?? 1;
+      const level = catProgress(current).level;
+      const favorite = (cats[id].favorites as readonly FurnitureId[]).some(item => item === state.layout[slot]);
+      coins += 1 + (favorite ? Math.floor((level - 1) / 2) : 0);
+      gains[id] = (gains[id] ?? 0) + 1;
+      attributes[id] = current + 1;
+      if (scene && album[scene] === undefined) {
+        album[scene] = processedAt - (cycles - step) * CYCLE_MS;
+        discovered.push(scene);
+        coins += scenes[scene].reward;
+      }
+    }
+
+    for (const id of eligible) {
+      if (pending.includes(id)) continue;
+      const attempts = (lureProgress[id] ?? 0) + 1;
+      if (attempts >= 3 || visitorRoll(state.album.home ?? 0, cycle, visitorIds.indexOf(id)) < .34) {
+        pending.push(id);
+        arrived.push(id);
+        delete lureProgress[id];
+      } else {
+        lureProgress[id] = attempts;
+      }
+    }
+  }
+
+  const previous = state.recap;
+  const recap = returning && (coins > 0 || arrived.length > 0 || previous)
+    ? {
+        elapsedMs: (previous?.elapsedMs ?? 0) + cycles * CYCLE_MS,
+        coins: (previous?.coins ?? 0) + coins,
+        scenes: [...(previous?.scenes ?? []), ...discovered],
+        gains: Object.fromEntries(residents.map(id => [id, (previous?.gains[id] ?? 0) + (gains[id] ?? 0)])),
+        ...(arrived.length || previous?.visitors?.length ? { visitors: [...(previous?.visitors ?? []), ...arrived] } : {}),
+      }
+    : previous;
+
+  return { ...state, album, recap, processedAt, cycle: state.cycle + cycles, coins: state.coins + coins,
+    attributes, visitors: pending, lureProgress };
+}
+
+export function applyAction(state: GameState, action: GameAction, now = state.processedAt): GameState {
+  if (action.type === 'dismiss-recap') return state.recap ? { ...state, recap: null } : state;
+  if (action.type === 'adopt') {
+    const { cat } = action;
+    if (!state.visitors.includes(cat) || state.residents.includes(cat) || state.residents.length >= residentLimit(state)) return state;
+    return { ...state, visitors: state.visitors.filter(id => id !== cat), residents: [...state.residents, cat],
+      attributes: { ...state.attributes, [cat]: 1 } };
+  }
+  if (action.type === 'care') return applyCare(state, action, now);
+
+  const { item } = action;
+  if (action.type === 'buy') {
+    const { cost, level } = furniture[item];
+    if (state.owned.includes(item) || state.coins < cost || houseProgress(state).level < level) return state;
+    return { ...state, coins: state.coins - cost, owned: [...state.owned, item] };
+  }
+
+  if (!state.owned.includes(item)) return state;
+  const source = findItem(state.layout, item);
+  const layout = { ...state.layout };
+
+  if (action.type === 'store') {
+    if (!source) return state;
+    delete layout[source];
+  } else {
+    if (!slotById.has(action.slot)) return state;
+    const target = layout[action.slot];
+    if (source === action.slot || (target && !source)) return state;
+    if (source) {
+      if (target) layout[source] = target;
+      else delete layout[source];
+    }
+    layout[action.slot] = item;
+  }
+
+  return { ...state, layout };
+}
+
+function applyCare(state: GameState, action: CareAction, now: number): GameState {
+  const { cat, activity } = action;
+  if (!state.residents.includes(cat)) return state;
+
+  if (activity === 'memory') {
+    const scene = memoryFor(cat);
+    if (affectionProgress(state, cat).next || state.album[scene] !== undefined) return state;
+    return { ...state, album: { ...state.album, [scene]: now }, coins: state.coins + scenes[scene].reward };
+  }
+
+  if (careWait(state, cat, now)) return state;
+  const item = 'item' in action ? action.item : undefined;
+  if (item && !findItem(state.layout, item)) return state;
+  const favorite = item
+    ? (cats[cat].favorites as readonly FurnitureId[]).includes(item)
+    : !!practiceItem(cat, state.layout);
+  if (activity === 'practice' && !favorite) return state;
+
+  const practice = activity === 'practice' || (activity === 'explore' && favorite);
+  const xp = activity === 'pet' ? 2 : practice ? 5 : 0;
+  const points = activity === 'pet' ? 3 : practice ? 2 : 1;
+  const affection = Math.min(affectionThresholds[affectionThresholds.length - 1], (state.affection[cat] ?? 0) + points);
+  const firstPet = activity === 'pet' && state.album.bond === undefined;
+  return { ...state, lastCare: { ...state.lastCare, [cat]: now },
+    attributes: { ...state.attributes, [cat]: (state.attributes[cat] ?? 1) + xp },
+    affection: { ...state.affection, [cat]: affection },
+    coins: state.coins + (firstPet ? scenes.bond.reward : 0),
+    album: firstPet ? { ...state.album, bond: now } : state.album };
+}

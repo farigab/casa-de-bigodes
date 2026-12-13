@@ -1,0 +1,42 @@
+# Casa de Bigodes
+
+Jogo idle de navegador feito com React, TypeScript e Vite.
+
+## Rodar localmente
+
+Na pasta do projeto, com Node.js 22.12 ou posterior:
+
+```sh
+npm install
+npm run dev
+```
+
+Abra o endereço informado pelo Vite. Em **Decorar sala**, mova a almofada para junto da janela. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
+
+Na sala, os gatos caminham até os móveis que estão usando. A Canela sobe no arranhador, a Nina se enrosca para cochilar e os dois saltam perto das penas quando brincam juntos. A interface respeita a preferência de movimento reduzido do dispositivo.
+
+Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto da sala para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
+
+As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores e libera novos objetos. Os quatro visitantes deixam bilhetes em verso no **Caderno de gatos**. Leia as pistas e experimente combinações na sala. Quando um visitante aparecer, abra a ficha dele e use **Adotar**.
+
+`npm test` verifica a simulação com um relógio controlado. `npm run build` verifica os tipos e gera o site em `dist/`.
+
+O progresso fica no navegador e é calculado a partir do último horário processado, com até oito horas de atividade por retorno. As regras em `src/game.ts` recebem a hora como argumento e podem ser executadas no servidor quando o Supabase for integrado.
+
+## Arte
+
+O gerador de imagens integrado produziu [a sala](src/assets/sala.webp) e [a folha de sprites](src/assets/sprites.webp). Os arquivos usados pelo jogo foram convertidos para WebP. Prompts usados:
+
+> Create a single polished landscape game environment illustration, stylized cozy indie cat interior, 3:2 aspect ratio. Frontal three-quarter view, looking slightly down, of an empty customizable vintage living room. It will be a full-width game board with six furniture slots overlaid separately. Large peaceful open warm honey oak plank floor occupies the BOTTOM 58% of the image, straight horizontal back wall/floor line around 42% from top. A large arched bay window is in the back wall left third and looks onto soft sage foliage and a blue spring sky, cream curtains, bright afternoon sunlight falling across the left floor. Muted sage green wainscoting, warm parchment walls, decorative small framed botanical print toward right, lush plants confined to extreme side edges. Clear playable floor from x=15% to x=85% and from y=45% to y=92%. No cats or play furniture, no rugs, no grid, no UI, no words, no borders. Beautiful crafted 2D painterly game art, soft gouache surface, fine wood grain and confident illustrative contours, spring interior atmosphere, crisp yet warm. Make the composition feel spacious and full-bleed.
+
+> Single transparent PNG sprite atlas, exact 3 columns by 2 rows, wide landscape 3:2. Six individual isolated game objects, each centered in its cell, huge transparent gutters, objects entirely inside their own cells (padding 12% of cell size on every side), no baselines touching. Top left: one small ginger orange striped shorthair cat, full body with curled tail, seated, green eyes, facing slightly right. Top center: one cream Siamese cat, full body with dark cocoa face/ears/legs/tail, blue eyes, seated facing slightly left. Top right: one jute scratching post with stacked wooden circular platforms and olive cushions, single tall object. Bottom left: one plump rounded green sage tufted pet cushion with piped edges, 3/4 angle. Bottom center: one honey wicker cat cave, open arched entrance with dark interior and cream blanket. Bottom right: one small terracotta reddish cat teaser toy with a little wood base and arching wire with feathers. Cozy hand-painted gouache video game prop art, 3/4 angle, warm soft light, clear readable silhouettes, gentle grounding shadows kept close to each object. No backgrounds, no walls, no room, no text, no paws or decorative elements, no borders.
+
+O gerador integrado usou a folha original como referência para [os quadros de caminhada e cochilo](src/assets/gatos-animados.webp):
+
+> Create one new transparent 2D animation sprite sheet matching the two cat designs from the reference atlas. Exactly four equal columns and two equal rows, wide 2:1 canvas. The only subjects are the two illustrated cats, no objects. TOP ROW: orange striped shorthair Canela, green eyes. BOTTOM ROW: cream Siamese Nina with deep brown face mask, paws, tail and ears, blue eyes. In EACH row, left to right: (1) side-profile walk contact pose, far front paw forward; (2) passing walk pose, one bent front paw beneath shoulder; (3) opposite contact walk pose, near front paw far forward; (4) the same cat curled as a small oval, head tucked, eyes peacefully shut, asleep. Walking cats all face RIGHT, identical visible size and shape across the three frames, only legs and tail change subtly. Full bodies and tails, paws resting near 78% of each cell height, center each sprite in its cell and keep generous transparent gutters. Match the fine painted gouache texture, color and warm cozy game style of the reference. Completely transparent around each cat, no text, no grid, no floor, no cast shadows, no background, no furniture.
+
+A [folha de sprites do catálogo](src/assets/catalogo.webp) também foi feita com o gerador integrado. A folha original serviu de referência para a nova ilustração, que depois passou por um ajuste do fundo transparente.
+
+> Create a polished addon transparent PNG object sprite atlas for the reference cozy hand-painted cat game. Exactly 5 equal columns × 2 equal rows, landscape 5:2, 10 independent centered objects in ten square cells with wide transparent gutters. Row 1 left to right: full body very fluffy gray Maine Coon seated, short-haired black Bombay cat seated with gold eyes, fluffy white and gray pointed Ragdoll cat seated blue eyes, calico Japanese Bobtail full body seated with clear orange and black patches, low terracotta cat treat bowl with a few brown treats. Row 2 left to right: low horizontal wooden three-step climbing stairs, a curved blue fabric cat play tunnel with circular entrance, a rectangular sage rug with geometric cream weave, a compact rounded yellow food puzzle with several holes, low wide terracotta rectangular planter with cat grass. 3/4 perspective consistent with visual reference, paws/feet and base about 85% down each cell. Rich detailed painterly gouache, warm daylight with modest baked grounding shadows only. No UI, no text, no border, no backdrop, no additional elements. All alpha transparent outside the sprites. No objects cross between cells.
+
+> Clean up this exact 5 column by 2 row game sprite atlas for compositing into a room. Preserve the 10 objects, their order, the painted style and the 5:2 canvas. The four cats must stay recognizably gray fluffy Maine Coon, black Bombay, white-brown Ragdoll, and calico Japanese Bobtail. Main edit: remove the cloudy white translucent background from each sprite and remove cast shadows. Put every isolated object on 100 percent clean transparent alpha with crisp silhouettes and generous zero-alpha margins. No white haze, no white pixels outside the objects, no paper or texture under objects. Leave every object's full body inside the cell padding. Give each a pixel-clear independent silhouette so it can lay over a dark floor.
