@@ -872,3 +872,98 @@ footer { color: #778078; }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
 }
+
+/* Play-first home layout: side rails frame a full-height central house map. */
+.main--home { width: min(1920px, calc(100% - 32px)); }
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(215px, 250px) minmax(0, 1fr) minmax(250px, 290px);
+  align-items: stretch;
+  gap: 14px;
+  height: calc(100svh - 100px);
+  min-height: 590px;
+  max-height: 1120px;
+  padding: 12px 0 16px;
+}
+.home-rail {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #c7cfbc transparent;
+  scrollbar-width: thin;
+}
+.home-rail .house-level { margin: 0; }
+.home-rail .panel { border-radius: 18px; }
+.home-rail .panel-heading { min-height: 51px; padding: 11px 13px; }
+.home-rail .panel-heading h2 { font-size: 18px; }
+.home-rail .inventory { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 0 9px 10px; }
+.home-rail .furniture-card { padding: 6px; gap: 4px; border-radius: 12px; }
+.home-rail .furniture-art { height: 65px; margin: 0; }
+.home-rail .furniture-art .sprite { width: 54px; }
+.home-rail .furniture-card strong { font-size: 11px; }
+.home-rail .furniture-detail { display: none; }
+.home-rail .item-state { font-size: 9px; }
+.home-rail .cat-list { gap: 7px; padding: 0 9px 10px; }
+.home-rail .cat-card { grid-template-columns: 49px minmax(0,1fr); gap: 8px; padding: 7px; border-radius: 12px; }
+.home-rail .cat-card .portrait { height: 51px; }
+.home-rail .cat-card .portrait .sprite { width: 48px; }
+.home-rail .cat-info strong { font-size: 17px; }
+.home-rail .cat-info span, .home-rail .cat-info small { font-size: 10px; }
+.home-rail .cat-progress { padding-top: 6px; font-size: 9px; }
+.home-rail .album-list { gap: 6px; padding: 0 9px 9px; }
+.home-rail .album-entry { gap: 6px; padding: 5px; }
+.home-rail .photo-mini { width: 34px; height: 34px; }
+.home-rail .photo-mini .sprite { width: 33px; }
+.home-rail .album-entry strong { font-size: 10px; }
+.home-rail .album-entry span:not(.sprite) { font-size: 9px; }
+.home-rail .album-link { padding: 10px 13px; font-size: 11px; }
+.home-map-column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+.home-map-column .page-heading { margin: 0; padding: 2px 5px 0; }
+.home-map-column .page-heading h1 { font-size: clamp(28px, 3vw, 39px); }
+.home-map-column .page-heading p { margin-top: 3px; font-size: 13px; }
+.home-map-column .world-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border-radius: 21px;
+}
+.home-map-column .world-toolbar { flex: 0 0 auto; padding: 10px 13px; }
+.home-map-column .world-areas { gap: 5px; }
+.home-map-column .world-areas button { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+.home-map-column .world-stage { flex: 1 1 auto; height: auto; min-height: 360px; margin: 0 10px; }
+.home-map-column .world-stage--plan { flex: 0 0 auto; min-height: 300px; }
+.home-map-column .world-footer { flex: 0 0 auto; min-height: 43px; padding: 8px 13px; font-size: 11px; }
+.home-map-column .world-positions { flex: 0 0 auto; }
+
+@media (max-width: 1180px) {
+  .home-layout { grid-template-columns: 210px minmax(0, 1fr); height: auto; min-height: 0; max-height: none; }
+  .home-rail--left { grid-column: 1; grid-row: 1; max-height: 70svh; }
+  .home-map-column { grid-column: 2; grid-row: 1; min-height: 70svh; }
+  .home-rail--right { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; overflow: visible; }
+}
+@media (max-width: 760px) {
+  .main--home { width: calc(100% - 22px); }
+  .home-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 8px; }
+  .home-map-column { grid-column: 1; grid-row: 1; min-height: 0; }
+  .home-map-column .world-panel { min-height: 0; }
+  .home-map-column .world-stage { height: clamp(390px, 62svh, 610px); min-height: 0; margin-inline: 6px; }
+  .home-map-column .world-stage--plan { height: auto; min-height: 290px; }
+  .home-map-column .world-toolbar { align-items: flex-start; }
+  .home-map-column .world-areas { width: 100%; }
+  .home-map-column .world-edit { margin-left: auto; }
+  .home-rail--left { grid-column: 1; grid-row: 2; max-height: none; overflow: visible; }
+  .home-rail--left .inventory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home-rail--right { grid-column: 1; grid-row: 3; grid-template-columns: minmax(0, 1fr); }
+}

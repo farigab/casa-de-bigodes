@@ -545,35 +545,37 @@ function App() {
       </div>
     </header>
 
-    <main>
+    <main className={tab === 'house' ? 'main--home' : undefined}>
       {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}
       {tab === 'house' ? <>
-        <div className="page-heading page-heading--house map-page-heading">
-          <div><h1>Minha casa</h1><p>Explore os cômodos e acompanhe seus gatos pela casa.</p></div>
-          <HouseLevel game={game} />
-        </div>
-        <section className="panel world-panel" id="room" aria-label="Mapa da casa">
-          <HouseMap game={game} view={view} editing={editing} selected={selected} onView={setView} onPick={pick}
-            onEdit={() => { setEditing(!editing); setSelected(null); setStatus(''); }} />
-          <div className="world-footer">
-            <span role="status">{status || (selected ? `Escolha um lugar no mapa ou na lista abaixo; ela inclui todos os cômodos.`
-              : editing ? 'Arraste um móvel para outro cômodo ou toque nele para escolher um destino.'
-              : 'Clique em um móvel para abrir a ficha ou segure-o para reposicionar.')}</span>
-            {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
-            {selected && !selectedSlot && <button className="text-button" onClick={() => setSelected(null)}><Icon name="close" /> Cancelar</button>}
-            {!editing && <span className="world-count">{Object.keys(game.layout).length}/{slots.length} lugares ocupados</span>}
-          </div>
-        </section>
-        <div className="dashboard">
-          <div className="main-column">
-            <Panel title="Objetos da casa" action={<button className="text-button" onClick={() => changeTab('catalog')}>Ver catálogo <Icon name="arrow" /></button>}>
+        <div className="home-layout">
+          <aside className="home-rail home-rail--left" aria-label="Progresso e objetos da casa">
+            <HouseLevel game={game} />
+            <Panel title="Objetos do lar" action={<button className="text-button" onClick={() => changeTab('catalog')}>Catálogo <Icon name="arrow" /></button>}>
               <div className="inventory">
                 {featuredItems.map(id => <FurnitureCard id={id} game={game} key={id} selected={selected === id}
                   onClick={() => editing && game.owned.includes(id) ? void select(id) : inspect({ kind: 'item', id })} />)}
               </div>
             </Panel>
-          </div>
-          <aside>
+          </aside>
+          <section className="home-map-column" aria-label="Casa dos gatos">
+            <div className="page-heading map-page-heading">
+              <div><h1>Minha casa</h1><p>Um lugar tranquilo para chamar de lar.</p></div>
+            </div>
+            <section className="panel world-panel" id="room" aria-label="Mapa da casa">
+              <HouseMap game={game} view={view} editing={editing} selected={selected} onView={setView} onPick={pick}
+                onEdit={() => { setEditing(!editing); setSelected(null); setStatus(''); }} />
+              <div className="world-footer">
+                <span role="status">{status || (selected ? 'Escolha um lugar no mapa ou na lista de destinos.'
+                  : editing ? 'Arraste um móvel para outro cômodo ou toque nele para escolher um destino.'
+                  : 'Clique nos gatos e objetos para interagir. Segure um móvel para reposicioná-lo.')}</span>
+                {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
+                {selected && !selectedSlot && <button className="text-button" onClick={() => setSelected(null)}><Icon name="close" /> Cancelar</button>}
+                {!editing && <span className="world-count">{Object.keys(game.layout).length}/{slots.length} lugares</span>}
+              </div>
+            </section>
+          </section>
+          <aside className="home-rail home-rail--right" aria-label="Gatos e descobertas">
             <Panel title="Meus gatos" action={<span className="counter">{game.residents.length}/{residentLimit(game)} moradores</span>}>
               <div className="cat-list">
                 {game.residents.map(id => <ResidentCard key={id} id={id} game={game} onClick={() => inspect({ kind: 'cat', id })} />)}
