@@ -339,8 +339,11 @@ export function makeHouse(m: Models) {
   return g;
 }
 
+/** Shared articulated cat archetype. Every breed uses this same bone hierarchy;
+ * coat, markings, and a few proportions are data-driven per cat. */
 export function makeCat(id: CatId, m: Models) {
   const root = new T.Group();
+  root.name = 'CatRoot';
   const shadow = m.circle(root, '#4d4539');
   shadow.material.transparent = true;
   shadow.material.opacity = .19;
@@ -351,33 +354,84 @@ export function makeCat(id: CatId, m: Models) {
   shadow.scale.set(.38, .25, 1);
   root.add(shadow);
 
-  const source = id === 'canela' || id === 'nina'
-    ? { file: 'sprites.webp', columns: 3, rows: 2, column: id === 'canela' ? 0 : 1, row: 0 }
-    : { file: 'catalogo.webp', columns: 5, rows: 2,
-      column: ({ bento: 0, eclipse: 1, nuvem: 2, pingo: 3 } as const)[id as 'bento' | 'eclipse' | 'nuvem' | 'pingo'], row: 0 };
-  const staticMap = m.cropTexture(new URL(`./assets/${source.file}`, import.meta.url).href,
-    source.columns, source.rows, source.column, source.row);
-  const animated = id === 'canela' || id === 'nina';
-  const walkMap = animated ? m.cropTexture(new URL('./assets/gatos-animados.webp', import.meta.url).href,
-    4, 2, 0, id === 'canela' ? 0 : 1) : undefined;
-  const restMap = animated ? m.cropTexture(new URL('./assets/gatos-animados.webp', import.meta.url).href,
-    4, 2, 3, id === 'canela' ? 0 : 1) : undefined;
-  const material = m.trackMaterial(new T.SpriteMaterial({ map: staticMap, transparent: true, alphaTest: .06, depthWrite: false }));
-  const sprite = new T.Sprite(material);
-  sprite.center.set(.5, 0);
-  sprite.position.y = .015;
-  sprite.scale.set(.91, 1.12, 1);
-  root.add(sprite);
-  let poseMap = staticMap;
-
-  function setPose(pose: 'idle' | 'walk' | 'rest', time: number) {
-    if (walkMap && restMap) {
-      if (pose === 'walk') {
-        walkMap.offset.x = (Math.floor(time * 8) % 3) / 4;
-        poseMap = walkMap;
-      } else poseMap = pose === 'rest' ? restMap : staticMap;
+  const coats: Record<CatId, { base: string; light: string; dark: string; eye: string }> = {
+    canela: { base: '#d88843', light: '#f5c887', dark: '#8b4b2f', eye: '#75a94e' },
+    nina: { base: '#eee1c7', light: '#fff4dc', dark: '#62473e', eye: '#77a9ad' },
+    bento: { base: '#b9aa92', light: '#eee1cb', dark: '#66584e', eye: '#c69142' },
+    eclipse: { base: '#26252c', light: '#48434c', dark: '#15151b', eye: '#e7c65f' },
+    nuvem: { base: '#eee6da', light: '#fff7ed', dark: '#a39491', eye: '#73a4a2' },
+    pingo: { base: '#f1eee6', light: '#fff9eb', dark: '#38363b', eye: '#87a950' },
+  };
+  const coat = coats[id];
+  const rig = new T.Group(); rig.name = 'CatRig'; root.add(rig);
+  const torso = new T.Group(); torso.name = 'Spine'; rig.add(torso);
+  m.orb(torso, coat.base, 0, .43, 0, .30, .34, .49);
+  m.orb(torso, coat.light, 0, .31, .13, .235, .16, .31); // chest and belly
+  const neck = new T.Group(); neck.name = 'Neck'; neck.position.set(0, .52, .32); torso.add(neck);
+  const head = new T.Group(); head.name = 'Head'; head.position.set(0, .02, .18); neck.add(head);
+  m.orb(head, coat.base, 0, 0, 0, .285, .255, .275);
+  m.orb(head, coat.light, 0, -.105, .205, .17, .09, .105); // muzzle
+  for (const side of [-1, 1]) {
+    const ear = m.ear(head, coat.base, side * .185, .205, -.015, .115, .24, .10);
+    ear.rotation.z = -side * .20;
+    const inner = m.ear(head, id === 'eclipse' ? '#9b6971' : '#dc9b91', side * .185, .215, .041, .061, .15, .035);
+    inner.rotation.z = -side * .20;
+    m.orb(head, '#fff9e9', side * .105, .035, .229, .067, .075, .035);
+    m.orb(head, coat.eye, side * .105, .033, .257, .042, .052, .018);
+    m.orb(head, '#22222a', side * .105, .033, .272, .019, .038, .012);
+    m.orb(head, '#ffffff', side * .116, .051, .283, .012, .014, .009);
+    m.orb(head, coat.dark, side * .052, -.098, .29, .067, .047, .055);
+    for (let whisker = 0; whisker < 2; whisker++) {
+      const line = m.box(head, coat.light, side * .22, -.105 - whisker * .035, .282, .19, .009, .009, true);
+      line.rotation.z = side * (whisker ? .12 : -.09);
     }
-    if (material.map !== poseMap) { material.map = poseMap; material.needsUpdate = true; }
   }
-  return { root, sprite, shadow, setPose };
+  m.orb(head, '#cc8278', 0, -.047, .301, .037, .028, .026);
+  // Siamese/Bombay/Bobtail markings are layered on the same base anatomy.
+  if (id === 'nina') {
+    m.orb(head, coat.dark, 0, -.005, .236, .145, .12, .075);
+    for (const x of [-.20, .20]) m.orb(torso, coat.dark, x, .17, .20, .105, .14, .12);
+  }
+  if (id === 'eclipse') m.orb(torso, '#393740', 0, .59, -.04, .22, .18, .26);
+  if (id === 'canela' || id === 'bento') {
+    for (const z of [-.22, -.04, .14]) {
+      const stripe = m.box(torso, coat.dark, 0, .57, z, .42, .035, .055, true);
+      stripe.rotation.z = -.12;
+    }
+  }
+  const legs: Array<{ upper: T.Group; lower: T.Group; phase: number }> = [];
+  for (const [index, [x, z]] of [[-.19, .30], [.19, .30], [-.19, -.31], [.19, -.31]].entries()) {
+    const upper = new T.Group(); upper.name = `${index < 2 ? 'Front' : 'Hind'}Leg${index % 2 ? 'R' : 'L'}`;
+    upper.position.set(x, .38, z); torso.add(upper);
+    m.orb(upper, coat.base, 0, -.10, 0, .105, .19, .11);
+    const lower = new T.Group(); lower.name = `Lower${upper.name}`; lower.position.y = -.18; upper.add(lower);
+    m.orb(lower, coat.base, 0, -.09, .015, .075, .17, .08);
+    m.orb(lower, coat.light, 0, -.18, .075, .092, .063, .12);
+    legs.push({ upper, lower, phase: index === 0 || index === 3 ? 0 : Math.PI });
+  }
+  const tailRoot = new T.Group(); tailRoot.name = 'Tail'; tailRoot.position.set(0, .52, -.40); torso.add(tailRoot);
+  let tailParent: T.Group = tailRoot;
+  for (let index = 0; index < 4; index++) {
+    const segment = new T.Group(); segment.name = `Tail${index + 1}`;
+    segment.position.set(0, index === 0 ? .02 : .105, -.08); tailParent.add(segment);
+    m.orb(segment, id === 'nina' ? coat.dark : coat.base, 0, .055, -.04, .07 - index * .008, .09, .105);
+    tailParent = segment;
+  }
+  function setPose(_pose: 'idle' | 'walk' | 'rest', _time: number) { /* animation driven in animate */ }
+  function animate(time: number, moving: boolean, resting: boolean, playing: boolean) {
+    const gait = moving ? time * 11 : 0;
+    torso.position.y = moving ? Math.abs(Math.sin(gait * 2)) * .035 : Math.sin(time * 2 + id.length) * .012;
+    torso.rotation.z = resting ? -.20 : playing ? Math.sin(time * 3) * .08 : moving ? Math.sin(gait) * .045 : 0;
+    neck.rotation.x = resting ? .10 : playing ? Math.sin(time * 3) * .06 : Math.sin(time * 1.5 + id.length) * .018;
+    for (const leg of legs) {
+      const swing = moving ? Math.sin(gait + leg.phase) * .47 : playing ? Math.sin(time * 5 + leg.phase) * .12 : 0;
+      leg.upper.rotation.x = swing;
+      leg.lower.rotation.x = moving ? Math.max(0, Math.sin(gait + leg.phase + .9)) * .52 : 0;
+    }
+    tailRoot.rotation.x = Math.sin(time * (moving ? 5 : 1.7) + id.length) * (moving ? .18 : .12);
+    tailRoot.rotation.z = Math.sin(time * 1.3 + id.length) * .2;
+    head.rotation.y = Math.sin(time * .7 + id.length) * .055;
+    head.rotation.x = resting ? .08 : 0;
+  }
+  return { root, shadow, setPose, animate };
 }

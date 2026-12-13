@@ -252,8 +252,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       if (moving) {
         actor.root.rotation.y += Math.atan2(Math.sin(step.heading - actor.root.rotation.y), Math.cos(step.heading - actor.root.rotation.y))
           * (1 - Math.exp(-actor.profile.turnSpeed * dt));
-        const screenDirection = Math.sin(step.heading) * .894 - Math.cos(step.heading) * .447;
-        actor.sprite.scale.x = Math.sign(screenDirection || 1) * .91;
       }
     } else if (destination.landing && !actor.perch && distance(position, destination.ground) < .24) {
       actor.perch = destination.ground;
@@ -262,15 +260,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
     const rest = !moving && !actor.jump && destination.pose === 'rest';
     const play = !reduce.matches && !moving && !actor.jump && destination.pose === 'play';
-    const wave = reduce.matches ? 0 : time * 13;
     actor.resting = rest;
     actor.setPose(rest ? 'rest' : moving ? 'walk' : 'idle', time);
-    const stride = Math.abs(Math.sin(wave));
-    const bob = reduce.matches ? 0 : moving ? .035 + stride * .145 : play ? Math.max(0, Math.sin(time * 2.7) - .4) * .23 : Math.sin(time * 2 + actor.id.length) * .024;
-    actor.sprite.position.y = .015 + bob;
-    actor.sprite.scale.x = Math.sign(actor.sprite.scale.x || 1) * (moving ? .91 + stride * .045 : rest ? .88 : .91);
-    actor.sprite.scale.y = rest ? .86 : moving ? 1.03 + stride * .13 : 1.10 + Math.sin(time * 2 + actor.id.length) * .025 + (play ? bob * .15 : 0);
-    actor.sprite.material.rotation = reduce.matches ? 0 : moving ? Math.sin(wave) * .095 : play ? Math.sin(time * 2.7) * .07 : Math.sin(time * 1.7 + actor.id.length) * .025;
+    actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, rest && !reduce.matches, play);
+    const bob = actor.root.position.y > .03 ? .08 : 0;
     actor.shadow.position.y = .014 - position.y;
     actor.shadow.scale.set(.38 + bob * .12, .25 + bob * .06, 1);
 
