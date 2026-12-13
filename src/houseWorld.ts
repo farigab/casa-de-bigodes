@@ -7,6 +7,7 @@ import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
+  | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null };
 
@@ -15,7 +16,8 @@ type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number 
 type Actor = ReturnType<typeof makeCat> & {
   id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
 };
-type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number; active: boolean; target?: SlotId };
+type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
+  active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
 
 const clamp = T.MathUtils.clamp;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -356,7 +358,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function pointerDown(event: PointerEvent) {
-    if (!options?.editing || event.button !== 0 || !event.isPrimary) return;
+    if (!options || event.button !== 0 || !event.isPrimary) return;
     setPointerRay(event);
     const intersection = ray.intersectObjects(Array.from(props.values()), true)[0];
     let target = intersection?.object;
@@ -366,15 +368,31 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const source = findItem(options.game.layout, pick.id);
     const root = props.get(pick.id);
     if (!source || !root) return;
-    drag = { item: pick.id, source, root, pointerId: event.pointerId,
-      startX: event.clientX, startY: event.clientY, active: false };
+    const state: DragState = { item: pick.id, source, root, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY, active: false, startedInEdit: !!options.editing };
+    drag = state;
     renderer.domElement.setPointerCapture(event.pointerId);
     event.preventDefault();
+    if (!state.startedInEdit) {
+      state.hold = window.setTimeout(() => {
+        if (drag !== state || state.cancelled) return;
+        state.hold = undefined;
+        state.active = true;
+        onPick({ kind: 'move-start', item: state.item });
+        refreshPlacements();
+      }, 420);
+    }
   }
 
   function pointerMove(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId || !options) return;
     if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
+    if (!drag.active && !drag.startedInEdit) {
+      window.clearTimeout(drag.hold);
+      drag.hold = undefined;
+      drag.cancelled = true;
+      return;
+    }
     if (!drag.active) {
       drag.active = true;
       refreshPlacements();
@@ -402,14 +420,18 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (!drag || drag.pointerId !== event.pointerId) { click(event); return; }
     const finished = drag;
     drag = undefined;
+    window.clearTimeout(finished.hold);
+    if (finished.cancelled) return;
     finished.root.position.set(slotById.get(finished.source)!.x, 0, slotById.get(finished.source)!.z);
     refreshPlacements();
     if (finished.active && finished.target) onPick({ kind: 'move', item: finished.item, slot: finished.target });
-    else if (!finished.active) onPick({ kind: 'slot', id: finished.source });
+    else if (!finished.active && finished.startedInEdit) onPick({ kind: 'slot', id: finished.source });
+    else if (!finished.active) onPick({ kind: 'item', id: finished.item });
   }
 
   function pointerCancel(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId) return;
+    window.clearTimeout(drag.hold);
     drag.root.position.set(slotById.get(drag.source)!.x, 0, slotById.get(drag.source)!.z);
     drag = undefined;
     refreshPlacements();

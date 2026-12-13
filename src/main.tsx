@@ -403,6 +403,12 @@ function App() {
     if (choice.kind === 'area') setView(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
     else if (choice.kind === 'move') void moveFurniture(choice.item, choice.slot);
+    else if (choice.kind === 'move-start') {
+      setView('all');
+      setEditing(true);
+      setSelected(choice.item);
+      setStatus(`Segure e arraste ${furniture[choice.item].name.toLowerCase()} para outro lugar.`);
+    }
     else inspect(choice);
   }
 
@@ -470,7 +476,7 @@ function App() {
           <div className="world-footer">
             <span role="status">{status || (selected ? `Escolha um lugar no mapa ou na lista abaixo; ela inclui todos os cômodos.`
               : editing ? 'Arraste um móvel para outro cômodo ou toque nele para escolher um destino.'
-                : 'Toque em um gato ou objeto para abrir sua ficha.')}</span>
+              : 'Clique em um móvel para abrir a ficha ou segure-o para reposicionar.')}</span>
             {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
             {selected && !selectedSlot && <button className="text-button" onClick={() => setSelected(null)}><Icon name="close" /> Cancelar</button>}
             {!editing && <span className="world-count">{Object.keys(game.layout).length}/{slots.length} lugares ocupados</span>}

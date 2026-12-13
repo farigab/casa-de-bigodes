@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Abra o endereço informado pelo Vite. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas; use **Decorar casa** e escolha um objeto do catálogo para reposicioná-lo nos espaços destacados. O mapa também tem controles de zoom. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
+Abra o endereço informado pelo Vite. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas. Para mover um móvel, mantenha o mouse ou o dedo sobre ele até entrar no modo de decoração e arraste para um lugar destacado. Também é possível usar **Decorar casa** e escolher um destino na lista. O mapa tem controles de zoom. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
 
 Os seis gatos podem circular pelos quatro ambientes. O mapa modela colisões com paredes e móveis; os gatos contornam obstáculos e desviam uns dos outros. A Canela sobe no arranhador, a Nina se enrosca para cochilar e os gatos saltam ao brincar com as penas. A casa inclui cozinha, quarto mobiliado e quintal cercado. A interface respeita a preferência de movimento reduzido do dispositivo.
 
