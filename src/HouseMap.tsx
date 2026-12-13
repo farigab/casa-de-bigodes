@@ -19,12 +19,14 @@ export function HouseMap({ game, view, editing, selected, onView, onPick, onEdit
   const options = { game, view, zoom, editing, selected };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
+  // Keep every room available as a destination while furniture is selected.
   const valid = slots.filter(slot => {
     const item = game.layout[slot.id];
-    return (view === 'all' || slot.area === view) &&
+    return (selected || view === 'all' || slot.area === view) &&
       (item ? !selected || (!!source && selected !== item) : !!selected);
   });
   const visibleAreas = view === 'all' ? areaIds : [view];
+  const positionAreas = selected ? areaIds : visibleAreas;
 
   useEffect(() => {
     optionsRef.current = { game, view, zoom, editing, selected };
@@ -77,7 +79,7 @@ export function HouseMap({ game, view, editing, selected, onView, onPick, onEdit
       <button className={`button ${editing ? 'button--primary' : 'button--quiet'} world-edit`}
         type="button" aria-pressed={editing} onClick={onEdit}>{editing ? 'Concluir decoração' : 'Decorar casa'}</button>
     </div>
-    <div className={`world-stage world-stage--${mode}`}>
+    <div className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
       {mode === 'loading' && <p className="world-loading" role="status">Montando a casa…</p>}
       {mode === 'plan' && <div className="world-plan" aria-label="Planta interativa da casa">
@@ -103,10 +105,10 @@ export function HouseMap({ game, view, editing, selected, onView, onPick, onEdit
         <button type="button" aria-label="Aumentar zoom" disabled={zoom >= 1.6} onClick={() => setZoom(value => Math.min(1.6, value + .2))}>+</button>
       </div>}
     </div>
-    {editing && <details className="world-positions" open={mode === 'plan' || undefined}>
-      <summary>{selected ? 'Escolher lugar pela lista' : 'Escolher objeto pela lista'}</summary>
+    {editing && <details className="world-positions" open={mode === 'plan' || !!selected || undefined}>
+      <summary>{selected ? `Mover ${furniture[selected].name.toLowerCase()} para…` : 'Arrastar ou escolher objeto pela lista'}</summary>
       {valid.length ? <div>
-        {visibleAreas.map(area => {
+        {positionAreas.map(area => {
           const positions = valid.filter(slot => slot.area === area);
           if (!positions.length) return null;
           return <section key={area}><strong>{areas[area].name}</strong>

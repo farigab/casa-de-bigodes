@@ -50,7 +50,8 @@ export type Point = { x: number; z: number };
 export type Obstacle = { x: number; z: number; halfWidth: number; halfDepth: number };
 export const houseWalls: Obstacle[] = [
   { x: -6.15, z: 0, halfWidth: 1.85, halfDepth: .11 },
-  { x: 0, z: 0, halfWidth: 3.05, halfDepth: .11 },
+  // Open two doorways in the cross wall so all four rooms connect.
+  { x: 0, z: 0, halfWidth: 1.6, halfDepth: .11 },
   { x: 6.15, z: 0, halfWidth: 1.85, halfDepth: .11 },
   { x: 0, z: -5.71, halfWidth: .11, halfDepth: 1.29 },
   { x: 0, z: 0, halfWidth: .11, halfDepth: 2.74 },

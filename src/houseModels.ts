@@ -108,12 +108,18 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
       const color = tunnel ? blue : '#bc8b54';
       const frame = m.ring(g, color, r, tunnel ? .055 : .10, 0, r + .04, length * .46);
       const back = m.ring(g, color, r, tunnel ? .05 : .10, 0, r + .04, -length * .43);
-      const inner = m.disc(g, color, 0, r + .04, 0, r + .04, length);
-      inner.rotation.x = Math.PI / 2;
-      // A recessed painted entrance keeps the hollow readable from a distance.
-      const opening = m.disc(g, tunnel ? '#3d5e68' : '#543824', 0, r + .04, length * .51, r * .78, .02);
-      opening.rotation.x = Math.PI / 2;
-      if (!tunnel) box(cream, 0, .19, .48, .69, .16, .27);
+      frame.rotation.x = back.rotation.x = Math.PI / 2;
+      // Keep the passage open: thin ribs connect the hoops without filling the entrance.
+      for (let index = 0; index < 8; index++) {
+        const angle = index * Math.PI / 4;
+        const rib = box(color, Math.cos(angle) * r, Math.max(.09, r + Math.sin(angle) * r), 0,
+          tunnel ? .045 : .075, tunnel ? .045 : .075, length * .82);
+        rib.rotation.z = -angle;
+      }
+      if (!tunnel) {
+        box('#543824', 0, .10, 0, .78, .05, .60);
+        m.orb(g, cream, 0, .20, 0, .31, .12, .29);
+      }
       if (tunnel) g.rotation.y = Math.PI / 2;
       frame.castShadow = back.castShadow = true;
       break;

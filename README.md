@@ -11,13 +11,13 @@ npm install
 npm run dev
 ```
 
-Abra o endereço informado pelo Vite. Em **Decorar sala**, mova a almofada para junto da janela. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
+Abra o endereço informado pelo Vite. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas; use **Decorar casa** e escolha um objeto do catálogo para reposicioná-lo nos espaços destacados. O mapa também tem controles de zoom. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
 
-Na sala, os gatos caminham até os móveis que estão usando. A Canela sobe no arranhador, a Nina se enrosca para cochilar e os dois saltam perto das penas quando brincam juntos. A interface respeita a preferência de movimento reduzido do dispositivo.
+Os seis gatos podem circular pelos quatro ambientes. O mapa modela colisões com paredes e móveis; os gatos contornam obstáculos e desviam uns dos outros. A Canela sobe no arranhador, a Nina se enrosca para cochilar e os gatos saltam ao brincar com as penas. A casa inclui cozinha, quarto mobiliado e quintal cercado. A interface respeita a preferência de movimento reduzido do dispositivo.
 
-Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto da sala para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
+Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
 
-As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores e libera novos objetos. Os quatro visitantes deixam bilhetes em verso no **Caderno de gatos**. Leia as pistas e experimente combinações na sala. Quando um visitante aparecer, abra a ficha dele e use **Adotar**.
+As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores e libera novos objetos. Os quatro visitantes deixam bilhetes em verso no **Caderno de gatos**. Leia as pistas e experimente combinações entre os ambientes. Quando um visitante aparecer, abra a ficha dele e use **Adotar**.
 
 `npm test` verifica a simulação com um relógio controlado. `npm run build` verifica os tipos e gera o site em `dist/`.
 

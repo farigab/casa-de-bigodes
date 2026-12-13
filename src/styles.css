@@ -167,6 +167,8 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 }
 .world-canvas, .world-overlay, .world-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .world-canvas canvas { display: block; cursor: pointer; }
+.world-stage--editing .world-canvas canvas { cursor: grab; }
+.world-stage--editing .world-canvas canvas:active { cursor: grabbing; }
 .world-overlay { pointer-events: none; overflow: hidden; }
 .world-overlay button { position: absolute; top: 0; left: 0; will-change: transform; pointer-events: auto; }
 .world-overlay [hidden] { display: none; }
@@ -214,7 +216,6 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 
 .sprite { display: inline-block; aspect-ratio: 1; background: url('./assets/sprites.webp') var(--sprite-position) / 300% 200% no-repeat; }
 .sprite--catalog { background-image: url('./assets/catalogo.webp'); background-size: 500% 200%; }
-.sprite--house { background-image: url('./assets/casa-objetos.webp'); }
 .text-button { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; border: 0; background: none; color: var(--green); font-weight: bold; }
 .text-button:hover { text-decoration: underline; }
 .text-button svg { width: 15px; height: 15px; }

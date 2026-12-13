@@ -387,9 +387,14 @@ function App() {
       if (picked) await select(picked);
       return;
     }
-    if (await dispatch({ type: 'place', item: selected, slot })) {
+    await moveFurniture(selected, slot);
+  }
+
+  async function moveFurniture(item: FurnitureId, slot: SlotId) {
+    if (await dispatch({ type: 'place', item, slot })) {
       const position = slotById.get(slot)!;
-      setStatus(`${furniture[selected].name} · ${areas[position.area].name} · ${position.name}`);
+      setView(position.area);
+      setStatus(`${furniture[item].name} · ${areas[position.area].name} · ${position.name}`);
       setSelected(null);
     }
   }
@@ -397,6 +402,7 @@ function App() {
   function pick(choice: MapPick) {
     if (choice.kind === 'area') setView(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
+    else if (choice.kind === 'move') void moveFurniture(choice.item, choice.slot);
     else inspect(choice);
   }
 
@@ -462,8 +468,8 @@ function App() {
           <HouseMap game={game} view={view} editing={editing} selected={selected} onView={setView} onPick={pick}
             onEdit={() => { setEditing(!editing); setSelected(null); setStatus(''); }} />
           <div className="world-footer">
-            <span role="status">{status || (selected ? `Escolha um lugar para ${furniture[selected].name.toLowerCase()}.`
-              : editing ? 'Toque em um objeto colocado ou escolha outro no inventário.'
+            <span role="status">{status || (selected ? `Escolha um lugar no mapa ou na lista abaixo; ela inclui todos os cômodos.`
+              : editing ? 'Arraste um móvel para outro cômodo ou toque nele para escolher um destino.'
                 : 'Toque em um gato ou objeto para abrir sua ficha.')}</span>
             {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
             {selected && !selectedSlot && <button className="text-button" onClick={() => setSelected(null)}><Icon name="close" /> Cancelar</button>}

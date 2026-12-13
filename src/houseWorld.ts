@@ -1,12 +1,13 @@
 import * as T from 'three';
-import { activityFor, type GameState } from './game.ts';
+import { activityFor, findItem, type GameState } from './game.ts';
 import { cats, type CatId, type FurnitureId } from './catalog.ts';
 import { areaIds, areas, dimensions, slotById, slots, type HouseView, type Point, type SlotId } from './house.ts';
 import { houseObstacles, nearestFloor, passable, walkingRoute, walkableSegment } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
-  | { kind: 'slot'; id: SlotId } | { kind: 'area'; id: Exclude<HouseView, 'all'> };
+  | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
+  | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null };
 
 type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
@@ -14,6 +15,7 @@ type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number 
 type Actor = ReturnType<typeof makeCat> & {
   id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
 };
+type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number; active: boolean; target?: SlotId };
 
 const clamp = T.MathUtils.clamp;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -28,6 +30,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
   renderer.domElement.setAttribute('aria-hidden', 'true');
+  renderer.domElement.style.touchAction = 'none';
   host.append(renderer.domElement);
 
   const overlay = document.createElement('div');
@@ -75,6 +78,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let frame = 0;
   let earlier = 0;
   let scale = 1;
+  let drag: DragState | undefined;
 
   for (const id of areaIds) {
     const label = document.createElement('button');
@@ -269,7 +273,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     frame = requestAnimationFrame(animate);
     const dt = earlier ? Math.min(.055, (milliseconds - earlier) / 1000) : .016;
     earlier = milliseconds;
-    const cameraArea = options?.view && options.view !== 'all' ? areas[options.view] : undefined;
+    const cameraArea = !options?.editing && options?.view && options.view !== 'all' ? areas[options.view] : undefined;
     const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
     lookAt.x = T.MathUtils.lerp(lookAt.x, cameraArea?.x ?? 0, factor);
     lookAt.y = T.MathUtils.lerp(lookAt.y, cameraArea ? .42 : .12, factor);
@@ -323,7 +327,98 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       if (slot) onPick({ kind: 'slot', id: slot.id });
     }
   }
-  renderer.domElement.addEventListener('pointerup', click);
+
+  function setPointerRay(event: PointerEvent) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height);
+    ray.setFromCamera(pointer, camera);
+  }
+
+  function placeable(item: FurnitureId, source: SlotId, slot: SlotId) {
+    const target = options?.game.layout[slot];
+    return slot !== source && (!target || target !== item);
+  }
+
+  function refreshPlacements() {
+    if (!options) return;
+    const item = drag?.active ? drag.item : options.selected;
+    const source = drag?.active ? drag.source : item ? findItem(options.game.layout, item) : undefined;
+    for (const slot of slots) {
+      const placed = options.game.layout[slot.id];
+      const canPlace = item
+        ? source ? placeable(item, source, slot.id) : !placed
+        : !!placed;
+      const inView = drag?.active || options.view === 'all' || options.view === slot.area;
+      const marker = placements.get(slot.id)!;
+      marker.visible = options.editing && canPlace && inView;
+      marker.scale.setScalar(drag?.active && drag.target === slot.id ? 1.55 : 1);
+    }
+  }
+
+  function pointerDown(event: PointerEvent) {
+    if (!options?.editing || event.button !== 0 || !event.isPrimary) return;
+    setPointerRay(event);
+    const intersection = ray.intersectObjects(Array.from(props.values()), true)[0];
+    let target = intersection?.object;
+    while (target && !target.userData.pick && target.parent) target = target.parent;
+    const pick = target?.userData.pick as MapPick | undefined;
+    if (pick?.kind !== 'item') return;
+    const source = findItem(options.game.layout, pick.id);
+    const root = props.get(pick.id);
+    if (!source || !root) return;
+    drag = { item: pick.id, source, root, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY, active: false };
+    renderer.domElement.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  function pointerMove(event: PointerEvent) {
+    if (!drag || drag.pointerId !== event.pointerId || !options) return;
+    if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
+    if (!drag.active) {
+      drag.active = true;
+      refreshPlacements();
+    }
+    setPointerRay(event);
+    if (!ray.ray.intersectPlane(floor, hit)) return;
+    let nearest: SlotId | undefined;
+    let nearestDistance = Infinity;
+    for (const slot of slots) {
+      if (!placeable(drag.item, drag.source, slot.id)) continue;
+      const gap = distance(slot, hit);
+      if (gap < nearestDistance) { nearest = slot.id; nearestDistance = gap; }
+    }
+    drag.target = nearestDistance < 1 ? nearest : undefined;
+    if (drag.target) {
+      const destination = slotById.get(drag.target)!;
+      drag.root.position.set(destination.x, 0, destination.z);
+    } else {
+      drag.root.position.set(clamp(hit.x, -8, 8), 0, clamp(hit.z, -7, 7));
+    }
+    refreshPlacements();
+  }
+
+  function pointerUp(event: PointerEvent) {
+    if (!drag || drag.pointerId !== event.pointerId) { click(event); return; }
+    const finished = drag;
+    drag = undefined;
+    finished.root.position.set(slotById.get(finished.source)!.x, 0, slotById.get(finished.source)!.z);
+    refreshPlacements();
+    if (finished.active && finished.target) onPick({ kind: 'move', item: finished.item, slot: finished.target });
+    else if (!finished.active) onPick({ kind: 'slot', id: finished.source });
+  }
+
+  function pointerCancel(event: PointerEvent) {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    drag.root.position.set(slotById.get(drag.source)!.x, 0, slotById.get(drag.source)!.z);
+    drag = undefined;
+    refreshPlacements();
+  }
+
+  renderer.domElement.addEventListener('pointerdown', pointerDown);
+  renderer.domElement.addEventListener('pointermove', pointerMove);
+  renderer.domElement.addEventListener('pointerup', pointerUp);
+  renderer.domElement.addEventListener('pointercancel', pointerCancel);
 
   return {
     sync(next: WorldOptions) {
@@ -332,17 +427,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
       const plan = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
       if (plan !== previousPlan) { previousPlan = plan; setTargets(next.game); }
-      for (const slot of slots) {
-        const item = next.game.layout[slot.id];
-        const source = next.selected && props.get(next.selected)?.parent;
-        const canPlace = item ? !next.selected || (!!source && item !== next.selected) : !!next.selected;
-        placements.get(slot.id)!.visible = next.editing && canPlace && (next.view === 'all' || next.view === slot.area);
-      }
+      refreshPlacements();
     },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      renderer.domElement.removeEventListener('pointerup', click);
+      renderer.domElement.removeEventListener('pointerdown', pointerDown);
+      renderer.domElement.removeEventListener('pointermove', pointerMove);
+      renderer.domElement.removeEventListener('pointerup', pointerUp);
+      renderer.domElement.removeEventListener('pointercancel', pointerCancel);
       renderer.dispose();
       model.dispose();
       renderer.domElement.remove();
