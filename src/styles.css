@@ -940,12 +940,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   position: absolute; z-index: 2; inset: 0 auto auto 0; display: block;
   width: max-content; max-width: 100%; padding: 0; border: 0; color: var(--muted); background: transparent;
 }
-.world-toolbar summary, .world-positions summary { padding: 8px 13px; cursor: pointer; font-size: 13px; }
+.world-positions summary { padding: 8px 13px; cursor: pointer; font-size: 13px; }
 .world-toolbar .world-areas {
-  flex-wrap: wrap; width: auto; margin: 3px 0 0; padding: 6px;
-  border-radius: 20px; background: var(--paper); box-shadow: 0 5px 16px #26351d1c;
+  flex-wrap: wrap; width: auto; margin: 0; padding: 4px;
+  border-radius: 20px; background: var(--paper);
 }
-.world-toolbar .world-areas button { min-height: 38px; }
+.world-toolbar .world-areas button { min-height: 36px; border-radius: 999px; }
+.world-toolbar .world-areas button:not([aria-pressed="true"]):not(:hover) { background: transparent; }
 .world-zoom { inset: auto 0 auto auto; gap: 6px; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .world-zoom button { width: 48px; height: 48px; border-radius: 100%; background: var(--paper); font-size: 21px; }
 .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-panel { position: static; }
@@ -973,10 +974,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .app--editing .world-stage { height: clamp(320px, 66svh, 705px); }
 .app--editing .world-zoom { bottom: 0; }
 .world-positions {
-  position: absolute; z-index: 3; top: 36px; left: 0; max-width: min(460px, 100%); max-height: 45svh;
+  position: absolute; z-index: 3; top: 48px; left: 0; max-width: min(460px, 100%); max-height: 45svh;
   overflow: auto; margin: 0; padding: 0; border-radius: 18px; background: var(--paper);
 }
-.world-toolbar[open] { z-index: 4; }
 .world-positions > div, .world-positions > p { padding: 0 12px 10px; }
 .world-stage--plan ~ .world-positions { position: static; margin-block: 8px; }
 .edit-dock {
@@ -1200,16 +1200,18 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .main--home .world-panel { margin-inline: calc(-1 * var(--gutter)); display: grid; align-content: center; }
   .main--home .world-stage { height: clamp(265px, 43svh, 430px); }
   .main--home .world-stage--plan { height: auto; }
-  .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-toolbar { position: static; margin-top: 0; }
-  .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-zoom { position: static; justify-self: end; margin-right: 0; }
+  .main--home .world-toolbar .world-areas { gap: 2px; }
+  .main--home .world-toolbar .world-areas button { min-height: 34px; padding-inline: 7px; gap: 4px; font-size: 12px; }
+  .main--home .world-toolbar .world-areas i { width: 6px; height: 6px; }
+  .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-toolbar { position: static; }
+  .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-zoom { position: static; justify-self: end; }
   .main--home .world-zoom button { width: 36px; height: 36px; }
   .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-panel {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; margin-inline: 0;
+    display: grid; gap: 6px; align-items: start; margin-inline: 0;
   }
   .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-stage {
-    grid-column: 1 / -1; grid-row: 1; width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter));
+    grid-row: 1; width: calc(100% + 2 * var(--gutter)); margin-inline: calc(-1 * var(--gutter));
   }
-  .app--house:not(.app--editing, .app--inspection, .app--welcome, .app--recap) .world-toolbar[open] .world-areas { position: absolute; z-index: 4; }
   .home-bottom { display: flex; flex-direction: column; align-items: stretch; gap: clamp(20px, 6svh, 60px); padding: 0; }
   .home-nav { justify-content: space-between; }
   .home-nav button { flex: 1; min-width: 0; min-height: 48px; padding: 0 3px; font-size: clamp(11px, 3vw, 14px); }
@@ -1218,14 +1220,15 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--editing .home-layout { display: block; }
   .app--editing .world-panel { padding-block: 56px 30px; }
   .app--editing .world-stage { height: clamp(265px, 47svh, 440px); }
-  .app--editing .world-toolbar, .world-positions { left: var(--gutter); }
+  .app--editing .world-toolbar, .world-positions { left: var(--gutter); right: var(--gutter); }
   .app--editing .world-zoom { right: var(--gutter); }
   .edit-dock { margin-top: auto; }
   .edit-dock .inventory { gap: 8px; }
   .app--inspection .home-layout { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .app--inspection .world-panel { margin-top: 0; }
+  .app--inspection .world-panel { margin-top: 0; padding-top: 44px; }
+  .app--visitor .world-panel { padding-top: 0; }
   .app--inspection .world-stage { height: clamp(220px, 35svh, 300px); }
-  .app--inspection .world-toolbar { left: var(--gutter); }
+  .app--inspection .world-toolbar { left: var(--gutter); right: var(--gutter); }
   .app--inspection .world-zoom { right: var(--gutter); }
   .home-context { max-width: min(100%, 430px); max-height: none; margin: 0 auto 14px; padding: 24px; }
   .home-context--visitor, .home-context--skills { padding: 35px 22px 22px; }

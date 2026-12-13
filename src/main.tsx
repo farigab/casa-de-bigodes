@@ -428,6 +428,7 @@ function App() {
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album'>('house');
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
+  const [zoom, setZoom] = useState(1);
   const [rooms, setRooms] = useState<Partial<Record<CatId, AreaId>>>({});
   const updateRoom = useCallback((id: CatId, area: AreaId) => {
     setRooms(current => current[id] === area ? current : { ...current, [id]: area });
@@ -495,6 +496,7 @@ function App() {
     setInspection(null);
     setInteracting(null);
     setSkillGain(undefined);
+    if (next !== tab) setZoom(1);
     setTab(next);
     window.scrollTo(0, 0);
   }
@@ -504,7 +506,14 @@ function App() {
     setInspection(null);
     setSelected(null);
     setView('all');
+    setZoom(1);
     setStatus('');
+  }
+
+  function navigateMap(next: HouseView) {
+    setView(next);
+    setInspection(null);
+    if (next === 'all') setZoom(1);
   }
 
   async function select(item: FurnitureId) {
@@ -540,7 +549,7 @@ function App() {
   }
 
   function pick(choice: MapPick) {
-    if (choice.kind === 'area') { setView(choice.id); setInspection(null); }
+    if (choice.kind === 'area') navigateMap(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
     else if (choice.kind === 'move') void moveFurniture(choice.item, choice.slot);
     else if (choice.kind === 'move-start') {
@@ -614,6 +623,7 @@ function App() {
     changeTab('house');
     setEditing(false);
     setView('all');
+    setZoom(1);
     inspect({ kind: 'cat', id });
     setSkillGain(gain);
   }
@@ -652,8 +662,9 @@ function App() {
               <p>Toque em um gato ou objeto para chegar mais perto.</p>
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
-              <HouseMap game={game} view={recap || welcome ? 'all' : view} editing={decorating} selected={decorating ? selected : null}
-                onView={next => { setView(next); setInspection(null); }} onPick={pick} onRoom={updateRoom} />
+              <HouseMap game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
+                editing={decorating} selected={decorating ? selected : null}
+                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={feedback?.text ?? ''}
               skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={setInteracting}
@@ -679,7 +690,7 @@ function App() {
               <span>{cats[waiting].name} está à porta.</span><strong>Atender →</strong>
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
-              <button type="button" aria-current={view === 'all' ? 'page' : undefined} onClick={() => setView('all')}>Casa</button>
+              <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}>Casa</button>
               <button type="button" onClick={toggleEditing}>Decorar</button>
               <button type="button" onClick={() => changeTab('catalog')}>Catálogo</button>
               <button type="button" onClick={() => changeTab('cats')}>Gatos</button>
@@ -738,7 +749,7 @@ function App() {
     {dialogInspection && <Inspector key={`${dialogInspection.kind}-${dialogInspection.id}`} inspection={dialogInspection} game={game} now={now}
       feedback={feedback?.text ?? ''} reactionKey={feedback?.at}
       onClose={() => interacting ? setInteracting(null) : setInspection(null)} onSelect={select} onCare={care} onAdopt={adopt} />}
-    {recap && <RecapDialog recap={recap} onClose={() => { changeTab('house'); setEditing(false); setView('all'); void dispatch({ type: 'dismiss-recap' }); }}
+    {recap && <RecapDialog recap={recap} onClose={() => { changeTab('house'); setEditing(false); navigateMap('all'); void dispatch({ type: 'dismiss-recap' }); }}
       onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}

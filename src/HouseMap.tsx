@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
 import { findItem, type GameState } from './game.ts';
@@ -6,17 +6,24 @@ import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 
 type Props = {
-  game: GameState; view: HouseView; editing: boolean; selected: FurnitureId | null;
+  game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
+  onZoom: Dispatch<SetStateAction<number>>;
 };
 
-export function HouseMap({ game, view, editing, selected, onView, onPick, onRoom }: Props) {
+const minZoom = .65;
+const maxZoom = 2.8;
+
+function scaleZoom(zoom: number, factor: number) {
+  return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
+}
+
+export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, onRoom, onZoom }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
   const [mode, setMode] = useState<'loading' | '3d' | 'plan'>('loading');
-  const [zoom, setZoom] = useState(1);
   const options = { game, view, zoom, editing, selected };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
@@ -65,26 +72,35 @@ export function HouseMap({ game, view, editing, selected, onView, onPick, onRoom
     };
   }, [onRoom]);
 
-  function openView(area: HouseView) {
-    setZoom(1);
-    onView(area);
-  }
+  useEffect(() => {
+    const host = mount.current;
+    if (!host || mode !== '3d') return;
+    const wheel = (event: WheelEvent) => {
+      if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? host.clientHeight : 1;
+      const distance = Math.max(-160, Math.min(160, event.deltaY * unit));
+      onZoom(value => scaleZoom(value, Math.exp(-distance * .0025)));
+    };
+    host.addEventListener('wheel', wheel, { passive: false });
+    return () => host.removeEventListener('wheel', wheel);
+  }, [mode, onZoom]);
 
   return <>
-    <details className="world-toolbar">
-      <summary>Explorar cômodos</summary>
+    <div className="world-toolbar">
       <div className="world-areas" role="group" aria-label="Áreas da casa">
-        <button type="button" aria-pressed={view === 'all'} onClick={() => openView('all')}>Casa toda</button>
+        <button type="button" aria-pressed={view === 'all'} onClick={() => onView('all')}>Casa toda</button>
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
-          onClick={() => openView(id)}><i style={{ background: areas[id].color }} />{areas[id].name}</button>)}
+          onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
       </div>
-    </details>
+    </div>
     <div className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
       {mode === 'loading' && <p className="world-loading" role="status">Montando a casa…</p>}
       {mode === 'plan' && <div className="world-plan" aria-label="Planta interativa da casa">
         {visibleAreas.map(area => <section key={area}>
-          <button className="plan-title" type="button" onClick={() => openView(area)}>
+          <button className="plan-title" type="button" onClick={() => onView(area)}>
             <i style={{ background: areas[area].color }} />{areas[area].name}
           </button>
           <div className="plan-slots">
@@ -102,8 +118,8 @@ export function HouseMap({ game, view, editing, selected, onView, onPick, onRoom
       </div>}
     </div>
     {mode === '3d' && <div className="world-zoom" role="group" aria-label="Zoom da casa">
-        <button type="button" aria-label="Diminuir zoom" disabled={zoom <= .8} onClick={() => setZoom(value => Math.max(.8, value - .2))}>−</button>
-        <button type="button" aria-label="Aumentar zoom" disabled={zoom >= 1.6} onClick={() => setZoom(value => Math.min(1.6, value + .2))}>+</button>
+      <button type="button" aria-label="Diminuir zoom" disabled={zoom <= minZoom} onClick={() => onZoom(value => scaleZoom(value, 1 / 1.2))}>−</button>
+      <button type="button" aria-label="Aumentar zoom" disabled={zoom >= maxZoom} onClick={() => onZoom(value => scaleZoom(value, 1.2))}>+</button>
     </div>}
     {editing && <details className="world-positions" open={mode === 'plan' || !!selected || undefined}>
       <summary>{selected ? `Mover ${furniture[selected].name.toLowerCase()} para…` : 'Arrastar ou escolher objeto pela lista'}</summary>

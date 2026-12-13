@@ -273,12 +273,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     earlier = milliseconds;
     const cameraArea = !options?.editing && options?.view && options.view !== 'all' ? areas[options.view] : undefined;
     const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
-    lookAt.x = T.MathUtils.lerp(lookAt.x, cameraArea?.x ?? 0, factor);
-    lookAt.y = T.MathUtils.lerp(lookAt.y, cameraArea ? .42 : .12, factor);
-    lookAt.z = T.MathUtils.lerp(lookAt.z, cameraArea?.z ?? 0, factor);
-    scale = T.MathUtils.lerp(scale, options?.zoom ?? 1, factor);
+    const zoom = options?.zoom ?? 1;
+    // Center on the selected room as the player zooms in, keeping the whole house in view at 1×.
+    const focus = clamp((zoom - 1) / .85, 0, 1);
+    lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus, factor);
+    lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus, factor);
+    scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
-    const extent = (cameraArea ? Math.max(7.4, 10.8 / ratio) : Math.max(14.5, 21.3 / ratio)) / scale;
+    const extent = Math.max(14.5, 21.3 / ratio) / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
@@ -318,9 +320,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     while (target && !target.userData.pick && target.parent) target = target.parent;
     if (target?.userData.pick) { onPick(target.userData.pick as MapPick); return; }
     if (!ray.ray.intersectPlane(floor, hit)) return;
-    if (!options.editing && options.view === 'all' && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
+    if (!options.editing && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
       const id = areaIds.find(id => Math.abs(areas[id].x - hit.x) < 4 && Math.abs(areas[id].z - hit.z) < 3.5);
-      if (id) onPick({ kind: 'area', id });
+      if (id && id !== options.view) onPick({ kind: 'area', id });
     }
     if (options.editing) {
       const slot = slots.find(slot => placements.get(slot.id)?.visible && distance(slot, hit) < .83);
@@ -348,7 +350,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const canPlace = item
         ? source ? placeable(item, source, slot.id) : !placed
         : !!placed;
-      const inView = drag?.active || options.view === 'all' || options.view === slot.area;
+      const inView = !!item || options.view === 'all' || options.view === slot.area;
       const marker = placements.get(slot.id)!;
       marker.visible = options.editing && canPlace && inView;
       marker.scale.setScalar(drag?.active && drag.target === slot.id ? 1.55 : 1);
