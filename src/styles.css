@@ -195,7 +195,7 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .world-overlay { pointer-events: none; overflow: hidden; }
 .world-overlay button { position: absolute; top: 0; left: 0; will-change: transform; pointer-events: auto; }
 .world-overlay [hidden] { display: none; }
-.world-cat-label, .world-room-label {
+.world-cat-label {
   border: 1px solid #fdf4d9;
   background: #fff7e2;
   color: #493e2e;
@@ -207,14 +207,6 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
   box-shadow: 0 2px 4px #3f4b2c24;
 }
 .world-cat-label:is(:hover, :focus-visible) { background: #dce9d2; color: #253f27; }
-.world-room-label {
-  min-width: 58px;
-  border: 1px solid #fff8e1;
-  border-left: 5px solid var(--room-color);
-  padding: 5px 10px 5px 8px;
-  box-shadow: 0 2px 6px #3a472d45;
-}
-.world-room-label:hover { background: #f1f3de; }
 .world-zoom { position: absolute; z-index: 1; right: 12px; bottom: 12px; display: flex; gap: 1px; overflow: hidden; border: 1px solid #c5cdb4; border-radius: 10px; background: #e5e9d9; }
 .world-zoom button { width: 40px; height: 40px; border: 0; background: #fffaf0; color: var(--green); font-size: 23px; line-height: 1; }
 .world-zoom button:hover { background: #f0f5e6; }
@@ -675,7 +667,6 @@ footer svg { width: 15px; height: 15px; color: #647d54; }
   .world-stage--plan { height: auto; }
   .world-footer { padding-inline: 8px; font-size: 11px; }
   .world-count { font-size: 10px; }
-  .world-room-label { font-size: 9px; padding: 3px 5px; min-width: 0; }
   .world-cat-label { font-size: 9px; padding: 3px 5px; }
   .house-level { padding: 10px 12px; }
   .house-level p { font-size: 11px; }

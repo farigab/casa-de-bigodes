@@ -74,7 +74,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const props = new Map<FurnitureId, T.Group>();
   const actors = new Map<CatId, Actor>();
   const placements = new Map<SlotId, T.Group>();
-  const cameraLabels = new Map<Exclude<HouseView, 'all'>, HTMLButtonElement>();
   const placementGroup = new T.Group();
   scene.add(placementGroup);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -88,17 +87,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let earlier = 0;
   let scale = 1;
   let drag: DragState | undefined;
-
-  for (const id of areaIds) {
-    const label = document.createElement('button');
-    label.type = 'button';
-    label.className = 'world-room-label';
-    label.textContent = areas[id].name;
-    label.style.setProperty('--room-color', areas[id].color);
-    label.addEventListener('click', () => onPick({ kind: 'area', id }));
-    cameraLabels.set(id, label);
-    overlay.append(label);
-  }
 
   for (const slot of slots) {
     const marker = new T.Group();
@@ -315,10 +303,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const { x, y, z } = actor.root.position;
       actor.label.hidden = !!options?.editing || (!!cameraArea && (Math.abs(x - cameraArea.x) > 4.25 || Math.abs(z - cameraArea.z) > 3.85));
       if (!actor.label.hidden) putLabel(actor.label, x, y + (actor.resting ? .76 : 1.23), z);
-    }
-    for (const [id, label] of cameraLabels) {
-      label.hidden = options?.view !== 'all' || !!options.editing;
-      if (!label.hidden) putLabel(label, areas[id].x - 1.95, .07, areas[id].z + 3.04);
     }
     renderer.render(scene, camera);
   }
