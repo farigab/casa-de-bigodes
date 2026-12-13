@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
+import { Sprite } from './Art.tsx';
 import { cats, type CatId } from './catalog.ts';
 import { type AreaId } from './house.ts';
 import { makeCat, Models } from './houseModels.ts';
@@ -20,9 +21,8 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
   const catRef = useRef(cat.root);
   const toyRef = useRef<T.Group>(null);
   const playing = useRef(false);
-  const caught = useRef(false);
+  const dragPointer = useRef<number | null>(null);
   const canPlayRef = useRef(canPlay);
-  const onCatchRef = useRef(onCatch);
   // The back wall sits at z=-.1. Keep the toy in front of it at all times.
   const target = useRef(new T.Vector3(.68, .12, .35));
   const plane = useMemo(() => new T.Plane(new T.Vector3(0, 1, 0), -.035), []);
@@ -32,8 +32,10 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
   const elapsed = useRef(0);
   const worldBounds = { x: 1.72, minZ: .12, maxZ: 1.7 };
 
-  useEffect(() => { canPlayRef.current = canPlay; }, [canPlay]);
-  useEffect(() => { onCatchRef.current = onCatch; }, [onCatch]);
+  useEffect(() => {
+    canPlayRef.current = canPlay;
+    if (!canPlay) playing.current = false;
+  }, [canPlay]);
   useEffect(() => () => model.dispose(), [model]);
 
   useEffect(() => {
@@ -48,21 +50,25 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
         T.MathUtils.clamp(hit.z, worldBounds.minZ, worldBounds.maxZ));
     }
     const down = (event: PointerEvent) => {
-      if (!canPlayRef.current || event.button !== 0) return;
+      if (!canPlayRef.current || event.button !== 0 || !event.isPrimary) return;
+      dragPointer.current = event.pointerId;
       playing.current = true;
-      caught.current = false;
       positionToy(event);
       canvas.setPointerCapture(event.pointerId);
     };
-    const move = (event: PointerEvent) => { if (playing.current) positionToy(event); };
-    const up = () => { /* O gato continua perseguindo a pena quando ela para. */ };
+    const move = (event: PointerEvent) => {
+      if (playing.current && dragPointer.current === event.pointerId) positionToy(event);
+    };
+    const release = (event: PointerEvent) => {
+      if (dragPointer.current === event.pointerId) dragPointer.current = null;
+    };
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
-    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('lostpointercapture', release);
     return () => {
       canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('lostpointercapture', release);
     };
   }, [camera, gl, hit, plane, pointer, raycaster]);
 
@@ -86,10 +92,9 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
       actor.position.z += dz / distance * speed * delta;
     }
     cat.animate(elapsed.current, moving, false, false);
-    if (playing.current && !caught.current && distance <= .39) {
+    if (playing.current && distance <= .39) {
       playing.current = false;
-      caught.current = true;
-      onCatchRef.current();
+      onCatch();
     }
   });
 
@@ -187,32 +192,21 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
 }
 
 export function CatPlayScene({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; canPlay: boolean; onCatch: () => void }) {
-  const [message, setMessage] = useState(canPlay
-    ? 'Puxe a pena pelo chão e convide seu gato para perseguir.'
-    : 'Patinhas descansando. A brincadeira volta depois de um intervalo.');
   const [caught, setCaught] = useState(false);
+  useEffect(() => { if (canPlay) setCaught(false); }, [canPlay]);
+  const message = caught ? `${cats[id].name} pegou a pena!` : canPlay ? `Arraste a pena para ${cats[id].name} perseguir.`
+    : `${cats[id].name} está descansando. A brincadeira volta em instantes.`;
   const catchToy = () => {
     setCaught(true);
-    setMessage(`${cats[id].name} pegou a pena! Vocês ficaram mais próximos.`);
     onCatch();
   };
-  useEffect(() => {
-    if (!canPlay && !caught) setMessage('Patinhas descansando. A brincadeira volta depois de um intervalo.');
-  }, [canPlay, caught]);
   return <section className="cat-play" aria-label={`Brincar com ${cats[id].name}`}>
-    <div className="cat-play-toolbar">
-      <span className="cat-play-title"><span aria-hidden="true">✦</span> Hora da brincadeira</span>
-      <span className={`cat-play-state${!canPlay ? ' is-resting' : caught ? ' is-caught' : ''}`}>
-        {!canPlay ? 'Descansando' : caught ? 'Pegou!' : 'Arraste a pena'}
-      </span>
-    </div>
-    <div className="cat-play-canvas" aria-label="Cena 3D: arraste a pena para brincar com o gato">
-      <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 2.45, 4.7], rotation: [-.38, 0, 0], fov: 34, near: .1, far: 30 }}>
+    <div className="cat-play-canvas">
+      <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 2.45, 4.7], rotation: [-.38, 0, 0], fov: 34, near: .1, far: 30 }}
+        fallback={<div className="cat-play-fallback"><Sprite id={id} /><p>A cena 3D está indisponível.</p></div>}>
         <PlayRoom id={id} area={area} canPlay={canPlay} onCatch={catchToy} />
       </Canvas>
     </div>
-    <p className={`cat-play-hint${caught ? ' is-caught' : ''}`} role="status">
-      <span aria-hidden="true">{caught ? '♥' : canPlay ? '↗' : '☾'}</span>{message}
-    </p>
+    <p className={`cat-play-hint${caught ? ' is-caught' : ''}`} role="status">{message}</p>
   </section>;
 }

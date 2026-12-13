@@ -1,0 +1,241 @@
+.play-dialog {
+  --play-gutter: clamp(20px, 2.25vw, 28px);
+  --play-scene-height: clamp(295px, 41svh, 450px);
+  width: min(1120px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100svh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 32px;
+  color: var(--green);
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+
+body:has(.play-dialog[open]) { overflow: hidden; }
+.play-dialog::backdrop { background: #7e8971; }
+
+.play-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(300px, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "heading ." "scene cat" "scene progress" "objects actions";
+  background: var(--paper);
+}
+
+.play-heading {
+  grid-area: heading;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 69px;
+  padding: 10px var(--play-gutter);
+  background: var(--soft-green);
+}
+
+.play-heading h2 { font: 400 clamp(20px, 2vw, 24px)/1.15 var(--serif); }
+.play-mode, .play-home, .play-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--green);
+  background: var(--paper);
+  font-size: 14px;
+}
+
+.play-mode svg { width: 16px; height: 16px; }
+.play-mode:hover, .play-home:hover, .play-close:hover { background: #dfe7d2; }
+.play-close {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  right: var(--play-gutter);
+  width: 44px;
+  padding: 0;
+  background: var(--soft-green);
+  font-size: 23px;
+}
+
+.play-scene { position: relative; grid-area: scene; min-width: 0; background: var(--soft-green); }
+.play-scene .profile-reaction { pointer-events: none; font-size: 20px; }
+.cat-play-canvas, .cat-play-loading { height: var(--play-scene-height); }
+.cat-play-canvas { width: 100%; cursor: grab; touch-action: none; background: #d6cfc0; }
+.cat-play-canvas:active { cursor: grabbing; }
+.cat-play-canvas canvas { display: block; width: 100%; height: 100%; }
+.cat-play-hint { display: grid; min-height: 44px; align-items: center; padding: 6px var(--play-gutter); color: var(--muted); font-size: 15px; }
+.cat-play-hint.is-caught { color: #4d6b36; }
+.cat-play-loading { display: grid; place-items: center; padding: 16px; text-align: center; color: var(--muted); }
+.cat-play-fallback { display: grid; justify-items: center; align-content: center; gap: 8px; height: 100%; }
+.cat-play-fallback .sprite { width: min(135px, 50%); }
+
+.play-cat, .play-progress, .play-actions { padding-inline: var(--play-gutter); background: var(--paper); }
+.play-cat { grid-area: cat; padding-top: 24px; }
+.play-cat h3 { font: 400 clamp(37px, 4vw, 50px)/1.05 var(--serif); }
+.play-cat p { margin-top: 5px; color: var(--muted); font-size: 15px; }
+.play-progress { grid-area: progress; display: grid; align-content: start; gap: 15px; min-width: 0; padding-top: 18px; padding-bottom: 16px; }
+.play-advice { margin: 0 0 3px; font: 400 clamp(17px, 1.6vw, 20px)/1.42 var(--serif); color: #784333; }
+.play-meter { min-width: 0; }
+.play-meter > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.play-meter p, .play-feedback, .play-wait { font-size: 14px; line-height: 1.3; color: var(--muted); }
+.play-meter p { margin-top: 6px; }
+.play-meter .progress-bar { display: block; height: 8px; margin: 5px 0 0; background: #d5ddc7; }
+.play-meter .progress-bar::-webkit-progress-bar { background: #d5ddc7; }
+.play-meter .progress-bar::-webkit-progress-value { background: #5b773e; }
+.play-meter .progress-bar::-moz-progress-bar { background: #5b773e; }
+.play-meter--bond .progress-bar, .play-meter--bond .progress-bar::-webkit-progress-bar { background: #ecd8cf; }
+.play-meter--bond .progress-bar::-webkit-progress-value { background: #934838; }
+.play-meter--bond .progress-bar::-moz-progress-bar { background: #934838; }
+.play-progress .favorite-list, .play-progress .memory-button { margin: 0; }
+.play-progress .memory-button { justify-self: start; }
+.play-feedback { color: #475d36; }
+
+.play-actions { grid-area: actions; display: grid; align-content: end; gap: 10px; padding-bottom: 28px; }
+.play-actions .button--primary { min-height: 56px; font-size: 16px; }
+.play-actions .button--outline { min-height: 48px; }
+.play-actions .play-object-toggle { display: none; }
+.play-objects {
+  grid-area: objects;
+  min-width: 0;
+  align-self: stretch;
+  padding: 10px var(--play-gutter) 24px;
+  background: var(--soft-green);
+}
+
+.play-objects h3 { margin-bottom: 9px; font: 400 20px/1.2 var(--serif); }
+.play-object-list { display: flex; gap: 10px; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: thin; }
+.play-object-list button {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
+  min-height: 61px;
+  padding: 8px 13px 8px 8px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper);
+  text-align: left;
+}
+
+.play-object-list button:hover:enabled { background: #fffdf9; }
+.play-object-list button:disabled { opacity: .55; }
+.play-object-list small { display: block; color: var(--muted); }
+.play-object-art { display: grid; width: 64px; height: 32px; place-items: center; border-radius: 6px; background: var(--art-surface); }
+.play-object-art .sprite { width: 30px; }
+
+.play-dialog--immersive {
+  --play-scene-height: clamp(300px, 65svh, 620px);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: var(--canvas);
+}
+
+.play-dialog--immersive .play-layout {
+  width: min(1220px, calc(100% - 2 * var(--gutter)));
+  min-height: 100%;
+  margin: auto;
+  padding-block: 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas: "heading heading" "scene scene" "progress actions" "objects objects";
+  background: none;
+}
+
+.play-dialog--immersive .play-heading { min-height: 66px; padding: 0; background: none; }
+.play-dialog--immersive .play-heading h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.play-dialog--immersive .play-cat {
+  position: absolute; top: 29px; left: 50%; transform: translateX(-50%); padding: 0; background: none; text-align: center;
+}
+.play-dialog--immersive .play-cat h3 { font-size: 36px; }
+.play-dialog--immersive .play-cat p { font-size: 14px; }
+.play-dialog--immersive .play-scene { align-self: center; margin-block: 24px; background: none; }
+.play-dialog--immersive .cat-play-canvas { overflow: hidden; border-radius: 35% 35% 32px 32px / 72% 72% 32px 32px; }
+.play-dialog--immersive .cat-play-hint { justify-items: center; min-height: 36px; padding-bottom: 0; text-align: center; }
+.play-dialog--immersive .play-progress {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  padding-block: 16px;
+  border-radius: 42px 0 0 42px;
+}
+.play-dialog--immersive .play-advice, .play-dialog--immersive .play-meter p { display: none; }
+.play-dialog--immersive .play-progress > :not(.play-meter) { grid-column: 1 / -1; }
+.play-dialog--immersive .play-actions {
+  grid-template-columns: auto auto;
+  align-content: center;
+  align-items: center;
+  padding: 14px 18px 14px 0;
+  border-radius: 0 42px 42px 0;
+}
+.play-dialog--immersive .play-wait { grid-column: 1 / -1; text-align: right; }
+.play-dialog--immersive .play-actions .button { white-space: nowrap; }
+.play-dialog--immersive .play-object-toggle { display: inline-flex; grid-column: 1; grid-row: 1; }
+.play-dialog--immersive .play-actions .button--primary { grid-column: 2; }
+.play-dialog--immersive .play-actions:has(.play-wait) .play-object-toggle { grid-row: 2; }
+.play-dialog--immersive .play-objects { margin-top: 12px; border-radius: 28px; }
+.play-dialog--immersive .play-objects[data-open="false"] { display: none; }
+
+@media (max-width: 800px) {
+  .play-dialog, .play-dialog--immersive {
+    --play-gutter: 20px;
+    --play-scene-height: clamp(205px, 32svh, 375px);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .play-layout, .play-dialog--immersive .play-layout {
+    width: 100%;
+    min-height: 100%;
+    padding: 0 0 env(safe-area-inset-bottom);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto auto;
+    grid-template-areas: "heading" "scene" "cat" "progress" "actions" "objects";
+    background: var(--paper);
+  }
+
+  .play-heading { min-height: 72px; padding: 10px 70px 10px 16px; }
+  .play-heading h2 { font-size: 21px; }
+  .play-mode { width: 44px; padding: 0; }
+  .play-mode span { display: none; }
+  .play-close { top: 14px; right: 16px; background: var(--paper); }
+  .cat-play-hint { min-height: 37px; justify-items: center; padding: 6px 12px; text-align: center; font-size: 14px; }
+  .play-cat { padding-top: 20px; }
+  .play-cat h3 { font-size: 36px; }
+  .play-progress { gap: 13px; padding-top: 16px; }
+  .play-meter p { font-size: 13px; }
+  .play-advice { display: none; }
+  .play-actions { padding-bottom: 24px; }
+  .play-actions .play-object-toggle { display: inline-flex; }
+  .play-objects[data-open="false"] { display: none; }
+
+  .play-dialog--immersive .play-layout {
+    padding-inline: 16px;
+    grid-template-rows: auto auto minmax(min-content, 1fr) auto auto auto;
+    grid-template-areas: "heading" "cat" "scene" "progress" "actions" "objects";
+    background: var(--canvas);
+  }
+  .play-dialog--immersive .play-cat { position: static; transform: none; }
+  .play-dialog--immersive .play-scene { width: 100%; margin-block: 18px; }
+  .play-dialog--immersive .cat-play-canvas { height: min(46svh, 440px); border-radius: 40% 40% 20px 20px / 37% 37% 20px 20px; }
+  .play-dialog--immersive .play-progress, .play-dialog--immersive .play-actions { padding: 14px 16px; border-radius: 24px 24px 0 0; }
+  .play-dialog--immersive .play-progress { gap: 10px; }
+  .play-dialog--immersive .play-actions { grid-template-columns: minmax(0, 1fr); padding-top: 0; border-radius: 0 0 24px 24px; }
+  .play-dialog--immersive .play-actions .button, .play-dialog--immersive .play-actions:has(.play-wait) .play-object-toggle { grid-column: 1; grid-row: auto; }
+  .play-dialog--immersive .play-wait { text-align: left; }
+  .play-dialog--immersive .play-objects { margin-bottom: 16px; }
+}

@@ -1,22 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  bondHints, cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, visitorIds, visitors,
+  cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, visitorIds, visitors,
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, catProgress, findItem, houseProgress, knownFavorites, memoryFor, residentLimit, visitorReady,
+  activityFor, affectionProgress, CARE_REWARD, careWait, findItem, houseProgress, knownFavorites, memoryFor, residentLimit, visitorReady,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio } from './useAudio.ts';
 import { HouseMap } from './HouseMap.tsx';
+import { CatPlayDialog } from './CatPlayDialog.tsx';
 import { areas, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import './styles.css';
-
-const CatPlayScene = lazy(() => import('./CatPlayScene.tsx').then(module => ({ default: module.CatPlayScene })));
 
 const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
@@ -112,10 +111,6 @@ function Album({ game }: { game: GameState }) {
   </>;
 }
 
-function ProgressBar({ progress, label }: { progress: ReturnType<typeof catProgress>; label: string }) {
-  const { start, next, points } = progress;
-  return <progress className="progress-bar" aria-label={label} value={next ? points - start : 1} max={next ? next - start : 1} />;
-}
 
 function FurnitureCard({ id, game, selected, featured, compact, onClick }: {
   id: FurnitureId; game: GameState; selected?: boolean; featured?: boolean; compact?: boolean; onClick: () => void;
@@ -157,24 +152,23 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
   useEffect(() => { ref.current?.showModal(); }, []);
   const cat = inspection.kind === 'cat' ? cats[inspection.id] : null;
   const item = inspection.kind === 'item' ? furniture[inspection.id] : null;
-  const playableCat = inspection.kind === 'cat' && game.residents.includes(inspection.id);
-  const activity = inspection.kind === 'cat' ? activityFor(inspection.id, game.layout, Math.max(1, game.cycle)) : null;
-  const playArea: AreaId = activity?.slot ? slotById.get(activity.slot)?.area ?? 'living' : 'living';
+  const visitor = visitorIds.find(id => id === inspection.id);
   return <dialog ref={ref} className="inspector" aria-labelledby="inspection-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button className="dialog-close" type="button" onClick={onClose} aria-label="Fechar ficha" autoFocus><Icon name="close" /></button>
-    <div className={`inspector-hero${playableCat ? ' inspector-hero--playable' : ''}`} data-tone={cat?.color ?? item?.color}>
-      {playableCat ? <Suspense fallback={<div className="cat-play-loading">Ajeitando o cantinho para a brincadeira…</div>}>
-        <CatPlayScene id={inspection.id as CatId} area={playArea} canPlay={careWait(game, inspection.id as CatId, now) === 0}
-          onCatch={() => onCare({ type: 'care', cat: inspection.id as CatId, activity: 'play' })} />
-      </Suspense>
-        : <Sprite id={inspection.id} />}
+    <div className="inspector-hero" data-tone={cat?.color ?? item?.color}>
+      <Sprite id={inspection.id} />
       {feedback && <span className="profile-reaction" key={reactionKey} aria-hidden="true">
         <Icon name={feedback.startsWith('♥') ? 'heart' : 'spark'} />
       </span>}
     </div>
-    {inspection.kind === 'cat' ? (
-      <CatDetails id={inspection.id} game={game} now={now} feedback={feedback} onCare={onCare} onAdopt={onAdopt} />
-    ) : (
+    {cat ? (
+      <div className="inspector-body">
+        <div className="inspector-title">
+          <div><p>{cat.breed}</p><h2 id="inspection-title">{cat.name}</h2></div><span className="trait-pill">{cat.trait}</span>
+        </div>
+        {visitor && <VisitorNote id={visitor} game={game} onAdopt={onAdopt} />}
+      </div>
+    ) : inspection.kind === 'item' && (
       <ItemDetails id={inspection.id} game={game} now={now} feedback={feedback} onSelect={onSelect} onCare={onCare} />
     )}
   </dialog>;
@@ -240,78 +234,6 @@ function VisitorNote({ id, game, onAdopt }: { id: VisitorId; game: GameState; on
   </figure>;
 }
 
-function CatDetails({ id, game, now, feedback, onCare, onAdopt }: {
-  id: CatId; game: GameState; now: number; feedback: string;
-  onCare: (action: CareAction) => void; onAdopt: (id: VisitorId) => void;
-}) {
-  const cat = cats[id];
-  const resident = game.residents.includes(id);
-  const progress = catProgress(game.attributes[id] ?? 1);
-  const bond = affectionProgress(game, id);
-  const favorites = knownFavorites(game, id);
-  const available = furnitureIds.filter(item => findItem(game.layout, item));
-  const wait = Math.ceil(careWait(game, id, now) / 1_000);
-  const visitor = visitorIds.find(candidate => candidate === id);
-  const bonus = Math.floor((progress.level - 1) / 2);
-  const memory = scenes[memoryFor(id)];
-  const memoryRecorded = game.album[memoryFor(id)] !== undefined;
-  const nextUnlock = [
-    'Um objeto favorito é revelado.',
-    'O segundo favorito e uma dica de treino são revelados.',
-    'Uma cena especial entra no álbum quando você a registrar.',
-  ][bond.level - 1];
-  return <div className="inspector-body">
-    <div className="inspector-title">
-      <div><p>{cat.breed}</p><h2 id="inspection-title">{cat.name}</h2></div>
-      <span className="trait-pill">{cat.trait}</span>
-    </div>
-    {resident ? <>
-      <section className="affection-panel" aria-label={`Afeto de ${cat.name}`}>
-        <div className="affection-heading">
-          <strong><Icon name="heart" /> Afeto nível {bond.level}</strong>
-          <span>{bond.label}</span>
-        </div>
-        <ProgressBar progress={bond} label={`Afeto de ${cat.name}`} />
-        <p className="affection-next">{bond.next ? `${bond.points}/${bond.next} pontos · ${nextUnlock}` : 'Vínculo no nível máximo.'}</p>
-        <p className="affection-hint">{bond.level < 3 ? bondHints[id][bond.level - 1] : cat.advice}</p>
-        {favorites.length > 0 && <div className="favorite-list" aria-label="Favoritos revelados">
-          {favorites.map(item => <span key={item}><Sprite id={item} />{furniture[item].name}</span>)}
-        </div>}
-        {!bond.next && <button className="button button--quiet memory-button" disabled={memoryRecorded}
-          onClick={() => onCare({ type: 'care', cat: id, activity: 'memory' })}>
-          <Icon name={memoryRecorded ? 'check' : 'album'} /> {memoryRecorded ? 'Cena no álbum' : `Registrar ${memory.title.toLowerCase()}`}
-        </button>}
-      </section>
-      <div className="training-progress">
-        <div><strong>{cat.attribute} · Nível {progress.level}</strong>
-          <span>{progress.next ? `${progress.points}/${progress.next} XP` : 'Nível máximo'}</span></div>
-        <ProgressBar progress={progress} label={`Progresso em ${cat.attribute}`} />
-        <p>{bonus ? `+${bonus} ${bonus === 1 ? 'moeda' : 'moedas'} por atividade com um objeto favorito.`
-          : 'A partir do nível 3, os objetos favoritos rendem moedas extras.'}</p>
-      </div>
-      <div className="inspector-actions">
-        <button className="button button--quiet" disabled={wait > 0} onClick={() => onCare({ type: 'care', cat: id, activity: 'pet' })}>
-          <Icon name="heart" /> Fazer carinho <small>{bond.next ? '+3 afeto' : '+1 XP'}</small>
-        </button>
-      </div>
-      {available.length > 0 && <details className="bond-objects">
-        <summary>Apresentar um objeto da casa</summary>
-        <div className="bond-object-list">{available.map(object => {
-          const favorite = favorites.includes(object);
-          return <button key={object} type="button" disabled={wait > 0}
-            onClick={() => favorite
-              ? onCare({ type: 'care', cat: id, activity: 'practice', item: object })
-              : onCare({ type: 'care', cat: id, activity: 'explore', item: object })}>
-            <Sprite id={object} /><span>{furniture[object].name}</span>
-            <small>{favorite ? 'Treinar favorito' : 'Explorar juntos'}</small>
-          </button>;
-        })}</div>
-      </details>}
-      {feedback && <p role="status" className="inspector-status">{feedback}</p>}
-      {wait > 0 && <p className="cooldown">Disponível novamente em {wait} s.</p>}
-    </> : visitor && <VisitorNote id={visitor} game={game} onAdopt={onAdopt} />}
-  </div>;
-}
 
 function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
   id: FurnitureId; game: GameState; now: number; feedback: string; onSelect: (id: FurnitureId) => void;
@@ -616,8 +538,15 @@ function App() {
   const residents = [...game.residents].sort((a, b) => Number(b === 'nina') - Number(a === 'nina'));
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
-  const dialogInspection = interacting ? { kind: 'cat' as const, id: interacting }
-    : !welcome && !recap && (!atHome || decorating) ? inspection : null;
+  const dialogInspection = !welcome && !recap && (!atHome || decorating) ? inspection : null;
+  const playId = interacting ?? (dialogInspection?.kind === 'cat' && game.residents.includes(dialogInspection.id) ? dialogInspection.id : null);
+  const playActivity = playId ? activityFor(playId, game.layout, Math.max(1, game.cycle)) : null;
+  const playArea = (playId && rooms[playId]) || (playActivity?.slot && slotById.get(playActivity.slot)?.area) || 'living';
+
+  function openPlay(id: CatId) {
+    setFeedback(null);
+    setInteracting(id);
+  }
 
   function openResident(id: CatId, gain?: number) {
     changeTab('house');
@@ -666,8 +595,8 @@ function App() {
                 editing={decorating} selected={decorating ? selected : null}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
             </section>
-            {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={feedback?.text ?? ''}
-              skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={setInteracting}
+            {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
+              skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={openPlay}
               onAlbum={() => changeTab('album')} onCare={care} onAdopt={adopt} />}
           </div>
 
@@ -746,9 +675,12 @@ function App() {
         </>}
       </main>
     </div>
-    {dialogInspection && <Inspector key={`${dialogInspection.kind}-${dialogInspection.id}`} inspection={dialogInspection} game={game} now={now}
+    {playId && !recap && <CatPlayDialog key={playId} id={playId} area={playArea} game={game} now={now} feedback={feedback?.text ?? ''}
+      reactionKey={feedback?.at} onCare={care} onClose={() => interacting ? setInteracting(null) : setInspection(null)}
+      onHome={() => { changeTab('house'); navigateMap('all'); }} />}
+    {!playId && dialogInspection && <Inspector key={`${dialogInspection.kind}-${dialogInspection.id}`} inspection={dialogInspection} game={game} now={now}
       feedback={feedback?.text ?? ''} reactionKey={feedback?.at}
-      onClose={() => interacting ? setInteracting(null) : setInspection(null)} onSelect={select} onCare={care} onAdopt={adopt} />}
+      onClose={() => setInspection(null)} onSelect={select} onCare={care} onAdopt={adopt} />}
     {recap && <RecapDialog recap={recap} onClose={() => { changeTab('house'); setEditing(false); navigateMap('all'); void dispatch({ type: 'dismiss-recap' }); }}
       onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
