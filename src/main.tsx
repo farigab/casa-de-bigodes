@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   bondHints, cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, visitorIds, visitors,
@@ -15,6 +15,8 @@ import { areas, slotById, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import './styles.css';
+
+const CatPlayScene = lazy(() => import('./CatPlayScene.tsx').then(module => ({ default: module.CatPlayScene })));
 
 const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
@@ -178,10 +180,15 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
   useEffect(() => { ref.current?.showModal(); }, []);
   const cat = inspection.kind === 'cat' ? cats[inspection.id] : null;
   const item = inspection.kind === 'item' ? furniture[inspection.id] : null;
+  const playableCat = inspection.kind === 'cat' && game.residents.includes(inspection.id);
   return <dialog ref={ref} className="inspector" aria-labelledby="inspection-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button className="dialog-close" type="button" onClick={onClose} aria-label="Fechar ficha" autoFocus><Icon name="close" /></button>
-    <div className="inspector-hero" data-tone={cat?.color ?? item?.color}>
-      <Sprite id={inspection.id} />
+    <div className={`inspector-hero${playableCat ? ' inspector-hero--playable' : ''}`} data-tone={cat?.color ?? item?.color}>
+      {playableCat ? <Suspense fallback={<div className="cat-play-loading">Ajeitando o cantinho para a brincadeira…</div>}>
+        <CatPlayScene id={inspection.id as CatId} canPlay={careWait(game, inspection.id as CatId, now) === 0}
+          onCatch={() => onCare({ type: 'care', cat: inspection.id as CatId, activity: 'play' })} />
+      </Suspense>
+        : <Sprite id={inspection.id} />}
       {feedback && <span className="profile-reaction" key={reactionKey} aria-hidden="true">
         <Icon name={feedback.startsWith('♥') ? 'heart' : 'spark'} />
       </span>}
@@ -215,15 +222,12 @@ function CatDetails({ id, game, now, feedback, onCare, onAdopt }: {
   id: CatId; game: GameState; now: number; feedback: string;
   onCare: (action: CareAction) => void; onAdopt: (id: VisitorId) => void;
 }) {
-  const [selection, setSelection] = useState('');
   const cat = cats[id];
   const resident = game.residents.includes(id);
   const progress = catProgress(game.attributes[id] ?? 1);
   const bond = affectionProgress(game, id);
   const favorites = knownFavorites(game, id);
   const available = furnitureIds.filter(item => findItem(game.layout, item));
-  const selected = available.find(item => item === selection);
-  const training = selected && favorites.includes(selected);
   const wait = Math.ceil(careWait(game, id, now) / 1_000);
   const visitor = visitorIds.find(candidate => candidate === id);
   const bonus = Math.floor((progress.level - 1) / 2);
@@ -268,22 +272,19 @@ function CatDetails({ id, game, now, feedback, onCare, onAdopt }: {
           <Icon name="heart" /> Fazer carinho <small>{bond.next ? '+3 afeto' : '+2 XP'}</small>
         </button>
       </div>
-      {available.length > 0 && <div className="bond-experiment">
-        <label>Objeto para apresentar
-          <select value={selected ?? ''} onChange={event => setSelection(event.currentTarget.value)}>
-            <option value="">Escolha um objeto</option>
-            {available.map(item => <option key={item} value={item}>{furniture[item].name}</option>)}
-          </select>
-        </label>
-        <button className="button button--primary" disabled={wait > 0 || !selected}
-          onClick={() => {
-            if (!selected) return;
-            if (training) onCare({ type: 'care', cat: id, activity: 'practice', item: selected });
-            else onCare({ type: 'care', cat: id, activity: 'explore', item: selected });
-          }}>
-          <Icon name="spark" /> {training ? 'Treinar' : 'Experimentar'}
-        </button>
-      </div>}
+      {available.length > 0 && <details className="bond-objects">
+        <summary>Apresentar um objeto da casa</summary>
+        <div className="bond-object-list">{available.map(object => {
+          const favorite = favorites.includes(object);
+          return <button key={object} type="button" disabled={wait > 0}
+            onClick={() => favorite
+              ? onCare({ type: 'care', cat: id, activity: 'practice', item: object })
+              : onCare({ type: 'care', cat: id, activity: 'explore', item: object })}>
+            <Sprite id={object} /><span>{furniture[object].name}</span>
+            <small>{favorite ? 'Treinar favorito' : 'Explorar juntos'}</small>
+          </button>;
+        })}</div>
+      </details>}
       {feedback && <p role="status" className="inspector-status">{feedback}</p>}
       {wait > 0 && <p className="cooldown">Disponível novamente em {wait} s.</p>}
     </> : visitor && <VisitorNote id={visitor} game={game} onAdopt={onAdopt} />}
@@ -452,7 +453,7 @@ function App() {
   async function care(action: CareAction) {
     const result = await dispatch(action);
     if (!result) return;
-    audio.play(action.activity === 'pet' ? 'pet' : 'reward');
+    audio.play(action.activity === 'pet' ? 'pet' : action.activity === 'play' ? 'play' : 'reward');
     const { cat, activity } = action;
     const { before, after } = result;
     const profile = cats[cat];
@@ -469,6 +470,7 @@ function App() {
     const unlocked = bond.level !== oldBond.level ? ` Nível ${bond.level} de afeto alcançado.` : '';
     let reaction = `♥ ${profile.name} recebeu carinho.`;
     if (activity === 'practice') reaction = `✦ ${profile.name} praticou ${profile.attribute.toLowerCase()}.`;
+    if (activity === 'play') reaction = `♥ ${profile.name} brincou com você.`;
     if (activity === 'explore') reaction = xp
       ? `✦ ${profile.name} gostou de experimentar esse objeto.`
       : `♥ ${profile.name} cheirou o objeto e preferiu sua companhia.`;

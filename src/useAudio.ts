@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const storageKey = 'casa-de-bigodes:audio:v1';
 type Settings = { music: boolean; effects: boolean; volume: number };
-export type SoundEffect = 'pet' | 'move' | 'adopt' | 'reward';
+export type SoundEffect = 'pet' | 'play' | 'move' | 'adopt' | 'reward';
 
 const defaults: Settings = { music: false, effects: false, volume: .55 };
 
@@ -63,7 +63,7 @@ function makeEngine() {
     play(effect: SoundEffect) {
       const now = context.currentTime + .012;
       const notesByEffect: Record<SoundEffect, number[]> = {
-        pet: [587.33, 783.99], move: [392, 523.25], adopt: [523.25, 659.25, 783.99], reward: [659.25, 783.99],
+        pet: [587.33, 783.99], play: [783.99, 987.77], move: [392, 523.25], adopt: [523.25, 659.25, 783.99], reward: [659.25, 783.99],
       };
       notesByEffect[effect].forEach((pitch, index) => tone(context, effects, pitch, now + index * .085,
         effect === 'pet' ? .32 : .24, .23, index ? 'sine' : 'triangle'));

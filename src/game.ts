@@ -33,7 +33,7 @@ export type GameState = {
 export type ActivityKind = 'idle' | 'rest' | 'climb' | 'play';
 export type Activity = { slot?: SlotId; label: string; scene?: SceneId; kind: ActivityKind };
 export type CareAction = { type: 'care'; cat: CatId } & (
-  { activity: 'pet' | 'memory' }
+  { activity: 'pet' | 'memory' | 'play' }
   | { activity: 'practice'; item?: FurnitureId }
   | { activity: 'explore'; item: FurnitureId }
 );
@@ -327,8 +327,8 @@ function applyCare(state: GameState, action: CareAction, now: number): GameState
   if (activity === 'practice' && !favorite) return state;
 
   const practice = activity === 'practice' || (activity === 'explore' && favorite);
-  const xp = activity === 'pet' ? 2 : practice ? 5 : 0;
-  const points = activity === 'pet' ? 3 : practice ? 2 : 1;
+  const xp = activity === 'pet' ? 2 : activity === 'play' ? 3 : practice ? 5 : 0;
+  const points = activity === 'pet' ? 3 : activity === 'play' || practice ? 2 : 1;
   const affection = Math.min(affectionThresholds[affectionThresholds.length - 1], (state.affection[cat] ?? 0) + points);
   const firstPet = activity === 'pet' && state.album.bond === undefined;
   return { ...state, lastCare: { ...state.lastCare, [cat]: now },
