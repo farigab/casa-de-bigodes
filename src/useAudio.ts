@@ -1,23 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CatId } from './catalog.ts';
 
-const storageKey = 'casa-de-bigodes:audio:v1';
-type Settings = { music: boolean; effects: boolean; volume: number };
-export type SoundEffect = 'pet' | 'play' | 'move' | 'adopt' | 'reward';
+const storageKey = 'casa-de-bigodes:audio:v3';
+const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:v1'] as const;
+type Settings = { music: boolean; effects: boolean; musicVolume: number; catVolume: number };
+export type SoundEffect = 'move' | 'adopt' | 'reward';
+export type CatVoice = 'meow' | 'purr' | 'chirp';
 
-const defaults: Settings = { music: false, effects: false, volume: .55 };
+const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
 
 function loadSettings(): Settings {
   try {
-    const raw = localStorage.getItem(storageKey);
+    const current = localStorage.getItem(storageKey);
+    const legacy = previousStorageKeys.map(key => localStorage.getItem(key)).find(Boolean);
+    const raw = current ?? legacy;
     if (!raw) return defaults;
     const saved = JSON.parse(raw) as Partial<Settings>;
+    const previousVolume = 'volume' in saved && typeof saved.volume === 'number' ? saved.volume : undefined;
+    const volume = (value: number | undefined, fallback: number) =>
+      typeof value === 'number' ? Math.max(0, Math.min(1, value)) :
+        previousVolume === undefined ? fallback : Math.max(0, Math.min(1, previousVolume));
     return {
-      music: !!saved.music,
-      effects: !!saved.effects,
-      volume: typeof saved.volume === 'number' ? Math.max(0, Math.min(1, saved.volume)) : defaults.volume,
+      music: typeof saved.music === 'boolean' ? saved.music : defaults.music,
+      // Earlier builds defaulted cat voices off; turn them on during the one-time migration.
+      effects: current ? typeof saved.effects === 'boolean' ? saved.effects : defaults.effects : defaults.effects,
+      musicVolume: volume(saved.musicVolume, defaults.musicVolume),
+      catVolume: volume(saved.catVolume, defaults.catVolume),
     };
   } catch { return defaults; }
 }
+
+const voicePitch: Record<CatId, number> = {
+  canela: 760, nina: 880, bento: 570, eclipse: 690, nuvem: 630, pingo: 940,
+};
 
 function tone(context: AudioContext, output: AudioNode, frequency: number, start: number, length: number,
   volume: number, wave: OscillatorType = 'sine') {
@@ -32,6 +47,57 @@ function tone(context: AudioContext, output: AudioNode, frequency: number, start
   gain.connect(output);
   oscillator.start(start);
   oscillator.stop(start + length + .025);
+}
+
+function meow(context: AudioContext, output: AudioNode, start: number, pitch: number, duration = .76) {
+  const voice = context.createOscillator();
+  const formant = context.createBiquadFilter();
+  const envelope = context.createGain();
+  voice.type = 'triangle';
+  formant.type = 'bandpass';
+  formant.Q.setValueAtTime(1.15, start);
+  formant.frequency.setValueAtTime(pitch * 1.65, start);
+  formant.frequency.exponentialRampToValueAtTime(pitch * 2.0, start + duration * .25);
+  formant.frequency.exponentialRampToValueAtTime(pitch * 1.25, start + duration * .72);
+  voice.frequency.setValueAtTime(pitch * .78, start);
+  voice.frequency.exponentialRampToValueAtTime(pitch * 1.36, start + duration * .24);
+  voice.frequency.exponentialRampToValueAtTime(pitch * .72, start + duration * .72);
+  voice.frequency.exponentialRampToValueAtTime(pitch * .86, start + duration);
+  envelope.gain.setValueAtTime(.0001, start);
+  envelope.gain.exponentialRampToValueAtTime(.115, start + .055);
+  envelope.gain.setValueAtTime(.085, start + duration * .48);
+  envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+  voice.connect(formant);
+  formant.connect(envelope);
+  envelope.connect(output);
+  voice.start(start);
+  voice.stop(start + duration + .03);
+}
+
+function purr(context: AudioContext, output: AudioNode, start: number, pitch: number) {
+  const voice = context.createOscillator();
+  const modulation = context.createOscillator();
+  const depth = context.createGain();
+  const envelope = context.createGain();
+  const filter = context.createBiquadFilter();
+  voice.type = 'triangle';
+  voice.frequency.setValueAtTime(pitch * .105, start);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(240, start);
+  envelope.gain.setValueAtTime(.035, start);
+  envelope.gain.setValueAtTime(.035, start + .82);
+  envelope.gain.exponentialRampToValueAtTime(.0001, start + 1.05);
+  modulation.frequency.setValueAtTime(24, start);
+  depth.gain.setValueAtTime(.025, start);
+  modulation.connect(depth);
+  depth.connect(envelope.gain);
+  voice.connect(filter);
+  filter.connect(envelope);
+  envelope.connect(output);
+  modulation.start(start);
+  voice.start(start);
+  modulation.stop(start + 1.08);
+  voice.stop(start + 1.08);
 }
 
 function makeEngine() {
@@ -49,9 +115,9 @@ function makeEngine() {
   return {
     context,
     configure(settings: Settings) {
-      master.gain.setTargetAtTime(settings.volume * .72, context.currentTime, .06);
-      effects.gain.setTargetAtTime(settings.effects ? .45 : .0001, context.currentTime, .04);
-      backgroundMusic.volume = settings.volume * .55;
+      master.gain.setTargetAtTime(.72, context.currentTime, .06);
+      effects.gain.setTargetAtTime(settings.effects ? settings.catVolume * .45 : .0001, context.currentTime, .04);
+      backgroundMusic.volume = settings.musicVolume * .55;
       if (settings.music) void backgroundMusic.play().catch(() => {});
       else backgroundMusic.pause();
     },
@@ -60,13 +126,22 @@ function makeEngine() {
       if (enabled) void backgroundMusic.play().catch(() => {});
       else backgroundMusic.pause();
     },
+    setMusicVolume(volume: number) { backgroundMusic.volume = volume * .55; },
     play(effect: SoundEffect) {
       const now = context.currentTime + .012;
       const notesByEffect: Record<SoundEffect, number[]> = {
-        pet: [587.33, 783.99], play: [783.99, 987.77], move: [392, 523.25], adopt: [523.25, 659.25, 783.99], reward: [659.25, 783.99],
+        move: [392, 523.25], adopt: [523.25, 659.25, 783.99], reward: [659.25, 783.99],
       };
-      notesByEffect[effect].forEach((pitch, index) => tone(context, effects, pitch, now + index * .085,
-        effect === 'pet' ? .32 : .24, .23, index ? 'sine' : 'triangle'));
+      notesByEffect[effect].forEach((pitch, index) => tone(context, effects, pitch, now + index * .085, .24, .23, index ? 'sine' : 'triangle'));
+    },
+    playCat(cat: CatId, voice: CatVoice) {
+      const pitch = voicePitch[cat];
+      const now = context.currentTime + .012;
+      if (voice === 'purr') purr(context, effects, now, pitch);
+      else if (voice === 'chirp') {
+        meow(context, effects, now, pitch * 1.22, .25);
+        meow(context, effects, now + .18, pitch * 1.42, .21);
+      } else meow(context, effects, now, pitch);
     },
     dispose() { backgroundMusic.pause(); },
   };
@@ -105,7 +180,7 @@ export function useAudio() {
 
   function setMusic(music: boolean) {
     const active = music ? activate() : engine.current;
-    active?.setMusic(music, settings.volume);
+    active?.setMusic(music, settings.musicVolume);
     if (music && active?.context.state === 'suspended') void active.context.resume();
     setSettings(previous => ({ ...previous, music }));
   }
@@ -115,8 +190,14 @@ export function useAudio() {
     setSettings(previous => ({ ...previous, effects }));
   }
 
-  function setVolume(volume: number) {
-    setSettings(previous => ({ ...previous, volume }));
+  function setMusicVolume(musicVolume: number) {
+    const volume = Math.max(0, Math.min(1, musicVolume));
+    engine.current?.setMusicVolume(volume);
+    setSettings(previous => ({ ...previous, musicVolume: volume }));
+  }
+
+  function setCatVolume(catVolume: number) {
+    setSettings(previous => ({ ...previous, catVolume: Math.max(0, Math.min(1, catVolume)) }));
   }
 
   function resume() {
@@ -128,5 +209,9 @@ export function useAudio() {
     if (settings.effects) activate().play(effect);
   }
 
-  return { settings, setMusic, setEffects, setVolume, play, resume };
+  function playCat(cat: CatId, voice: CatVoice) {
+    if (settings.effects) activate().playCat(cat, voice);
+  }
+
+  return { settings, setMusic, setEffects, setMusicVolume, setCatVolume, play, playCat, resume };
 }

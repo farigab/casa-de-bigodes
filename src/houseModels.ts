@@ -69,7 +69,7 @@ export class Models {
     return this.mesh(parent, geometry, color, 0, 0, 0, 1, 1, 1);
   }
 
-  catEar(parent: T.Object3D, color: string, x: number, y: number, z: number, side: number) {
+  catEar(parent: T.Object3D, color: string, x: number, y: number, z: number, side: number, width = .23, height = .25) {
     const shape = new T.Shape();
     shape.moveTo(-.5, -.08);
     shape.quadraticCurveTo(-.42, .66, 0, 1);
@@ -81,7 +81,7 @@ export class Models {
     });
     geometry.translate(0, 0, -.06);
     this.extra.push(geometry);
-    const ear = this.mesh(parent, geometry, color, x, y, z, .23, .25, .5);
+    const ear = this.mesh(parent, geometry, color, x, y, z, width, height, .5);
     ear.rotation.z = -side * .16;
     return ear;
   }
@@ -383,30 +383,40 @@ export function makeCat(id: CatId, m: Models) {
   shadow.scale.set(.38, .25, 1);
   root.add(shadow);
 
-  const coats: Record<CatId, { base: string; light: string; dark: string; eye: string }> = {
+  const coats: Record<CatId, { base: string; light: string; dark: string; eye: string; accent?: string }> = {
     canela: { base: '#d88843', light: '#f5c887', dark: '#8b4b2f', eye: '#75a94e' },
     nina: { base: '#eee1c7', light: '#fff4dc', dark: '#62473e', eye: '#77a9ad' },
     bento: { base: '#b9aa92', light: '#eee1cb', dark: '#66584e', eye: '#c69142' },
     eclipse: { base: '#26252c', light: '#48434c', dark: '#15151b', eye: '#e7c65f' },
     nuvem: { base: '#eee6da', light: '#fff7ed', dark: '#a39491', eye: '#73a4a2' },
-    pingo: { base: '#f1eee6', light: '#fff9eb', dark: '#38363b', eye: '#87a950' },
+    pingo: { base: '#f1eee6', light: '#fff9eb', dark: '#38363b', eye: '#87a950', accent: '#d9874b' },
+  };
+  const breeds: Record<CatId, { body: [number, number, number]; head: [number, number, number]; ears: [number, number]; legs: number; tail: number; tailLength: number; fluffy?: boolean; bobtail?: boolean }> = {
+    canela: { body: [.315, .34, .48], head: [.315, .295, .285], ears: [.23, .25], legs: 1, tail: .064, tailLength: 1 },
+    nina: { body: [.255, .30, .49], head: [.28, .26, .255], ears: [.25, .32], legs: .98, tail: .043, tailLength: 1.04 },
+    bento: { body: [.36, .39, .52], head: [.34, .315, .30], ears: [.25, .29], legs: 1.05, tail: .092, tailLength: 1.18, fluffy: true },
+    eclipse: { body: [.275, .32, .46], head: [.30, .28, .27], ears: [.225, .265], legs: .99, tail: .05, tailLength: .98 },
+    nuvem: { body: [.35, .37, .50], head: [.335, .315, .295], ears: [.22, .25], legs: .96, tail: .085, tailLength: 1.12, fluffy: true },
+    pingo: { body: [.29, .33, .41], head: [.30, .29, .275], ears: [.235, .285], legs: .86, tail: .082, tailLength: .42, bobtail: true },
   };
   const coat = coats[id];
+  const breed = breeds[id];
   const orb = (parent: T.Object3D, color: string, x: number, y: number, z: number, w: number, h: number, d: number) =>
     m.softOrb(parent, color, x, y, z, w, h, d);
   const rig = new T.Group(); rig.name = 'CatRig'; root.add(rig);
   const torso = new T.Group(); torso.name = 'Spine'; rig.add(torso);
-  orb(torso, coat.base, 0, .43, 0, .315, .34, .48);
+  orb(torso, coat.base, 0, .43, 0, ...breed.body);
   orb(torso, coat.light, 0, .34, .19, .20, .22, .265); // soft bib and belly
   const neck = new T.Group(); neck.name = 'Neck'; neck.position.set(0, .52, .32); torso.add(neck);
   orb(neck, coat.light, 0, -.04, .035, .205, .205, .19);
   const head = new T.Group(); head.name = 'Head'; head.position.set(0, .025, .20); neck.add(head);
-  orb(head, coat.base, 0, 0, 0, .315, .295, .285);
+  orb(head, coat.base, 0, 0, 0, ...breed.head);
   orb(head, coat.light, 0, -.115, .205, .105, .07, .075);
   orb(head, coat.light, -.068, -.105, .189, .086, .068, .075);
   orb(head, coat.light, .068, -.105, .189, .086, .068, .075);
   for (const side of [-1, 1]) {
-    m.catEar(head, coat.base, side * .205, .195, -.02, side);
+    const pointColor = id === 'nina' || id === 'nuvem' ? coat.dark : coat.base;
+    m.catEar(head, pointColor, side * .205, .195, -.02, side, ...breed.ears);
     orb(head, id === 'eclipse' ? '#a96f79' : '#df9f98', side * .205, .235, .052, .077, .12, .022);
     orb(head, '#fff7e9', side * .12, .045, .229, .073, .081, .045);
     orb(head, coat.eye, side * .12, .045, .265, .049, .061, .021);
@@ -417,31 +427,60 @@ export function makeCat(id: CatId, m: Models) {
       line.rotation.z = side * (whisker ? .10 : -.07);
     }
   }
+  if (id === 'nina' || id === 'nuvem') {
+    // Siamese and Ragdoll color points: mask, ears, mittens and dark tail.
+    orb(head, coat.dark, 0, -.005, .207, .19, .115, .052);
+  }
   orb(head, '#c77d76', 0, -.061, .276, .035, .025, .022);
   m.tube(head, coat.dark, [[0, -.082, .266], [0, -.115, .27], [-.035, -.134, .267]], .006);
   m.tube(head, coat.dark, [[0, -.115, .27], [.035, -.134, .267]], .006);
   // Siamese/Bombay/Bobtail markings are layered on the same base anatomy.
   if (id === 'nina') {
-    for (const side of [-1, 1]) orb(head, coat.dark, side * .137, .01, .224, .075, .105, .043);
     for (const x of [-.20, .20]) orb(torso, coat.dark, x, .17, .20, .082, .105, .095);
   }
   if (id === 'eclipse') orb(torso, '#393740', 0, .38, .365, .17, .20, .085);
   if (id === 'canela' || id === 'bento') {
-    for (const x of [-.055, .055]) orb(head, coat.dark, x, .205, .214, .018, .042, .012);
+    for (const x of [-.075, 0, .075]) orb(head, coat.dark, x, .207, .205, .018, .045, .012);
+  }
+  if (id === 'pingo') {
+    // Japanese Bobtail's tricolor patches and compact, pom-pom tail.
+    orb(torso, coat.accent!, -.19, .53, -.13, .095, .13, .14);
+    orb(torso, coat.dark, .19, .50, -.18, .085, .12, .13);
+    orb(head, coat.accent!, .17, .13, .145, .07, .10, .045);
+    orb(head, coat.dark, -.17, .12, .14, .055, .085, .04);
+  }
+  if (breed.fluffy) {
+    // Layered cheek and chest ruff gives longhair breeds a different outline.
+    const fluff = id === 'bento' ? '#d1c2aa' : coat.light;
+    for (const side of [-1, 1]) {
+      orb(head, fluff, side * .245, -.075, .075, .09, .135, .12);
+      orb(neck, fluff, side * .13, -.12, .115, .125, .15, .13);
+    }
+    orb(neck, fluff, 0, -.18, .13, .17, .14, .12);
+    if (id === 'bento') for (const side of [-1, 1]) {
+      m.ear(head, coat.light, side * .215, .42, -.02, .035, .12, .035);
+    }
   }
   const legs: Array<{ upper: T.Group; lower: T.Group; phase: number }> = [];
   for (const [index, [x, z]] of [[-.19, .30], [.19, .30], [-.19, -.31], [.19, -.31]].entries()) {
     const upper = new T.Group(); upper.name = `${index < 2 ? 'Front' : 'Hind'}Leg${index % 2 ? 'R' : 'L'}`;
-    upper.position.set(x, .38, z); torso.add(upper);
+    upper.position.set(x * (breed.body[0] / .315), .38, z * (breed.body[2] / .48));
+    upper.scale.y = breed.legs;
+    torso.add(upper);
     orb(upper, coat.base, 0, -.10, 0, .092, .17, .095);
     const lower = new T.Group(); lower.name = `Lower${upper.name}`; lower.position.y = -.18; upper.add(lower);
     orb(lower, coat.base, 0, -.085, .015, .071, .15, .074);
-    orb(lower, id === 'nina' ? coat.dark : coat.light, 0, -.17, .072, .09, .058, .105);
+    orb(lower, id === 'nina' || id === 'nuvem' ? coat.dark : coat.light, 0, -.17, .072, .09, .058, .105);
     legs.push({ upper, lower, phase: index === 0 || index === 3 ? 0 : Math.PI });
   }
   const tailRoot = new T.Group(); tailRoot.name = 'Tail'; tailRoot.position.set(0, .52, -.40); torso.add(tailRoot);
-  m.tube(tailRoot, id === 'nina' ? coat.dark : coat.base,
-    [[0, 0, 0], [0, .06, -.13], [0, .20, -.24], [0, .36, -.22], [0, .48, -.10]], .065);
+  const tailPoints: Array<[number, number, number]> = breed.bobtail
+    ? [[0, 0, 0], [0, .045, -.055], [.018, .10, -.11], [0, .16, -.085]]
+    : [[0, 0, 0], [0, .06 * breed.tailLength, -.13 * breed.tailLength],
+      [0, .20 * breed.tailLength, -.24 * breed.tailLength], [0, .36 * breed.tailLength, -.22 * breed.tailLength],
+      [0, .48 * breed.tailLength, -.10 * breed.tailLength]];
+  m.tube(tailRoot, id === 'nina' || id === 'nuvem' ? coat.dark : coat.base, tailPoints, breed.tail);
+  if (breed.bobtail) orb(tailRoot, coat.base, 0, .155, -.085, .085, .078, .075);
   function setPose(_pose: 'idle' | 'walk' | 'rest', _time: number) { /* animation driven in animate */ }
   function animate(time: number, moving: boolean, resting: boolean, playing: boolean) {
     const gait = moving ? time * 11 : 0;
@@ -454,7 +493,7 @@ export function makeCat(id: CatId, m: Models) {
       leg.lower.rotation.x = moving ? Math.max(0, Math.sin(gait + leg.phase + .9)) * .52 : 0;
     }
     tailRoot.rotation.x = Math.sin(time * (moving ? 5 : 1.7) + id.length) * (moving ? .18 : .12);
-    tailRoot.rotation.z = Math.sin(time * 1.3 + id.length) * .2;
+    tailRoot.rotation.z = Math.sin(time * 1.3 + id.length) * (breed.bobtail ? .32 : .2);
     head.rotation.y = Math.sin(time * .7 + id.length) * .055;
     head.rotation.x = resting ? .08 : 0;
   }

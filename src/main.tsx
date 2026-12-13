@@ -5,13 +5,13 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, careWait, catProgress, findItem, houseProgress, knownFavorites, memoryFor, residentLimit, visitorReady,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catProgress, findItem, houseProgress, knownFavorites, memoryFor, residentLimit, visitorReady,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio } from './useAudio.ts';
 import { HouseMap } from './HouseMap.tsx';
-import { areas, slotById, type HouseView } from './house.ts';
+import { areas, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import './styles.css';
@@ -43,6 +43,12 @@ function Icon({ name }: { name: keyof typeof icons }) {
 function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   const [open, setOpen] = useState(false);
   const enabled = audio.settings.music || audio.settings.effects;
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [open]);
   return <div className="sound-control">
     <button type="button" className="sound-toggle" aria-expanded={open} aria-haspopup="true"
       onClick={() => {
@@ -52,15 +58,28 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
       }}>
       <span aria-hidden="true">♫</span> {enabled ? 'Som' : 'Ativar som'}
     </button>
-    {open && <div className="sound-menu" aria-label="Configurações de som">
-      <label className="sound-option"><input type="checkbox" checked={audio.settings.music}
-        onChange={event => audio.setMusic(event.currentTarget.checked)} /> Música ambiente</label>
-      <label className="sound-option"><input type="checkbox" checked={audio.settings.effects}
-        onChange={event => audio.setEffects(event.currentTarget.checked)} /> Efeitos dos gatos</label>
-      <label className="sound-volume">Volume
-        <input type="range" min="0" max="100" value={Math.round(audio.settings.volume * 100)}
-          onChange={event => audio.setVolume(Number(event.currentTarget.value) / 100)} />
-      </label>
+    {open && <div className="sound-menu" role="dialog" aria-label="Configurações de som">
+      <div className="sound-menu-head"><strong>Som da casa</strong>
+        <button type="button" className="sound-close" onClick={() => setOpen(false)} aria-label="Fechar configurações de som">
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="sound-channel">
+        <label className="sound-option"><input type="checkbox" checked={audio.settings.music}
+          onChange={event => audio.setMusic(event.currentTarget.checked)} /> Música ambiente</label>
+        <label className="sound-volume"><span>Volume da música · {Math.round(audio.settings.musicVolume * 100)}%</span>
+          <input type="range" min="0" max="100" value={Math.round(audio.settings.musicVolume * 100)}
+            onChange={event => audio.setMusicVolume(Number(event.currentTarget.value) / 100)} />
+        </label>
+      </div>
+      <div className="sound-channel">
+        <label className="sound-option"><input type="checkbox" checked={audio.settings.effects}
+          onChange={event => audio.setEffects(event.currentTarget.checked)} /> Vozes e sons dos gatos</label>
+        <label className="sound-volume"><span>Volume dos gatos · {Math.round(audio.settings.catVolume * 100)}%</span>
+          <input type="range" min="0" max="100" value={Math.round(audio.settings.catVolume * 100)}
+            onChange={event => audio.setCatVolume(Number(event.currentTarget.value) / 100)} />
+        </label>
+      </div>
     </div>}
   </div>;
 }
@@ -181,11 +200,13 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
   const cat = inspection.kind === 'cat' ? cats[inspection.id] : null;
   const item = inspection.kind === 'item' ? furniture[inspection.id] : null;
   const playableCat = inspection.kind === 'cat' && game.residents.includes(inspection.id);
+  const activity = inspection.kind === 'cat' ? activityFor(inspection.id, game.layout, Math.max(1, game.cycle)) : null;
+  const playArea: AreaId = activity?.slot ? slotById.get(activity.slot)?.area ?? 'living' : 'living';
   return <dialog ref={ref} className="inspector" aria-labelledby="inspection-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button className="dialog-close" type="button" onClick={onClose} aria-label="Fechar ficha" autoFocus><Icon name="close" /></button>
     <div className={`inspector-hero${playableCat ? ' inspector-hero--playable' : ''}`} data-tone={cat?.color ?? item?.color}>
       {playableCat ? <Suspense fallback={<div className="cat-play-loading">Ajeitando o cantinho para a brincadeira…</div>}>
-        <CatPlayScene id={inspection.id as CatId} canPlay={careWait(game, inspection.id as CatId, now) === 0}
+        <CatPlayScene id={inspection.id as CatId} area={playArea} canPlay={careWait(game, inspection.id as CatId, now) === 0}
           onCatch={() => onCare({ type: 'care', cat: inspection.id as CatId, activity: 'play' })} />
       </Suspense>
         : <Sprite id={inspection.id} />}
@@ -269,7 +290,7 @@ function CatDetails({ id, game, now, feedback, onCare, onAdopt }: {
       </div>
       <div className="inspector-actions">
         <button className="button button--quiet" disabled={wait > 0} onClick={() => onCare({ type: 'care', cat: id, activity: 'pet' })}>
-          <Icon name="heart" /> Fazer carinho <small>{bond.next ? '+3 afeto' : '+2 XP'}</small>
+          <Icon name="heart" /> Fazer carinho <small>{bond.next ? '+3 afeto' : '+1 XP'}</small>
         </button>
       </div>
       {available.length > 0 && <details className="bond-objects">
@@ -382,11 +403,28 @@ function App() {
   const featuredItems = furnitureIds.filter((id, index) => index < 4 || game.owned.includes(id));
   const hintVisitor = visitorIds.find(id => !game.residents.includes(id));
   const invitees = game.visitors.length ? game.visitors : hintVisitor ? [hintVisitor] : [];
+  const residentKey = game.residents.join(',');
   const catalogItems = furnitureIds.filter(id => filter === 'all' || game.owned.includes(id) === (filter === 'owned'));
 
   useEffect(() => {
     if (tab === 'house' && selected) document.getElementById('room')?.scrollIntoView({ block: 'nearest' });
   }, [tab, selected]);
+
+  useEffect(() => {
+    if (!audio.settings.effects || game.residents.length === 0) return;
+    let timer = 0;
+    const scheduleMeow = () => {
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible' && Math.random() < .72) {
+          const cat = game.residents[Math.floor(Math.random() * game.residents.length)];
+          audio.playCat(cat, Math.random() < .72 ? 'meow' : 'chirp');
+        }
+        scheduleMeow();
+      }, 28_000 + Math.random() * 34_000);
+    };
+    scheduleMeow();
+    return () => window.clearTimeout(timer);
+  }, [audio.settings.effects, residentKey]);
 
   function inspect(inspection: Inspection) {
     setFeedback(null);
@@ -453,20 +491,24 @@ function App() {
   async function care(action: CareAction) {
     const result = await dispatch(action);
     if (!result) return;
-    audio.play(action.activity === 'pet' ? 'pet' : action.activity === 'play' ? 'play' : 'reward');
     const { cat, activity } = action;
+    audio.playCat(cat, activity === 'pet' || activity === 'memory' ? 'purr'
+      : activity === 'explore' ? 'meow' : 'chirp');
+    if (activity !== 'pet' && activity !== 'play') audio.play('reward');
     const { before, after } = result;
     const profile = cats[cat];
     if (activity === 'memory') {
       const { title } = scenes[memoryFor(cat)];
-      setFeedback({ at: Date.now(), text: `♥ ${title} entrou no álbum.` });
+      setFeedback({ at: Date.now(), text: `♥ ${title} entrou no álbum. +${scenes[memoryFor(cat)].reward} moedas.` });
       return;
     }
     const oldBond = affectionProgress(before, cat);
     const bond = affectionProgress(after, cat);
     const affection = bond.points - oldBond.points;
     const xp = (after.attributes[cat] ?? 0) - (before.attributes[cat] ?? 0);
-    const gains = [affection ? `+${affection} afeto` : '', xp ? `+${xp} XP` : ''].filter(Boolean);
+    const firstPet = activity === 'pet' && before.album.bond === undefined;
+    const coins = CARE_REWARD[activity] + (firstPet ? scenes.bond.reward : 0);
+    const gains = [affection ? `+${affection} afeto` : '', xp ? `+${xp} XP` : '', `+${coins} moedas`].filter(Boolean);
     const unlocked = bond.level !== oldBond.level ? ` Nível ${bond.level} de afeto alcançado.` : '';
     let reaction = `♥ ${profile.name} recebeu carinho.`;
     if (activity === 'practice') reaction = `✦ ${profile.name} praticou ${profile.attribute.toLowerCase()}.`;
@@ -480,6 +522,7 @@ function App() {
 
   async function adopt(cat: VisitorId) {
     if (await dispatch({ type: 'adopt', cat })) {
+      audio.playCat(cat, 'meow');
       audio.play('adopt');
       setFeedback({ at: Date.now(), text: `♥ ${cats[cat].name} agora mora na sua casa.` });
     }

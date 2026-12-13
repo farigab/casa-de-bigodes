@@ -6,7 +6,8 @@ import { slotById } from './house.ts';
 
 export const CYCLE_MS = 30_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
-export const CARE_MS = 20_000;
+export const CARE_MS = 60_000;
+export const CARE_REWARD = { pet: 2, play: 3, practice: 3, explore: 1 } as const;
 export const SAVE_KEY = 'casa-de-bigodes:v3';
 export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
 
@@ -80,9 +81,9 @@ export function restoreGame(value: unknown): GameState | null {
   return save as GameState;
 }
 
-const houseThresholds = [0, 2, 4, 7, 10];
-const catThresholds = [1, 8, 25, 60, 125];
-const affectionThresholds = [0, 4, 10, 18] as const;
+const houseThresholds = [0, 3, 8, 14, 18];
+const catThresholds = [1, 15, 45, 95, 165];
+const affectionThresholds = [0, 6, 18, 36] as const;
 const affectionLabels = ['Primeiro contato', 'À vontade', 'Confiança', 'Laço forte'];
 
 function levelFor(points: number, thresholds: readonly number[]) {
@@ -232,7 +233,8 @@ export function advanceGame(state: GameState, now: number, returning = false): G
       const current = attributes[id] ?? 1;
       const level = catProgress(current).level;
       const favorite = (cats[id].favorites as readonly FurnitureId[]).some(item => item === state.layout[slot]);
-      coins += 1 + (favorite ? Math.floor((level - 1) / 2) : 0);
+      // Keep the home income steady, but give coins every other cycle.
+      if (cycle % 2 === 0) coins += 1 + (favorite ? Math.floor((level - 1) / 2) : 0);
       gains[id] = (gains[id] ?? 0) + 1;
       attributes[id] = current + 1;
       if (scene && album[scene] === undefined) {
@@ -327,13 +329,14 @@ function applyCare(state: GameState, action: CareAction, now: number): GameState
   if (activity === 'practice' && !favorite) return state;
 
   const practice = activity === 'practice' || (activity === 'explore' && favorite);
-  const xp = activity === 'pet' ? 2 : activity === 'play' ? 3 : practice ? 5 : 0;
+  const xp = activity === 'pet' ? 1 : activity === 'play' ? 2 : practice ? 3 : 0;
   const points = activity === 'pet' ? 3 : activity === 'play' || practice ? 2 : 1;
+  const careCoins = CARE_REWARD[activity];
   const affection = Math.min(affectionThresholds[affectionThresholds.length - 1], (state.affection[cat] ?? 0) + points);
   const firstPet = activity === 'pet' && state.album.bond === undefined;
   return { ...state, lastCare: { ...state.lastCare, [cat]: now },
     attributes: { ...state.attributes, [cat]: (state.attributes[cat] ?? 1) + xp },
     affection: { ...state.affection, [cat]: affection },
-    coins: state.coins + (firstPet ? scenes.bond.reward : 0),
+    coins: state.coins + careCoins + (firstPet ? scenes.bond.reward : 0),
     album: firstPet ? { ...state.album, bond: now } : state.album };
 }
