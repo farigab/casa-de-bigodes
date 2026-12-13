@@ -14,7 +14,7 @@ export type WorldOptions = { game: GameState; view: HouseView; zoom: number; edi
 type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number };
 type Actor = ReturnType<typeof makeCat> & {
-  id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
+  id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean; resting: boolean;
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
   active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
@@ -153,7 +153,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     label.addEventListener('click', () => onPick({ kind: 'cat', id }));
     overlay.append(label);
     scene.add(cat.root);
-    return { ...cat, id, label, path: [], needsRoute: true };
+    return { ...cat, id, label, path: [], needsRoute: true, resting: false };
   }
 
   function setTargets(game: GameState) {
@@ -254,6 +254,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
           position.set(step.x, 0, step.z);
           const heading = Math.atan2(x, z);
           actor.root.rotation.y += Math.atan2(Math.sin(heading - actor.root.rotation.y), Math.cos(heading - actor.root.rotation.y)) * Math.min(1, dt * 12);
+          const screenDirection = x * .894 - z * .447;
+          actor.sprite.scale.x = Math.sign(screenDirection || 1) * .91;
         }
       }
     } else if (destination.landing && !actor.perch && distance(position, destination.ground) < .24) {
@@ -264,11 +266,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const rest = !moving && !actor.jump && destination.pose === 'rest';
     const play = !reduce.matches && !moving && !actor.jump && destination.pose === 'play';
     const wave = reduce.matches ? 0 : time * 13;
-    actor.body.scale.y = T.MathUtils.lerp(actor.body.scale.y, rest ? .57 : 1, .14);
-    actor.body.position.y = moving ? Math.abs(Math.sin(wave)) * .041 : play ? Math.max(0, Math.sin(time * 2.7) - .57) * .54 : 0;
-    actor.legs.forEach((leg, i) => { leg.rotation.x = moving ? Math.sin(wave + (i === 0 || i === 3 ? 0 : Math.PI)) * .65 : rest ? .92 : 0; });
-    actor.tail.rotation.y = reduce.matches ? 0 : Math.sin(time * 3.4) * (moving ? .37 : .18);
-    actor.head.rotation.y = !moving && !reduce.matches ? Math.sin(time * 1.45) * .15 : 0;
+    actor.resting = rest;
+    actor.setPose(rest ? 'rest' : moving ? 'walk' : 'idle', time);
+    const bob = reduce.matches ? 0 : moving ? Math.abs(Math.sin(wave)) * .07 : play ? Math.max(0, Math.sin(time * 2.7) - .45) * .20 : Math.sin(time * 2 + actor.id.length) * .016;
+    actor.sprite.position.y = .015 + bob;
+    actor.sprite.scale.x = Math.sign(actor.sprite.scale.x || 1) * .91;
+    actor.sprite.scale.y = rest ? .88 : moving ? 1.10 + Math.abs(Math.sin(wave)) * .035 : 1.12 + (play ? bob * .16 : 0);
+    actor.sprite.material.rotation = reduce.matches ? 0 : moving ? Math.sin(wave) * .035 : play ? Math.sin(time * 2.7) * .055 : Math.sin(time * 1.7 + actor.id.length) * .012;
+    actor.shadow.position.y = .014 - position.y;
+    actor.shadow.scale.set(.38 + bob * .12, .25 + bob * .06, 1);
   }
 
   function animate(milliseconds: number) {
@@ -297,7 +303,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       updateActor(actor, dt, time);
       const { x, y, z } = actor.root.position;
       actor.label.hidden = !!options?.editing || (!!cameraArea && (Math.abs(x - cameraArea.x) > 4.25 || Math.abs(z - cameraArea.z) > 3.85));
-      if (!actor.label.hidden) putLabel(actor.label, x, y + (actor.body.scale.y < .8 ? .64 : .97), z);
+      if (!actor.label.hidden) putLabel(actor.label, x, y + (actor.resting ? .76 : 1.23), z);
     }
     for (const [id, label] of cameraLabels) {
       label.hidden = options?.view !== 'all' || !!options.editing;

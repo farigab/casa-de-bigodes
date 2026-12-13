@@ -80,6 +80,24 @@ nav svg, .button svg { width: 17px; height: 17px; }
   background: #f8eed6;
   font-size: 13px;
 }
+.header-tools { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.sound-control { position: relative; }
+.sound-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px;
+  border: 1px solid #dce3d3; border-radius: 99px; color: var(--green); background: #edf0e6;
+  font-size: 12px; font-weight: bold; white-space: nowrap;
+}
+.sound-toggle:hover { background: #e1e9d9; }
+.sound-toggle span { font-size: 17px; }
+.sound-menu {
+  position: absolute; z-index: 8; top: calc(100% + 8px); right: 0; display: grid; gap: 12px;
+  width: 238px; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); box-shadow: 0 8px 24px #342a1830; font-size: 12px;
+}
+.sound-option { display: flex; align-items: center; gap: 9px; }
+.sound-option input { width: 16px; height: 16px; accent-color: var(--green); }
+.sound-volume { display: grid; gap: 7px; color: var(--muted); }
+.sound-volume input { width: 100%; accent-color: var(--green); }
 .coin {
   display: inline-grid;
   width: 22px;
@@ -589,7 +607,9 @@ footer svg { width: 15px; height: 15px; color: #647d54; }
   .brand { font-size: 20px; }
   .brand-icon { width: 33px; height: 33px; border-radius: 10px; }
   .brand-icon svg { width: 21px; height: 21px; }
-  .wallet { grid-column: 2; grid-row: 1; }
+  .header-tools { grid-column: 2; grid-row: 1; gap: 6px; }
+  .sound-toggle { min-height: 32px; padding: 5px 8px; font-size: 11px; }
+  .sound-menu { width: 218px; }
   nav { grid-column: 1 / -1; justify-self: center; }
   nav button { padding: 7px 9px; gap: 4px; font-size: 12px; }
   nav svg { width: 15px; height: 15px; }
@@ -637,6 +657,13 @@ footer svg { width: 15px; height: 15px; color: #647d54; }
   .wallet-label { display: none; }
   nav { gap: 2px; }
   nav button { padding-inline: 7px; }
+  .sound-toggle { width: 34px; justify-content: center; padding-inline: 5px; font-size: 0; }
+  .sound-toggle span { font-size: 17px; }
+}
+
+@media (max-width: 400px) {
+  .brand { gap: 7px; font-size: 18px; }
+  .header-tools { gap: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

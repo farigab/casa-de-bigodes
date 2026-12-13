@@ -10,7 +10,29 @@ export class Models {
   private cylinder = new T.CylinderGeometry(1, 1, 1, 20);
   private cone = new T.ConeGeometry(1, 1, 4);
   private materials = new Map<string, T.MeshStandardMaterial>();
+  private extraMaterials: T.Material[] = [];
   private extra: T.BufferGeometry[] = [];
+  private textures = new Map<string, T.Texture>();
+  private croppedTextures: T.Texture[] = [];
+
+  texture(url: string) {
+    let texture = this.textures.get(url);
+    if (!texture) {
+      texture = new T.TextureLoader().load(url);
+      texture.colorSpace = T.SRGBColorSpace;
+      this.textures.set(url, texture);
+    }
+    return texture;
+  }
+
+  cropTexture(url: string, columns: number, rows: number, column: number, row: number) {
+    const texture = this.texture(url).clone();
+    texture.repeat.set(1 / columns, 1 / rows);
+    texture.offset.set(column / columns, 1 - (row + 1) / rows);
+    texture.needsUpdate = true;
+    this.croppedTextures.push(texture);
+    return texture;
+  }
 
   private mesh(parent: T.Object3D, geometry: T.BufferGeometry, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
     let material = this.materials.get(color);
@@ -49,6 +71,17 @@ export class Models {
     return this.mesh(parent, geometry, color, x, y, z, 1, 1, 1);
   }
 
+  circle(parent: T.Object3D, color: string) {
+    const geometry = new T.CircleGeometry(1, 24);
+    this.extra.push(geometry);
+    return this.mesh(parent, geometry, color, 0, 0, 0, 1, 1, 1);
+  }
+
+  trackMaterial<TMaterial extends T.Material>(material: TMaterial) {
+    this.extraMaterials.push(material);
+    return material;
+  }
+
   instanced(parent: T.Object3D, color: string, positions: Array<[number, number, number, number, number, number]>) {
     const sample = this.box(parent, color, 0, 0, 0, 1, 1, 1, true);
     parent.remove(sample);
@@ -67,6 +100,8 @@ export class Models {
   dispose() {
     for (const geometry of [this.rounded, this.cube, this.sphere, this.cylinder, this.cone, ...this.extra]) geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
+    for (const material of this.extraMaterials) material.dispose();
+    for (const texture of [...this.textures.values(), ...this.croppedTextures]) texture.dispose();
   }
 }
 
@@ -304,66 +339,45 @@ export function makeHouse(m: Models) {
   return g;
 }
 
-const coats = {
-  canela: ['#db8c49', '#f7d395', '#a95c32'],
-  nina: ['#e2c69e', '#fcdfb4', '#65453d'],
-  bento: ['#8f8a81', '#d3c3a8', '#625c56'],
-  eclipse: ['#49413e', '#796859', '#302a2b'],
-  nuvem: ['#ede2ce', '#fff1d8', '#a89783'],
-  pingo: ['#e9d6ae', '#fff1d2', '#784b37'],
-} as const;
-
 export function makeCat(id: CatId, m: Models) {
-  const [coat, accent, dark] = coats[id];
   const root = new T.Group();
-  const body = new T.Group();
-  root.add(body);
-  const fluffy = id === 'bento' || id === 'nuvem';
-  m.orb(body, coat, 0, .37, -.035, fluffy ? .275 : .225, .22, fluffy ? .39 : .34);
-  m.orb(body, accent, 0, .37, .235, .18, .19, .15);
-  const head = new T.Group();
-  head.position.set(0, .56, .27);
-  body.add(head);
-  const points = id === 'nina' || id === 'nuvem';
-  m.orb(head, points ? dark : coat, 0, .038, .043, .233, .20, .206);
-  for (const side of [-1, 1]) {
-    m.ear(head, dark, side * .147, .235, .012, .115, .25, .075).rotation.z = -side * .20;
-    m.ear(head, id === 'eclipse' ? '#af796f' : '#e8aa92', side * .150, .239, .057, .065, .147, .039).rotation.z = -side * .20;
-    m.orb(head, '#342b25', side * .087, .069, .217, .038, .047, .028);
-    m.orb(head, points ? '#8acfdf' : '#d9b55f', side * .087, .067, .238, .026, .034, .01);
-    m.orb(head, '#352b26', side * .087, .066, .246, .010, .027, .009);
-    m.orb(head, '#fff9dd', side * .087 - .009, .083, .253, .009, .009, .005);
-    m.orb(head, accent, side * .044, -.012, .226, .058, .044, .04);
-    for (const slope of [-.10, .10]) {
-      m.box(head, '#78695c', side * .133, -.017 + slope * .12, .227, .145, .007, .01).rotation.z = side * slope;
+  const shadow = m.circle(root, '#4d4539');
+  shadow.material.transparent = true;
+  shadow.material.opacity = .19;
+  shadow.material.depthWrite = false;
+  shadow.castShadow = false;
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = .014;
+  shadow.scale.set(.38, .25, 1);
+  root.add(shadow);
+
+  const source = id === 'canela' || id === 'nina'
+    ? { file: 'sprites.webp', columns: 3, rows: 2, column: id === 'canela' ? 0 : 1, row: 0 }
+    : { file: 'catalogo.webp', columns: 5, rows: 2,
+      column: ({ bento: 0, eclipse: 1, nuvem: 2, pingo: 3 } as const)[id as 'bento' | 'eclipse' | 'nuvem' | 'pingo'], row: 0 };
+  const staticMap = m.cropTexture(new URL(`./assets/${source.file}`, import.meta.url).href,
+    source.columns, source.rows, source.column, source.row);
+  const animated = id === 'canela' || id === 'nina';
+  const walkMap = animated ? m.cropTexture(new URL('./assets/gatos-animados.webp', import.meta.url).href,
+    4, 2, 0, id === 'canela' ? 0 : 1) : undefined;
+  const restMap = animated ? m.cropTexture(new URL('./assets/gatos-animados.webp', import.meta.url).href,
+    4, 2, 3, id === 'canela' ? 0 : 1) : undefined;
+  const material = m.trackMaterial(new T.SpriteMaterial({ map: staticMap, transparent: true, alphaTest: .06, depthWrite: false }));
+  const sprite = new T.Sprite(material);
+  sprite.center.set(.5, 0);
+  sprite.position.y = .015;
+  sprite.scale.set(.91, 1.12, 1);
+  root.add(sprite);
+  let poseMap = staticMap;
+
+  function setPose(pose: 'idle' | 'walk' | 'rest', time: number) {
+    if (walkMap && restMap) {
+      if (pose === 'walk') {
+        walkMap.offset.x = (Math.floor(time * 8) % 3) / 4;
+        poseMap = walkMap;
+      } else poseMap = pose === 'rest' ? restMap : staticMap;
     }
+    if (material.map !== poseMap) { material.map = poseMap; material.needsUpdate = true; }
   }
-  m.orb(head, '#9d655e', 0, .01, .258, .032, .021, .018);
-  if (id === 'canela' || id === 'bento') {
-    for (const x of [-.12, 0, .12]) m.orb(head, dark, x, .168, .149, .025, .036, .032);
-    for (const z of [-.20, -.06, .07]) m.orb(body, dark, .008, .53, z, .16, .039, .035);
-  }
-  if (id === 'pingo') {
-    m.orb(body, '#bc7445', .145, .42, -.16, .102, .133, .19);
-    m.orb(body, '#64534d', -.143, .39, .015, .093, .14, .19);
-    m.orb(head, '#bd794a', .16, .12, .12, .067, .11, .09);
-  }
-  const legs = [];
-  for (const x of [-.145, .145]) for (const z of [-.231, .225]) {
-    const leg = new T.Group();
-    leg.position.set(x, .32, z);
-    m.orb(leg, points ? dark : coat, 0, -.12, 0, .092, .18, .093);
-    m.orb(leg, points ? dark : accent, 0, -.257, .043, .091, .061, .124);
-    body.add(leg);
-    legs.push(leg);
-  }
-  const tail = new T.Group();
-  tail.position.set(0, .39, -.307);
-  body.add(tail);
-  m.orb(tail, coat, .016, .04, -.135, .070, .077, .202).rotation.x = -.30;
-  if (id !== 'pingo') {
-    m.orb(tail, coat, .04, .151, -.264, .071, .146, .072).rotation.x = -.34;
-    m.orb(tail, dark, .05, .264, -.283, .064, .112, .060).rotation.z = -.32;
-  }
-  return { root, body, legs, head, tail };
+  return { root, sprite, shadow, setPose };
 }

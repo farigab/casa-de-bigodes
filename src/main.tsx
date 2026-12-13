@@ -9,6 +9,7 @@ import {
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
+import { useAudio } from './useAudio.ts';
 import { HouseMap } from './HouseMap.tsx';
 import { areas, slotById, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
@@ -35,6 +36,31 @@ const icons = {
 function Icon({ name }: { name: keyof typeof icons }) {
   return <svg viewBox="0 0 24 24" fill={name === 'paw' ? 'currentColor' : 'none'} stroke={name === 'paw' ? 'none' : 'currentColor'}
     strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
+}
+
+function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
+  const [open, setOpen] = useState(false);
+  const enabled = audio.settings.music || audio.settings.effects;
+  return <div className="sound-control">
+    <button type="button" className="sound-toggle" aria-expanded={open} aria-haspopup="true"
+      onClick={() => {
+        if (!enabled) { audio.setMusic(true); audio.setEffects(true); }
+        else audio.resume();
+        setOpen(value => !value);
+      }}>
+      <span aria-hidden="true">♫</span> {enabled ? 'Som' : 'Ativar som'}
+    </button>
+    {open && <div className="sound-menu" aria-label="Configurações de som">
+      <label className="sound-option"><input type="checkbox" checked={audio.settings.music}
+        onChange={event => audio.setMusic(event.currentTarget.checked)} /> Música ambiente</label>
+      <label className="sound-option"><input type="checkbox" checked={audio.settings.effects}
+        onChange={event => audio.setEffects(event.currentTarget.checked)} /> Efeitos dos gatos</label>
+      <label className="sound-volume">Volume
+        <input type="range" min="0" max="100" value={Math.round(audio.settings.volume * 100)}
+          onChange={event => audio.setVolume(Number(event.currentTarget.value) / 100)} />
+      </label>
+    </div>}
+  </div>;
 }
 
 const number = new Intl.NumberFormat('pt-BR');
@@ -341,6 +367,7 @@ function RecapDialog({ recap, onClose }: { recap: Recap; onClose: () => void }) 
 
 function App() {
   const { game, now, dispatch, saveFailed } = useGame();
+  const audio = useAudio();
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album'>('house');
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
@@ -371,7 +398,9 @@ function App() {
   }
 
   async function select(item: FurnitureId) {
-    if (!game.owned.includes(item) && !await dispatch({ type: 'buy', item })) return;
+    const buying = !game.owned.includes(item);
+    if (buying && !await dispatch({ type: 'buy', item })) return;
+    if (buying) audio.play('reward');
     setInspection(null);
     setTab('house');
     const current = findItem(game.layout, item);
@@ -396,6 +425,7 @@ function App() {
       setView(position.area);
       setStatus(`${furniture[item].name} · ${areas[position.area].name} · ${position.name}`);
       setSelected(null);
+      audio.play('move');
     }
   }
 
@@ -422,6 +452,7 @@ function App() {
   async function care(action: CareAction) {
     const result = await dispatch(action);
     if (!result) return;
+    audio.play(action.activity === 'pet' ? 'pet' : 'reward');
     const { cat, activity } = action;
     const { before, after } = result;
     const profile = cats[cat];
@@ -446,7 +477,10 @@ function App() {
   }
 
   async function adopt(cat: VisitorId) {
-    if (await dispatch({ type: 'adopt', cat })) setFeedback({ at: Date.now(), text: `♥ ${cats[cat].name} agora mora na sua casa.` });
+    if (await dispatch({ type: 'adopt', cat })) {
+      audio.play('adopt');
+      setFeedback({ at: Date.now(), text: `♥ ${cats[cat].name} agora mora na sua casa.` });
+    }
   }
 
   return <>
@@ -459,7 +493,10 @@ function App() {
           <button aria-current={tab === 'cats' ? 'page' : undefined} onClick={() => changeTab('cats')}><Icon name="paw" /> Gatos</button>
           <button aria-current={tab === 'album' ? 'page' : undefined} onClick={() => changeTab('album')}><Icon name="album" /> Álbum</button>
         </nav>
-        <div className="wallet" aria-label={`${game.coins} moedas`}><span className="coin"><Icon name="paw" /></span><strong>{number.format(game.coins)}</strong><span className="wallet-label">moedas</span></div>
+        <div className="header-tools">
+          <SoundControl audio={audio} />
+          <div className="wallet" aria-label={`${game.coins} moedas`}><span className="coin"><Icon name="paw" /></span><strong>{number.format(game.coins)}</strong><span className="wallet-label">moedas</span></div>
+        </div>
       </div>
     </header>
 

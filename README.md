@@ -23,6 +23,8 @@ As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores 
 
 O progresso fica no navegador e é calculado a partir do último horário processado, com até oito horas de atividade por retorno. As regras em `src/game.ts` recebem a hora como argumento e podem ser executadas no servidor quando o Supabase for integrado.
 
+A música ambiente fica em `public/bgm/` e é carregada diretamente pelo navegador quando a opção **Música ambiente** está ligada. Essa pasta é adequada para a faixa atual: o MP3 de 4 MB permanece como arquivo separado, sem entrar no JavaScript do jogo, e o diretório é copiado integralmente para `dist/` no build.
+
 ## Arte
 
 O gerador de imagens integrado produziu [a sala](src/assets/sala.webp) e [a folha de sprites](src/assets/sprites.webp). Os arquivos usados pelo jogo foram convertidos para WebP. Prompts usados:
