@@ -163,6 +163,11 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
       m.orb(g, '#6c835d', 0, .14, 0, .66, .15, .48);
       m.orb(g, '#9eb17e', 0, .21, 0, .62, .085, .44);
       for (const x of [-.24, .24]) for (const z of [-.17, .17]) m.orb(g, '#718760', x, .268, z, .048, .018, .048);
+      // Soft raised piping makes the cushion read as sewn fabric instead of two blobs.
+      for (const z of [-.39, .39]) {
+        const seam = m.tube(g, '#d0d5ad', [[-.43, .24, z], [-.22, .28, z * 1.04], [0, .29, z * 1.05], [.22, .28, z * 1.04], [.43, .24, z]], .012);
+        seam.castShadow = false;
+      }
       break;
     case 'bed':
     case 'tunnel': {
@@ -202,6 +207,7 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
     case 'bowl':
     case 'water':
       disc(id === 'bowl' ? terra : blue, 0, .10, 0, .36, .20);
+      disc(id === 'bowl' ? '#d98c61' : '#6c9da7', 0, .17, 0, .325, .085);
       disc(id === 'bowl' ? '#613d25' : '#79c0d2', 0, .206, 0, .29, .023);
       m.ring(g, id === 'bowl' ? '#dd986e' : '#c9e7de', .31, .039, 0, .212, 0).rotation.x = Math.PI / 2;
       if (id === 'bowl') {
@@ -251,6 +257,7 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
       box(lightWood, 0, .59, 0, 1.59, .14, .67);
       for (const x of [-.6, .6]) box(wood, x, .83, -.27, .12, .52, .12);
       box(sage, 0, .96, -.29, 1.53, .31, .13);
+      for (const x of [-.45, 0, .45]) box('#a6b38b', x, .59, 0, .025, .025, .55);
       break;
     case 'crate':
       box(wood, 0, .24, 0, 1.12, .46, .83);
@@ -315,6 +322,15 @@ export function makeHouse(m: Models) {
   }
   m.instanced(g, '#ecd1b0', tiles.filter((_, i) => (i + Math.floor(i / 10)) % 2 === 0));
   m.instanced(g, '#f6e3c8', tiles.filter((_, i) => (i + Math.floor(i / 10)) % 2 !== 0));
+  // Room-specific floor inlays add visual structure without blocking cat paths.
+  m.box(g, '#9a6849', -4, .019, 4.05, 3.28, .035, 2.02);
+  m.box(g, '#e3bf8d', -4, .043, 4.05, 3.12, .018, 1.86);
+  m.box(g, '#b87958', -4, .056, 4.05, 2.82, .015, 1.56);
+  for (const x of [-5.2, -4.8, -4.4, -4, -3.6, -3.2, -2.8]) {
+    m.orb(g, '#d69f78', x, .068, 4.05, .065, .012, .065);
+  }
+  m.box(g, '#8b796d', 4, .021, -4.1, 3.20, .034, 1.92);
+  m.box(g, '#d9c6ab', 4, .044, -4.1, 3.02, .018, 1.74);
   for (const wall of houseWalls) {
     m.box(g, '#ebe0c6', wall.x, .17, wall.z, wall.halfWidth * 2, .34, wall.halfDepth * 2);
     m.box(g, '#b58e67', wall.x, .345, wall.z, wall.halfWidth * 2, .064, wall.halfDepth * 2 + .06);
@@ -325,6 +341,9 @@ export function makeHouse(m: Models) {
   m.box(g, '#d6ddc0', -8.04, .87, 3.5, .22, 1.8, 7);
   m.box(g, '#ebd8ba', -8.04, .77, -3.5, .22, 1.59, 7);
   m.box(g, lightWood, -8.05, 1.77, 3.5, .29, .095, 7);
+  // Slim baseboards visually join the room walls to the floor.
+  m.box(g, '#f0dfc3', -4, .13, -6.89, 7.85, .12, .09);
+  m.box(g, '#e5d5bb', 4, .13, -6.89, 7.85, .12, .09);
   windowFrame(m, g, -4.6, -6.87, 1.82);
   windowFrame(m, g, 3.1, -6.87, 1.86);
   const livingWindow = new T.Group();
@@ -339,13 +358,44 @@ export function makeHouse(m: Models) {
     m.box(g, '#dbc594', x, .52, -6.31, .21, .05, .04);
   }
   m.box(g, '#fff0d0', -4.13, .79, -6.64, 6.73, .14, .64);
+  // Cabinet fronts, brass pulls and a tiled backsplash give the kitchen a clear focal wall.
+  for (const x of [-6.65, -5.81, -4.97, -4.13, -3.29, -2.45, -1.61]) {
+    m.box(g, '#91a789', x, .36, -6.333, .70, .46, .035);
+    m.box(g, '#d5bc87', x, .39, -6.298, .11, .045, .035);
+  }
+  for (let row = 0; row < 2; row++) for (let column = 0; column < 16; column++) {
+    m.box(g, (row + column) % 3 === 0 ? '#d5e0c7' : '#f4e7d0', -7.78 + column * .48, 1.03 + row * .25, -6.89, .46, .23, .025);
+  }
+  // Sink and faucet, plus a compact cooktop, read clearly from the isometric camera.
   m.box(g, '#84968e', -5.35, .875, -6.58, .62, .036, .43);
+  m.box(g, '#526a68', -5.35, .853, -6.58, .44, .018, .26);
+  m.tube(g, '#b7c7be', [[-5.35, .91, -6.78], [-5.35, 1.15, -6.78], [-5.35, 1.18, -6.59], [-5.35, 1.06, -6.55]], .035);
   m.box(g, '#594738', -2.28, .875, -6.60, .65, .035, .43);
+  for (const [x, z] of [[-2.45, -6.69], [-2.12, -6.69], [-2.45, -6.48], [-2.12, -6.48]]) {
+    m.ring(g, '#302923', .077, .014, x, .906, z).rotation.x = Math.PI / 2;
+  }
+  // Hanging shelves and a small herb pot make the counter feel lived in.
+  m.box(g, '#a87549', -1.23, 1.62, -6.79, 1.15, .08, .30);
+  for (const x of [-1.65, -1.23, -.81]) {
+    m.box(g, '#e5d7bd', x, 1.78, -6.82, .24, .28, .22);
+    m.box(g, '#c59a67', x, 1.63, -6.82, .27, .035, .25);
+  }
   m.box(g, wood, 6.47, .34, -6.52, 2.16, .46, .86);
   m.box(g, '#e2d8ec', 6.47, .60, -6.48, 2.08, .23, .89);
   m.box(g, '#aa9abe', 6.86, .73, -6.47, 1.24, .12, .91);
   m.box(g, '#faf1da', 5.75, .75, -6.50, .45, .13, .63);
   m.box(g, wood, 7.49, .62, -6.54, .11, 1.06, .94);
+  // Bedside drawers and a framed print add scale and detail to the bedroom.
+  m.box(g, '#9c866f', 2.72, .37, -6.47, .82, .62, .70);
+  m.box(g, '#c0a07c', 2.72, .69, -6.43, .88, .10, .76);
+  for (const y of [.28, .48]) {
+    m.box(g, '#d8c39b', 2.72, y, -6.105, .30, .04, .035);
+    m.orb(g, '#80634e', 2.72, y, -6.075, .035, .035, .018);
+  }
+  m.box(g, '#9b7854', 4.37, 1.45, -6.89, 1.17, 1.18, .07);
+  m.box(g, '#f0e5c9', 4.37, 1.45, -6.84, 1.04, 1.05, .035);
+  m.orb(g, '#d89b84', 4.19, 1.5, -6.80, .24, .32, .03);
+  m.orb(g, '#839b76', 4.56, 1.42, -6.80, .21, .40, .03);
   m.box(g, '#dec895', 1.08, .49, -6.59, .98, .90, .66);
   for (const y of [.28, .59]) m.box(g, '#84653f', 1.08, y, -6.23, .17, .057, .065);
 
@@ -357,6 +407,23 @@ export function makeHouse(m: Models) {
   }
   for (const [x, z, rot] of [[3.3, .52, .12], [3.62, 1.24, -.14], [3.91, 2.01, .12], [4.06, 2.79, -.08], [3.9, 3.57, .17], [3.55, 4.32, -.13], [3.21, 5.02, .14], [2.91, 5.78, -.04]]) {
     m.box(g, '#d7caa4', x, .023, z, .75, .069, .55).rotation.y = rot;
+  }
+  // A low garden bed, stepping-stone border and colorful flowers make the yard read as a garden.
+  m.box(g, '#8a6844', 6.58, .13, 1.02, 1.45, .24, 1.04);
+  m.box(g, '#58472f', 6.58, .27, 1.02, 1.31, .06, .90);
+  for (let i = 0; i < 12; i++) {
+    const x = 6.08 + (i % 4) * .34;
+    const z = .72 + Math.floor(i / 4) * .30;
+    m.orb(g, i % 3 === 0 ? '#e6a1a0' : i % 3 === 1 ? '#f1d27c' : '#c0a2d5', x, .51 + (i % 2) * .07, z, .12, .11, .12);
+    m.orb(g, '#f7edc9', x, .54 + (i % 2) * .07, z - .015, .04, .04, .04);
+  }
+  // A tiny pond and stepping stones create a second point of interest in the open lawn.
+  m.orb(g, '#816b4b', 5.55, .08, 5.52, 1.12, .13, .67);
+  m.orb(g, '#82bac1', 5.55, .15, 5.52, .98, .08, .54);
+  m.orb(g, '#c4e0d4', 5.31, .205, 5.39, .21, .018, .07);
+  for (const [x, z] of [[5.0, 5.17], [5.72, 5.79], [6.07, 5.20]]) {
+    m.orb(g, '#96ae6d', x, .26, z, .14, .24, .08).rotation.z = .3;
+    m.orb(g, '#b5c77e', x + .1, .24, z + .04, .12, .20, .07).rotation.z = -.35;
   }
   tree(m, g, 8.62, -.35, 1.13);
   tree(m, g, 8.84, 5.33, 1.17);
