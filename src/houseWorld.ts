@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { activityFor, findItem, type GameState } from './game.ts';
-import { cats, catGenes, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
+import { catGenes, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { areaIds, areas, dimensions, slotById, slots, type HouseView, type Point, type SlotId } from './house.ts';
@@ -16,7 +16,7 @@ export type WorldOptions = { game: GameState; view: HouseView; zoom: number; edi
 type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number };
 type Actor = ReturnType<typeof makeCat> & {
-  id: CatId; label: HTMLButtonElement; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
+  id: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   resting: boolean; genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; randomSeed: number;
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
@@ -42,9 +42,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   renderer.domElement.style.touchAction = 'none';
   host.append(renderer.domElement);
 
-  const overlay = document.createElement('div');
-  overlay.className = 'world-overlay';
-  host.append(overlay);
   const model = new Models();
   const scene = new T.Scene();
   scene.add(makeHouse(model));
@@ -65,7 +62,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
   const lookAt = new T.Vector3(0, .14, 0);
   const offset = new T.Vector3(9.5, 17, 19);
-  const projector = new T.Vector3();
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -109,13 +105,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   observer.observe(host);
   resize();
 
-  function putLabel(label: HTMLElement, x: number, y: number, z: number) {
-    projector.set(x, y, z).project(camera);
-    const visible = projector.z > -1 && projector.z < 1 && Math.abs(projector.x) < 1 && Math.abs(projector.y) < 1;
-    label.style.visibility = visible ? 'visible' : 'hidden';
-    if (visible) label.style.transform = `translate3d(${(projector.x + 1) * width / 2}px,${(1 - projector.y) * height / 2}px,0) translate(-50%,-50%)`;
-  }
-
   function setDecor(game: GameState) {
     for (const prop of props.values()) scene.remove(prop);
     props.clear();
@@ -140,15 +129,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
     cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
-    const label = document.createElement('button');
-    label.type = 'button';
-    label.className = 'world-cat-label';
-    label.textContent = cats[id].name;
-    label.setAttribute('aria-label', `Abrir ficha de ${cats[id].name}`);
-    label.addEventListener('click', () => onPick({ kind: 'cat', id }));
-    overlay.append(label);
     scene.add(cat.root);
-    return { ...cat, id, label, path: [], needsRoute: true, resting: false, genes, profile: profileForCat(id, genes),
+    return { ...cat, id, path: [], needsRoute: true, resting: false, genes, profile: profileForCat(id, genes),
       velocity: { x: 0, z: 0 }, decisionAt: 0, randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
   }
 
@@ -300,9 +282,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const time = milliseconds / 1000;
     for (const actor of actors.values()) {
       updateActor(actor, dt, time);
-      const { x, y, z } = actor.root.position;
-      actor.label.hidden = !!options?.editing || (!!cameraArea && (Math.abs(x - cameraArea.x) > 4.25 || Math.abs(z - cameraArea.z) > 3.85));
-      if (!actor.label.hidden) putLabel(actor.label, x, y + (actor.resting ? .76 : 1.23), z);
     }
     renderer.render(scene, camera);
   }
@@ -462,7 +441,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       renderer.dispose();
       model.dispose();
       renderer.domElement.remove();
-      overlay.remove();
     },
   };
 }
