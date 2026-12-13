@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   bondHints, cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, visitorIds, visitors,
@@ -50,13 +50,13 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [open]);
   return <div className="sound-control">
-    <button type="button" className="sound-toggle" aria-expanded={open} aria-haspopup="true"
+    <button type="button" className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-haspopup="true"
       onClick={() => {
         if (!enabled) { audio.setMusic(true); audio.setEffects(true); }
         else audio.resume();
         setOpen(value => !value);
       }}>
-      <span aria-hidden="true">♫</span> {enabled ? 'Som' : 'Ativar som'}
+      <span aria-hidden="true">♪</span>
     </button>
     {open && <div className="sound-menu" role="dialog" aria-label="Configurações de som">
       <div className="sound-menu-head"><strong>Som da casa</strong>
@@ -87,31 +87,29 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
 const number = new Intl.NumberFormat('pt-BR');
 type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId };
 
-function Album({ game, preview = false }: { game: GameState; preview?: boolean }) {
+function Album({ game }: { game: GameState }) {
   const entries = sceneIds.filter(id => game.album[id] !== undefined)
     .sort((a, b) => game.album[b]! - game.album[a]!);
 
-  if (preview) return <div className="album-list">
-    {entries.slice(0, 3).map(id => <div className="album-entry" key={id}>
-      <div className="photo-mini"><Sprite id={scenes[id].art} /></div>
-      <div><strong>{scenes[id].title}</strong><span>{scenes[id].text}</span></div>
-    </div>)}
-  </div>;
-
-  return <div className="album-grid">
-    {[...entries, ...sceneIds.filter(id => game.album[id] === undefined)].map(id => {
+  const cards = [...entries, ...sceneIds.filter(id => game.album[id] === undefined)].map(id => {
       const found = game.album[id] !== undefined;
       const scene = scenes[id];
       const hint = 'resident' in scene && !game.residents.includes(scene.resident)
         ? `Procure o bilhete de ${cats[scene.resident].name} no Caderno de gatos.`
         : scene.hint;
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        <div className="photo-art">{found ? <Sprite id={scene.art} /> : <Icon name="album" />}</div>
-        <div className="photo-copy"><h2>{found ? scene.title : 'Cena a descobrir'}</h2>
+        <div className="photo-art">{found ? <Sprite id={scene.art} /> : <span aria-hidden="true">?</span>}</div>
+        <div className="photo-copy"><h2>{found ? scene.title : 'Ainda por vir'}</h2>
           <p>{found ? scene.text : hint}</p></div>
       </article>;
-    })}
-  </div>;
+  });
+  const visible = Math.max(3, houseProgress(game).next ?? entries.length);
+  return <>
+    <div className="album-grid">{cards.slice(0, visible)}</div>
+    {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
+      <div className="album-grid">{cards.slice(visible)}</div>
+    </details>}
+  </>;
 }
 
 function ProgressBar({ progress, label }: { progress: ReturnType<typeof catProgress>; label: string }) {
@@ -119,55 +117,36 @@ function ProgressBar({ progress, label }: { progress: ReturnType<typeof catProgr
   return <progress className="progress-bar" aria-label={label} value={next ? points - start : 1} max={next ? next - start : 1} />;
 }
 
-function HouseLevel({ game }: { game: GameState }) {
-  const progress = houseProgress(game);
-  const remaining = progress.next ? progress.next - progress.points : 0;
-  const unlocks = furnitureIds.filter(id => furniture[id].level === progress.level + 1).map(id => furniture[id].name);
-  return <section className="house-level" aria-label="Progresso da casa">
-    <span className="level-medallion"><Icon name="home" /></span>
-    <div>
-      <div className="level-heading"><strong>Casa nível {progress.level}</strong>
-        <span>{progress.next ? `${progress.points}/${progress.next} cenas` : 'Nível máximo'}</span>
-      </div>
-      <ProgressBar label="Descobertas até o próximo nível da casa" progress={progress} />
-      <p>{remaining ? `${remaining} ${remaining === 1 ? 'cena nova para subir' : 'cenas novas para subir'} de nível`
-        : 'Todos os móveis estão desbloqueados.'}</p>
-      {unlocks.length > 0 && <p className="level-unlocks">A seguir · {unlocks.join(' e ')}</p>}
-    </div>
-  </section>;
-}
-
-function FurnitureCard({ id, game, selected, onClick }: {
-  id: FurnitureId; game: GameState; selected?: boolean; onClick: () => void;
+function FurnitureCard({ id, game, selected, featured, compact, onClick }: {
+  id: FurnitureId; game: GameState; selected?: boolean; featured?: boolean; compact?: boolean; onClick: () => void;
 }) {
   const item = furniture[id];
   const owned = game.owned.includes(id);
   const placed = !!findItem(game.layout, id);
   const locked = !owned && houseProgress(game).level < item.level;
-  return <button className={`furniture-card ${selected ? 'furniture-card--selected' : ''}`}
-    data-tone={item.color} onClick={onClick} aria-label={`Ver ${item.name}`}>
+  const missing = Math.max(0, item.cost - game.coins);
+  return <button className={`furniture-card ${selected ? 'furniture-card--selected' : ''} ${featured ? 'furniture-card--featured' : ''}`}
+    data-tone={item.color} onClick={onClick}>
     <span className="furniture-art"><Sprite id={id} /></span>
     <strong>{item.name}</strong>
-    <span className="furniture-detail">{item.detail}</span>
+    {featured && !owned && !locked && <progress className="progress-bar" value={Math.min(game.coins, item.cost)} max={item.cost}
+      aria-label={`Moedas reunidas para ${item.name}`} />}
     <span className={`item-state ${owned || locked ? '' : 'item-price'}`}>
-        {owned ? (placed ? <><Icon name="check" /> Na casa</> : 'No inventário')
-        : locked ? <><Icon name="lock" /> Nível {item.level}</>
-          : <><span className="coin"><Icon name="paw" /></span>{item.cost} moedas</>}
+      {selected ? 'Movendo' : owned ? (placed ? 'Na casa' : 'No inventário') : locked ? `Nível ${item.level}`
+        : `${item.cost}${compact && missing ? '' : ' moedas'}${missing ? ` · faltam ${missing}` : ''}`}
     </span>
   </button>;
 }
 
-function VisitorCard({ id, game, onClick }: { id: VisitorId; game: GameState; onClick: () => void }) {
-  const cat = cats[id];
-  const waiting = game.visitors.includes(id);
-  const adopted = game.residents.includes(id);
-  return <button className="visitor-card" onClick={onClick} aria-label={`Conhecer ${cat.name}`}>
-    <span className="portrait" data-tone={cat.color}><Sprite id={id} /></span>
-    <span><strong>{cat.name}</strong><span className={waiting || adopted ? undefined : 'visitor-verse'}>
-      {waiting ? 'Na porta, esperando por você' : adopted ? 'Já mora na sua casa' : visitors[id].verse[0]}
-    </span></span>
-    <Icon name="arrow" />
-  </button>;
+function catRoom(game: GameState, id: CatId, current?: AreaId) {
+  const { slot } = activityFor(id, game.layout, Math.max(1, game.cycle));
+  const area = current ?? (slot ? slotById.get(slot)?.area : undefined);
+  switch (area) {
+    case 'kitchen': return 'na cozinha';
+    case 'bedroom': return 'no quarto';
+    case 'garden': return 'no quintal';
+    default: return 'na sala';
+  }
 }
 
 function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSelect, onCare, onAdopt }: {
@@ -201,58 +180,46 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
   </dialog>;
 }
 
-function HomeContextPanel({ inspection, game, view, now, feedback, visitors: waitingCats, onClose, onSelect, onInspectItem, onInspectCat, onCare, onAdopt }: {
-  inspection: Inspection | null; game: GameState; view: HouseView; now: number; feedback: string; visitors: VisitorId[];
-  onClose: () => void; onSelect: (id: FurnitureId) => void; onInspectItem: (id: FurnitureId) => void;
-  onInspectCat: (id: CatId) => void;
-  onCare: (action: CareAction) => void;
-  onAdopt: (id: VisitorId) => void;
+function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose, onSelect, onInteract, onAlbum, onCare, onAdopt }: {
+  inspection: Inspection; game: GameState; now: number; feedback: string; skillGain?: number;
+  onClose: () => void; onSelect: (id: FurnitureId) => void; onInteract: (id: CatId) => void;
+  onAlbum: () => void; onCare: (action: CareAction) => void; onAdopt: (id: VisitorId) => void;
 }) {
-  if (!inspection) {
-    const areaName = view === 'all' ? 'Casa toda' : areas[view].name;
-    const roomSlots = slots.filter(slot => view === 'all' || slot.area === view);
-    const objects = roomSlots.filter(slot => game.layout[slot.id]).length;
-    return <aside className="home-context-column" aria-label="Informações do ambiente">
-      <section className="home-context-empty">
-        <span className="context-eyebrow">VISÃO GERAL</span>
-        <h2>{areaName}</h2>
-        <p>Escolha um gato ou objeto no mapa para ver detalhes e interagir.</p>
-        <div className="context-stats">
-          <span><strong>{objects}</strong> objetos</span>
-          <span><strong>{game.residents.length}</strong> gatos em casa</span>
-        </div>
-        <HouseLevel game={game} />
-        {waitingCats.length > 0 && <div className="context-visitors">
-          <strong>Uma visita à porta</strong>
-          {waitingCats.slice(0, 1).map(id => <VisitorCard key={id} id={id} game={game} onClick={() => onInspectCat(id)} />)}
-        </div>}
-        <button className="button button--quiet" type="button" onClick={() => onInspectItem('scratcher')}>
-          <Icon name="box" /> Ver objetos do lar
-        </button>
-      </section>
+  if (inspection.kind === 'item') return <aside className="home-context home-context--item" aria-labelledby="inspection-title">
+    <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>
+    <div className="context-portrait" data-tone={furniture[inspection.id].color}><Sprite id={inspection.id} /></div>
+    <ItemDetails key={inspection.id} id={inspection.id} game={game} now={now} feedback={feedback} onSelect={onSelect} onCare={onCare} />
+  </aside>;
+
+  const { id } = inspection;
+  const cat = cats[id];
+  const visitor = visitorIds.find(candidate => candidate === id);
+  const waiting = visitor && game.visitors.includes(visitor);
+  if (waiting) {
+    const hasRoom = game.residents.length < residentLimit(game);
+    return <aside className="home-context home-context--visitor arch" aria-labelledby="inspection-title">
+      <div className="context-portrait" data-tone={cat.color}><Sprite id={id} /></div>
+      <p>Alguém bateu à porta</p>
+      <h2 id="inspection-title">{cat.name}</h2>
+      <blockquote>{visitors[visitor].verse.map(line => <span key={line}>{line}</span>)}</blockquote>
+      <button className="button button--primary" disabled={!hasRoom} onClick={() => onAdopt(visitor)}>Deixar entrar</button>
+      {!hasRoom && <p>Suba o nível da casa para liberar espaço.</p>}
+      <button className="panel-return" onClick={onClose}>Agora não</button>
     </aside>;
   }
 
-  const catId = inspection.kind === 'cat' ? inspection.id : null;
-  const resident = !!catId && game.residents.includes(catId);
-  const catActivity = catId ? activityFor(catId, game.layout, Math.max(1, game.cycle)) : null;
-  const playArea: AreaId = catActivity?.slot ? slotById.get(catActivity.slot)?.area ?? 'living' : 'living';
-  return <aside className="home-context-column" aria-label="Painel de interação">
-    <section className="panel home-context-panel">
-      <div className="home-context-topline"><span className="context-eyebrow">INTERAÇÃO</span>
-        <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>
-      </div>
-      {resident && catId ? <CatPlayScene id={catId} area={playArea} canPlay={careWait(game, catId, now) === 0}
-        onCatch={() => onCare({ type: 'care', cat: catId, activity: 'play' })} />
-        : <div className="home-context-art" data-tone={inspection.kind === 'cat' ? cats[inspection.id].color : furniture[inspection.id].color}>
-          <Sprite id={inspection.id} />
-        </div>}
-      <div className="home-context-scroll">
-        {inspection.kind === 'cat'
-          ? <CatDetails id={inspection.id} game={game} now={now} feedback={feedback} onCare={onCare} onAdopt={onAdopt} />
-          : <ItemDetails id={inspection.id} game={game} now={now} feedback={feedback} onSelect={onSelect} onCare={onCare} />}
-      </div>
-    </section>
+  const activity = activityFor(id, game.layout, Math.max(1, game.cycle));
+  return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
+    {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
+    <div className="context-portrait" data-tone={cat.color}><Sprite id={id} /></div>
+    <h2 id="inspection-title">{cat.name}</h2>
+    {skillGain === undefined ? <p className="cat-activity">{activity.label}.</p> : <div className="skill-result">
+      <span>{cat.attribute}</span><span><strong>{number.format(game.attributes[id] ?? 1)} XP</strong> <b>+{number.format(skillGain)} nesta volta</b></span>
+    </div>}
+    <button className="button button--primary" onClick={() => onInteract(id)}>Interagir</button>
+    {skillGain === undefined ? <button className="button button--outline" onClick={onAlbum}>Ver no álbum</button>
+      : <button className="panel-return" onClick={onClose}>Voltar para a casa</button>}
+    {feedback && <p role="status">{feedback}</p>}
   </aside>;
 }
 
@@ -399,46 +366,104 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
   </div>;
 }
 
-function RecapDialog({ recap, onClose }: { recap: Recap; onClose: () => void }) {
+function RecapDialog({ recap, onCat, onClose }: { recap: Recap; onCat: (id: CatId, gain: number) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
   const minutes = Math.floor(recap.elapsedMs / 60_000);
-  const time = minutes < 1 ? 'menos de 1 minuto' : minutes < 60 ? `${minutes} min`
+  const time = minutes < 1 ? 'Menos de 1 minuto' : minutes < 60 ? `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`
     : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
   return <dialog ref={ref} className="recap" aria-labelledby="recap-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="recap-icon"><Icon name="moon" /></div>
     <h2 id="recap-title">Enquanto você estava fora</h2>
-    <p>Seus gatos aproveitaram {time} na casa.</p>
+    <p className="recap-time">{time} de casa tranquila.</p>
+    <p className="recap-coins"><strong>+{number.format(recap.coins)}</strong> moedas</p>
     <div className="recap-values">
-      <strong>+{number.format(recap.coins)} moedas</strong>
-      {catIds.filter(id => (recap.gains[id] ?? 0) > 0).map(id => <span key={id}>{cats[id].name} · +{number.format(recap.gains[id] ?? 0)} em {cats[id].attribute.toLowerCase()}</span>)}
+      {catIds.map(id => {
+        const gain = recap.gains[id] ?? 0;
+        return gain > 0 && <button className="recap-cat" type="button" key={id} onClick={() => onCat(id, gain)}>
+          <span className="recap-portrait" data-tone={cats[id].color}><Sprite id={id} /></span>
+          <span className="recap-cat-text"><strong>{cats[id].name}</strong><span>{cats[id].attribute}</span></span>
+          <strong>+{number.format(gain)}</strong>
+        </button>;
+      })}
       {recap.visitors?.map(id => <span key={id}>{cats[id].name} apareceu na porta.</span>)}
     </div>
     {recap.scenes.length > 0 && <ul>{recap.scenes.map(id => <li key={id}>{scenes[id].title}</li>)}</ul>}
-    <button className="button button--primary" onClick={onClose} autoFocus>Ver a casa <Icon name="arrow" /></button>
+    <button className="button button--primary" onClick={onClose}>Ver a casa</button>
+  </dialog>;
+}
+
+function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const unlocked = furnitureIds.filter(id => furniture[id].level === level);
+  return <dialog ref={ref} className="level-up" aria-labelledby="level-up-title" onCancel={event => { event.preventDefault(); onClose(); }}>
+    <div className="level-up-mark" aria-hidden="true">{level}</div>
+    <h2 id="level-up-title">A casa cresceu um pouco.</h2>
+    <p>{unlocked.length ? `${unlocked.length} coisas novas chegaram ao catálogo.` : 'Novos cantinhos esperam por vocês.'}</p>
+    {unlocked.length > 0 && <div className="level-up-items">{unlocked.map(id => <span key={id}>{furniture[id].name}</span>)}</div>}
+    <button className="button button--primary" onClick={onCatalog}>Ver novidades</button>
+    <button className="level-up-secondary" onClick={onClose}>Voltar para casa</button>
+  </dialog>;
+}
+
+function WelcomeDialog({ onEnter }: { onEnter: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} className="welcome-screen" aria-labelledby="welcome-title" onCancel={event => event.preventDefault()}>
+    <div className="welcome-copy">
+      <span className="welcome-brand">Casa de Bigodes</span>
+      <h1 id="welcome-title">Um lugar tranquilo para chamar de lar.</h1>
+      <p>Decore a casa, receba visitas e acompanhe os momentos dos seus gatos.</p>
+      <button className="button button--primary" onClick={onEnter}>Entrar em casa</button>
+      <small>Seu progresso fica salvo neste navegador.</small>
+    </div>
   </dialog>;
 }
 
 function App() {
-  const { game, now, dispatch, saveFailed } = useGame();
+  const { game, now, dispatch, saveFailed, firstVisit } = useGame();
   const audio = useAudio();
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album'>('house');
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
+  const [rooms, setRooms] = useState<Partial<Record<CatId, AreaId>>>({});
+  const updateRoom = useCallback((id: CatId, area: AreaId) => {
+    setRooms(current => current[id] === area ? current : { ...current, [id]: area });
+  }, []);
   const [selected, setSelected] = useState<FurnitureId | null>(null);
   const [status, setStatus] = useState('');
   const [filter, setFilter] = useState<'all' | 'owned' | 'shop'>('all');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; at: number } | null>(null);
-  const discovered = Object.keys(game.album).length;
+  const [interacting, setInteracting] = useState<CatId | null>(null);
+  const [skillGain, setSkillGain] = useState<number>();
+  const [levelUp, setLevelUp] = useState<number | null>(null);
+  const [welcome, setWelcome] = useState(firstVisit);
+  const progress = houseProgress(game);
+  const seenLevel = useRef(progress.level);
+  const remaining = progress.next ? progress.next - progress.points : 0;
   const selectedSlot = selected ? findItem(game.layout, selected) : undefined;
-  const featuredItems = furnitureIds.filter((id, index) => index < 4 || game.owned.includes(id));
-  const hintVisitor = visitorIds.find(id => !game.residents.includes(id));
-  const invitees = game.visitors.length ? game.visitors : hintVisitor ? [hintVisitor] : [];
+  const starterItems: FurnitureId[] = ['toy', 'scratcher', 'pillow', 'bed'];
+  const dockItems = furnitureIds.filter(id => game.owned.includes(id) || starterItems.includes(id));
+  const waiting = game.visitors[0];
+  const visitorOpen = inspection?.kind === 'cat' && game.visitors.some(id => id === inspection.id);
+  const recap = welcome ? null : game.recap;
   const residentKey = game.residents.join(',');
-  const catalogItems = furnitureIds.filter(id => filter === 'all' || game.owned.includes(id) === (filter === 'owned'));
+  const catalogItems = [...starterItems, ...furnitureIds.filter(id => !starterItems.includes(id))]
+    .filter(id => filter === 'all' || (filter === 'owned' ? game.owned.includes(id) : !game.owned.includes(id)));
+  const newItems = catalogItems.filter(id => progress.level > 1 && furniture[id].level === progress.level);
+  const firstItems = catalogItems.filter(id => starterItems.includes(id));
+  const primaryCatalog = filter === 'shop' ? [...newItems, ...firstItems] : [...firstItems, ...newItems];
+  const otherCatalog = catalogItems.filter(id => !primaryCatalog.includes(id));
+  const nextCatalogUnlocks = catalogItems.filter(id => !game.owned.includes(id) && furniture[id].level === progress.level + 1);
+
+  useEffect(() => {
+    const level = houseProgress(game).level;
+    if (level > seenLevel.current) setLevelUp(level);
+    seenLevel.current = level;
+  }, [game]);
 
   useEffect(() => {
     if (tab === 'house' && selected) document.getElementById('room')?.scrollIntoView({ block: 'nearest' });
@@ -462,13 +487,24 @@ function App() {
 
   function inspect(inspection: Inspection) {
     setFeedback(null);
+    setSkillGain(undefined);
     setInspection(inspection);
   }
 
   function changeTab(next: typeof tab) {
     setInspection(null);
+    setInteracting(null);
+    setSkillGain(undefined);
     setTab(next);
     window.scrollTo(0, 0);
+  }
+
+  function toggleEditing() {
+    setEditing(!editing);
+    setInspection(null);
+    setSelected(null);
+    setView('all');
+    setStatus('');
   }
 
   async function select(item: FurnitureId) {
@@ -563,112 +599,150 @@ function App() {
     }
   }
 
-  return <>
-    <header className="header">
-      <div className="header-inner">
-        <button className="brand" onClick={() => changeTab('house')}><span className="brand-icon"><Icon name="paw" /></span>Casa de Bigodes</button>
-        {tab === 'house' ? <div className="header-home-note"><span>SEU REFÚGIO</span><strong>{game.residents.length} gatos em casa</strong></div> : <nav aria-label="Navegação">
-          <button onClick={() => changeTab('house')}><Icon name="home" /> Casa</button>
-          <button aria-current={tab === 'catalog' ? 'page' : undefined} onClick={() => changeTab('catalog')}><Icon name="box" /> Objetos</button>
-          <button aria-current={tab === 'cats' ? 'page' : undefined} onClick={() => changeTab('cats')}><Icon name="paw" /> Gatos</button>
-          <button aria-current={tab === 'album' ? 'page' : undefined} onClick={() => changeTab('album')}><Icon name="album" /> Álbum</button>
-        </nav>}
-        <div className="header-tools">
-          <SoundControl audio={audio} />
-          <div className="wallet" aria-label={`${game.coins} moedas`}><span className="coin"><Icon name="paw" /></span><strong>{number.format(game.coins)}</strong><span className="wallet-label">moedas</span></div>
-        </div>
-      </div>
-    </header>
+  const screen = recap ? 'house' : tab;
+  const atHome = screen === 'house';
+  const decorating = atHome && editing && !recap;
+  const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
+  const inScene = welcome || !!recap || !!panel;
+  const residents = [...game.residents].sort((a, b) => Number(b === 'nina') - Number(a === 'nina'));
+  const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
+  const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
+  const dialogInspection = interacting ? { kind: 'cat' as const, id: interacting }
+    : !welcome && !recap && (!atHome || decorating) ? inspection : null;
 
-    <main className={tab === 'house' ? 'main--home' : undefined}>
-      {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}
-      {tab === 'house' ? <>
-        <div className="home-layout">
-          <nav className="home-tool-rail" aria-label="Atalhos">
-            <span className="home-tool-level" title={`Casa nível ${houseProgress(game).level}`}>{houseProgress(game).level}</span>
-            <span className="home-tool-divider" />
-            <button type="button" title="Ver a casa toda" aria-label="Ver a casa toda" onClick={() => { setView('all'); setInspection(null); }}><Icon name="home" /></button>
-            <button type="button" className={editing ? 'is-active' : ''} title={editing ? 'Concluir decoração' : 'Decorar casa'}
-              aria-label={editing ? 'Concluir decoração' : 'Decorar casa'} onClick={() => { setEditing(!editing); setSelected(null); setStatus(''); }}>
-              <Icon name="move" />
-            </button>
-            <button type="button" title="Objetos" aria-label="Abrir catálogo de objetos" onClick={() => changeTab('catalog')}><Icon name="box" /></button>
-            <button type="button" title="Gatos" aria-label="Abrir caderno de gatos" onClick={() => changeTab('cats')}><Icon name="paw" /></button>
-            <button type="button" title="Álbum" aria-label="Abrir álbum de cenas" onClick={() => changeTab('album')}><Icon name="album" /></button>
-          </nav>
-          <section className="home-map-column" aria-label="Casa dos gatos">
-            <section className="panel world-panel" id="room" aria-label="Mapa da casa">
-              <HouseMap game={game} view={view} editing={editing} selected={selected} onView={next => { setView(next); setInspection(null); }} onPick={pick}
-                onEdit={() => { setEditing(!editing); setSelected(null); setStatus(''); }} />
-              <div className="world-footer">
-                <span role="status">{status || (selected ? 'Escolha um lugar no mapa ou na lista de destinos.'
-                  : editing ? 'Arraste um móvel para outro cômodo ou toque nele para escolher um destino.'
-                  : 'Clique nos gatos e objetos para interagir. Segure um móvel para reposicioná-lo.')}</span>
-                {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
-                {selected && !selectedSlot && <button className="text-button" onClick={() => setSelected(null)}><Icon name="close" /> Cancelar</button>}
-                {!editing && <span className="world-count">{Object.keys(game.layout).length}/{slots.length} lugares</span>}
-              </div>
+  function openResident(id: CatId, gain?: number) {
+    changeTab('house');
+    setEditing(false);
+    setView('all');
+    inspect({ kind: 'cat', id });
+    setSkillGain(gain);
+  }
+
+  return <>
+    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}>
+      <header className="header">
+        <div className="header-inner">
+          {!atHome && <button className="back-home" onClick={() => changeTab('house')}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
+          {screen !== 'catalog' && !decorating && <button className="brand" onClick={() => changeTab('house')}>Casa de Bigodes</button>}
+          {decorating && <h1>Onde fica melhor?</h1>}
+          {(atHome || screen === 'catalog') && <div className="header-tools">
+            {atHome && !decorating && !panel && <div className="header-home-note">
+              <i aria-hidden="true" style={{ '--level-progress': `${progress.next ? (progress.points - progress.start) / (progress.next - progress.start) * 100 : 100}%` } as CSSProperties} />
+              <span><strong>Nível {progress.level}</strong>{remaining ? ` · ${remaining} ${remaining === 1 ? 'cena' : 'cenas'} para o próximo` : ' · Nível máximo'}</span>
+            </div>}
+            <div className="wallet">
+              {atHome && !decorating && !panel && <span className="wallet-level">Nv {progress.level} · </span>}
+              <strong>{number.format(game.coins)} moedas</strong>
+              {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
+            </div>
+            {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
+            {atHome && !decorating && !panel && <SoundControl audio={audio} />}
+          </div>}
+        </div>
+      </header>
+
+      <main className={atHome ? 'main--home' : 'main--collection'}>
+        {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}
+        {atHome ? <>
+          <div className="home-layout">
+            {!inScene && !decorating && <div className="home-summary">
+              <h1>{residents.slice(0, 2).map((id, index) => <span key={id}>
+                <button onClick={() => inspect({ kind: 'cat', id })}>{cats[id].name}</button>{index === 0 ? ' está ' : ', '}{catRoom(game, id, rooms[id])}.{index === 0 && ' '}
+              </span>)}</h1>
+              <p>Toque em um gato ou objeto para chegar mais perto.</p>
+            </div>}
+            <section className="world-panel" id="room" aria-label="Mapa da casa">
+              <HouseMap game={game} view={recap || welcome ? 'all' : view} editing={decorating} selected={decorating ? selected : null}
+                onView={next => { setView(next); setInspection(null); }} onPick={pick} onRoom={updateRoom} />
             </section>
-            <section className="panel home-inventory-dock" aria-label="Objetos do lar">
-              <div className="panel-heading"><h2>Objetos do lar</h2>
-                <button className="text-button" onClick={() => changeTab('catalog')}>Ver catálogo <Icon name="arrow" /></button>
-              </div>
-              <div className="inventory">
-                {featuredItems.map(id => <FurnitureCard id={id} game={game} key={id} selected={selected === id}
-                  onClick={() => editing && game.owned.includes(id) ? void select(id) : inspect({ kind: 'item', id })} />)}
-              </div>
-            </section>
-          </section>
-          <HomeContextPanel inspection={inspection} game={game} view={view} now={now} feedback={feedback?.text ?? ''} visitors={invitees}
-            onClose={() => setInspection(null)} onSelect={select} onInspectItem={id => inspect({ kind: 'item', id })}
-            onInspectCat={id => inspect({ kind: 'cat', id })} onCare={care} onAdopt={adopt} />
-        </div>
-      </> : tab === 'catalog' ? <>
-        <div className="page-heading page-heading--house">
-          <div><h1>Catálogo de objetos</h1><p>Escolha objetos para decorar os cômodos e o quintal.</p></div>
-          <HouseLevel game={game} />
-        </div>
-        <div className="filters" aria-label="Filtrar objetos">
-          <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos</button>
-          <button aria-pressed={filter === 'owned'} onClick={() => setFilter('owned')}>Meus objetos</button>
-          <button aria-pressed={filter === 'shop'} onClick={() => setFilter('shop')}>Loja</button>
-        </div>
-        <div className="catalog-grid">
-          {catalogItems.map(id => <FurnitureCard key={id} id={id} game={game} onClick={() => inspect({ kind: 'item', id })} />)}
-          {catalogItems.length === 0 && <p className="empty-catalog">Você já tem todos os objetos do catálogo.</p>}
-        </div>
-      </> : tab === 'cats' ? <>
-        <div className="page-heading"><h1>Caderno de gatos</h1><p>Conheça os moradores e leia os bilhetes que os visitantes deixaram.</p></div>
-        <div className="cat-collection">
-          {catIds.map(id => {
-            const profile = cats[id];
+            {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={feedback?.text ?? ''}
+              skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={setInteracting}
+              onAlbum={() => changeTab('album')} onCare={care} onAdopt={adopt} />}
+          </div>
+
+          {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
+            <div className="inventory">
+              {dockItems.map(id => <FurnitureCard id={id} game={game} key={id} compact selected={selected === id}
+                onClick={() => game.owned.includes(id) ? void select(id) : inspect({ kind: 'item', id })} />)}
+              {nextCatalogUnlocks.length > 0 && <button className="dock-unlocks" onClick={() => changeTab('catalog')}>
+                <strong>No nível {progress.level + 1}</strong><span>{nextCatalogUnlocks.map(id => furniture[id].name).join(', ')}</span>
+              </button>}
+            </div>
+            {(selected || status) && <div className="edit-status">
+              <span role="status">{status || 'Escolha um lugar no mapa ou na lista de destinos.'}</span>
+              {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
+              {selected && <button className="text-button" onClick={() => { setSelected(null); setStatus(''); }}>Cancelar seleção</button>}
+            </div>}
+          </section> : !inScene ? <div className="home-bottom">
+            {waiting && <button className="door-prompt" onClick={() => inspect({ kind: 'cat', id: waiting })}>
+              <span className="door-portrait"><Sprite id={waiting} /></span>
+              <span>{cats[waiting].name} está à porta.</span><strong>Atender →</strong>
+            </button>}
+            <nav className="home-nav" aria-label="Navegação da casa">
+              <button type="button" aria-current={view === 'all' ? 'page' : undefined} onClick={() => setView('all')}>Casa</button>
+              <button type="button" onClick={toggleEditing}>Decorar</button>
+              <button type="button" onClick={() => changeTab('catalog')}>Catálogo</button>
+              <button type="button" onClick={() => changeTab('cats')}>Gatos</button>
+              <button type="button" onClick={() => changeTab('album')}>Álbum</button>
+            </nav>
+          </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
+            {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{cats[id].name}</button>)}
+          </nav>}
+        </> : screen === 'catalog' ? <>
+          <div className="catalog-heading"><h1>Um cantinho a mais</h1></div>
+          {primaryCatalog.length > 0 && <div className="catalog-grid">{primaryCatalog.map((id, index) => <FurnitureCard
+            key={id} id={id} featured={index === 0} game={game} onClick={() => inspect({ kind: 'item', id })} />)}</div>}
+          {nextCatalogUnlocks.length > 0 && <section className="catalog-unlocks">
+            <h2>Chegam no nível {progress.level + 1}</h2>
+            <div>{nextCatalogUnlocks.map(id => <button key={id} onClick={() => inspect({ kind: 'item', id })}>{furniture[id].name}</button>)}</div>
+          </section>}
+          {catalogItems.length === 0 && <p>{filter === 'owned' ? 'Você ainda não tem objetos.' : 'Você já tem todos os objetos do catálogo.'}</p>}
+          {moreItems.length > 0 && <details className="more-content" open={primaryCatalog.length === 0 || undefined}>
+            <summary>Mais objetos do catálogo</summary>
+            <div className="catalog-grid">{moreItems.map(id => <FurnitureCard key={id} id={id} game={game} onClick={() => inspect({ kind: 'item', id })} />)}</div>
+          </details>}
+          <details className="catalog-filters">
+            <summary>Filtrar objetos{filter === 'all' ? '' : filter === 'owned' ? ' · Meus objetos' : ' · Loja'}</summary>
+            <div className="filters" aria-label="Filtrar objetos">
+              <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos</button>
+              <button aria-pressed={filter === 'owned'} onClick={() => setFilter('owned')}>Meus objetos</button>
+              <button aria-pressed={filter === 'shop'} onClick={() => setFilter('shop')}>Loja</button>
+            </div>
+          </details>
+        </> : screen === 'cats' ? <>
+          <div className="collection-heading"><h1>Quem mora aqui</h1></div>
+          <div className="cat-collection">{[...residents, ...game.visitors].map(id => {
             const resident = game.residents.includes(id);
-            const bond = affectionProgress(game, id);
-            const visitor = visitorIds.find(candidate => candidate === id);
-            const pending = visitor && game.visitors.includes(visitor);
-            return <button className="collection-card" data-tone={profile.color} key={id} onClick={() => inspect({ kind: 'cat', id })}>
-              <span className="collection-art"><Sprite id={id} />
-                <span className="collection-state">{resident ? `Afeto nível ${bond.level}` : pending ? 'Na porta' : 'Pode visitar'}</span>
-              </span>
-              <span className="collection-text"><strong>{profile.name}</strong><span>{profile.breed} · {profile.trait}</span>
-                <span className={visitor && !resident && !pending ? 'visitor-verse' : undefined}>
-                  {visitor && !resident ? (pending ? 'Na porta, esperando por você' : visitors[visitor].verse[0])
-                    : (bond.level >= 3 ? profile.advice : bondHints[id][bond.level - 1])}
-                </span>
-              </span>
-            </button>;
-          })}
-        </div>
-      </> : <>
-        <div className="page-heading"><h1>Álbum de cenas</h1><p>{discovered} de {sceneIds.length} cenas descobertas na sua casa.</p></div>
-        <Album game={game} />
-      </>}
-      <footer><Icon name="paw" /> {saveFailed ? 'Sessão sem salvamento' : 'Progresso salvo neste navegador'}</footer>
-    </main>
-    {inspection && tab !== 'house' && <Inspector key={`${inspection.kind}-${inspection.id}`} inspection={inspection} game={game} now={now}
+            return <article className={`collection-card arch${resident ? '' : ' collection-card--visitor'}`} key={id}>
+              <div className="collection-art" data-tone={cats[id].color}><Sprite id={id} /></div>
+              <h2>{cats[id].name}</h2><p>{resident ? catRoom(game, id, rooms[id]) : 'Esperando à porta'}</p>
+              <button className={`button ${resident ? 'button--primary' : 'button--outline'}`} onClick={() => openResident(id)}
+                aria-label={`${resident ? 'Visitar' : 'Atender'} ${cats[id].name}`}>{resident ? 'Visitar' : 'Atender'}</button>
+            </article>;
+          })}</div>
+          {otherCats.length > 0 && <details className="more-content cat-notes"><summary>Bilhetes dos visitantes</summary>
+            <div>{otherCats.map(id => <button key={id} className="visitor-card" onClick={() => inspect({ kind: 'cat', id })}>
+              <span className="portrait" data-tone={cats[id].color}><Sprite id={id} /></span>
+              <span><strong>{cats[id].name}</strong><span>{visitors[id].verse[0]}</span></span><Icon name="arrow" />
+            </button>)}</div>
+          </details>}
+        </> : <>
+          <div className="collection-heading album-heading"><h1>Pequenos momentos</h1>
+            <p>{progress.next ? `${progress.points - progress.start} de ${progress.next - progress.start} cenas guardadas neste nível`
+              : `${progress.points} de ${sceneIds.length} cenas guardadas`}</p>
+          </div>
+          <Album game={game} />
+        </>}
+      </main>
+    </div>
+    {dialogInspection && <Inspector key={`${dialogInspection.kind}-${dialogInspection.id}`} inspection={dialogInspection} game={game} now={now}
       feedback={feedback?.text ?? ''} reactionKey={feedback?.at}
-      onClose={() => setInspection(null)} onSelect={select} onCare={care} onAdopt={adopt} />}
-    {game.recap && <RecapDialog recap={game.recap} onClose={() => void dispatch({ type: 'dismiss-recap' })} />}
+      onClose={() => interacting ? setInteracting(null) : setInspection(null)} onSelect={select} onCare={care} onAdopt={adopt} />}
+    {recap && <RecapDialog recap={recap} onClose={() => { changeTab('house'); setEditing(false); setView('all'); void dispatch({ type: 'dismiss-recap' }); }}
+      onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
+    {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
+      onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
+    {welcome && <WelcomeDialog onEnter={() => { setWelcome(false); try { localStorage.setItem('casa-de-bigodes:welcome-seen', '1'); } catch { /* The session can still continue without storage. */ } }} />}
   </>;
 }
 

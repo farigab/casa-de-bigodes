@@ -11,6 +11,12 @@ function readSave(key = SAVE_KEY): GameState | null {
 }
 
 export function useGame() {
+  const [firstVisit] = useState(() => {
+    try {
+      return ![SAVE_KEY, ...LEGACY_SAVE_KEYS].some(key => readSave(key))
+        && localStorage.getItem('casa-de-bigodes:welcome-seen') !== '1';
+    } catch { return false; }
+  });
   const [game, setGame] = useState(() => {
     for (const key of [SAVE_KEY, ...LEGACY_SAVE_KEYS]) {
       const save = readSave(key);
@@ -80,5 +86,5 @@ export function useGame() {
     };
   }, [sync]);
 
-  return { game, now, saveFailed, dispatch: (action: GameAction) => sync(false, action) };
+  return { game, now, saveFailed, firstVisit, dispatch: (action: GameAction) => sync(false, action) };
 }

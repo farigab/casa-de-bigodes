@@ -1,9 +1,9 @@
 import * as T from 'three';
 import { activityFor, findItem, type GameState } from './game.ts';
-import { catGenes, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
+import { catGenes, cats, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
-import { areaIds, areas, dimensions, slotById, slots, type HouseView, type Point, type SlotId } from './house.ts';
+import { areaIds, areas, dimensions, slotById, slots, type AreaId, type HouseView, type Point, type SlotId } from './house.ts';
 import { houseObstacles, nearestFloor, passable, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 
@@ -16,6 +16,7 @@ export type WorldOptions = { game: GameState; view: HouseView; zoom: number; edi
 type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number };
 type Actor = ReturnType<typeof makeCat> & {
+  label: HTMLSpanElement; room?: AreaId;
   id: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   resting: boolean; genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; randomSeed: number;
 };
@@ -29,9 +30,9 @@ function nextRandom(actor: Actor) {
   return actor.randomSeed / 0x1_0000_0000;
 }
 
-export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void) {
-  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  renderer.setClearColor('#dce5cc');
+export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void, onRoom: (id: CatId, area: AreaId) => void) {
+  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+  renderer.setClearColor(0, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -41,6 +42,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   renderer.domElement.setAttribute('aria-hidden', 'true');
   renderer.domElement.style.touchAction = 'none';
   host.append(renderer.domElement);
+  const labels = document.createElement('div');
+  labels.className = 'world-labels';
+  labels.setAttribute('aria-hidden', 'true');
+  host.append(labels);
 
   const model = new Models();
   const scene = new T.Scene();
@@ -66,6 +71,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const pointer = new T.Vector2();
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const hit = new T.Vector3();
+  const projected = new T.Vector3();
   const physical = new Map<FurnitureId, T.Group>();
   const props = new Map<FurnitureId, T.Group>();
   const actors = new Map<CatId, Actor>();
@@ -126,11 +132,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   function makeActor(id: CatId, n: number, genes: CatGenes = catGenes[id]): Actor {
     const cat = makeCat(id, model);
+    const label = document.createElement('span');
+    label.textContent = cats[id].name;
+    labels.append(label);
     const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
     cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
     scene.add(cat.root);
-    return { ...cat, id, path: [], needsRoute: true, resting: false, genes, profile: profileForCat(id, genes),
+    return { ...cat, id, label, path: [], needsRoute: true, resting: false, genes, profile: profileForCat(id, genes),
       velocity: { x: 0, z: 0 }, decisionAt: 0, randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
   }
 
@@ -269,7 +278,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     lookAt.z = T.MathUtils.lerp(lookAt.z, cameraArea?.z ?? 0, factor);
     scale = T.MathUtils.lerp(scale, options?.zoom ?? 1, factor);
     const ratio = width / height;
-    const extent = (cameraArea ? Math.max(7.4, 10.8 / ratio) : Math.max(13.8, 20.4 / ratio)) / scale;
+    const extent = (cameraArea ? Math.max(7.4, 10.8 / ratio) : Math.max(14.5, 21.3 / ratio)) / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
@@ -282,6 +291,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const time = milliseconds / 1000;
     for (const actor of actors.values()) {
       updateActor(actor, dt, time);
+      const { x, y, z } = actor.root.position;
+      const room = z < 0 ? (x < 0 ? 'kitchen' : 'bedroom') : (x < 0 ? 'living' : 'garden');
+      if (room !== actor.room) {
+        actor.room = room;
+        onRoom(actor.id, room);
+      }
+      projected.set(x, y + .8, z).project(camera);
+      actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
+      actor.label.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -100%)`;
     }
     renderer.render(scene, camera);
   }
@@ -440,6 +458,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       renderer.domElement.removeEventListener('pointercancel', pointerCancel);
       renderer.dispose();
       model.dispose();
+      labels.remove();
       renderer.domElement.remove();
     },
   };
