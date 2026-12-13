@@ -4,10 +4,16 @@ import type { CatId } from './catalog.ts';
 const storageKey = 'casa-de-bigodes:audio:v3';
 const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:v1'] as const;
 type Settings = { music: boolean; effects: boolean; musicVolume: number; catVolume: number };
+export type SoundMode = 'all' | 'cats' | 'silent';
 export type SoundEffect = 'move' | 'adopt' | 'reward';
 export type CatVoice = 'meow' | 'purr' | 'chirp';
 
 const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
+const backgroundTracks = [
+  '/bgm/abdipr-cozy-room-piano-jazz-lo-fi-259193.mp3',
+  '/bgm/alex-morgan-bedroom-pop-chill-daydream-573872.mp3',
+  '/bgm/atlasaudio-soft-613335.mp3',
+];
 
 function loadSettings(): Settings {
   try {
@@ -108,9 +114,19 @@ function makeEngine() {
   effects.gain.value = .45;
   effects.connect(master);
   master.connect(context.destination);
-  const backgroundMusic = new Audio('/bgm/abdipr-cozy-room-piano-jazz-lo-fi-259193.mp3');
-  backgroundMusic.loop = true;
+  let trackIndex = 0;
+  let musicEnabled = false;
+  const backgroundMusic = new Audio();
   backgroundMusic.preload = 'none';
+  backgroundMusic.src = backgroundTracks[trackIndex];
+
+  function nextTrack() {
+    trackIndex = (trackIndex + 1) % backgroundTracks.length;
+    backgroundMusic.src = backgroundTracks[trackIndex];
+    if (musicEnabled) void backgroundMusic.play().catch(() => {});
+  }
+
+  backgroundMusic.addEventListener('ended', nextTrack);
 
   return {
     context,
@@ -118,12 +134,8 @@ function makeEngine() {
       master.gain.setTargetAtTime(.72, context.currentTime, .06);
       effects.gain.setTargetAtTime(settings.effects ? settings.catVolume * .45 : .0001, context.currentTime, .04);
       backgroundMusic.volume = settings.musicVolume * .55;
-      if (settings.music) void backgroundMusic.play().catch(() => {});
-      else backgroundMusic.pause();
-    },
-    setMusic(enabled: boolean, volume: number) {
-      backgroundMusic.volume = volume * .55;
-      if (enabled) void backgroundMusic.play().catch(() => {});
+      musicEnabled = settings.music;
+      if (musicEnabled) void backgroundMusic.play().catch(() => {});
       else backgroundMusic.pause();
     },
     setMusicVolume(volume: number) { backgroundMusic.volume = volume * .55; },
@@ -143,7 +155,10 @@ function makeEngine() {
         meow(context, effects, now + .18, pitch * 1.42, .21);
       } else meow(context, effects, now, pitch);
     },
-    dispose() { backgroundMusic.pause(); },
+    dispose() {
+      backgroundMusic.removeEventListener('ended', nextTrack);
+      backgroundMusic.pause();
+    },
   };
 }
 
@@ -178,16 +193,12 @@ export function useAudio() {
     return engine.current;
   }
 
-  function setMusic(music: boolean) {
-    const active = music ? activate() : engine.current;
-    active?.setMusic(music, settings.musicVolume);
-    if (music && active?.context.state === 'suspended') void active.context.resume();
-    setSettings(previous => ({ ...previous, music }));
-  }
-
-  function setEffects(effects: boolean) {
-    if (effects) activate();
-    setSettings(previous => ({ ...previous, effects }));
+  function setMode(mode: SoundMode) {
+    const channels = { music: mode === 'all', effects: mode !== 'silent' };
+    const active = mode === 'silent' ? engine.current : activate();
+    // Start playback during the click so the browser can authorize audio.
+    active?.configure({ ...settings, ...channels });
+    setSettings(previous => ({ ...previous, ...channels }));
   }
 
   function setMusicVolume(musicVolume: number) {
@@ -200,18 +211,13 @@ export function useAudio() {
     setSettings(previous => ({ ...previous, catVolume: Math.max(0, Math.min(1, catVolume)) }));
   }
 
-  function resume() {
-    const active = activate();
-    active.configure(settings);
-  }
-
   function play(effect: SoundEffect) {
-    if (settings.effects) activate().play(effect);
+    if (settings.music && settings.effects) activate().play(effect);
   }
 
   function playCat(cat: CatId, voice: CatVoice) {
     if (settings.effects) activate().playCat(cat, voice);
   }
 
-  return { settings, setMusic, setEffects, setMusicVolume, setCatVolume, play, playCat, resume };
+  return { settings, setMode, setMusicVolume, setCatVolume, play, playCat };
 }

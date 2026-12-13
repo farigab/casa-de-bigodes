@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { activityFor, findItem, type GameState } from './game.ts';
-import { catGenes, cats, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
+import { catGenes, cats, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { areaIds, areas, dimensions, slotById, slots, type AreaId, type HouseView, type Point, type SlotId } from './house.ts';
@@ -46,6 +46,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   labels.className = 'world-labels';
   labels.setAttribute('aria-hidden', 'true');
   host.append(labels);
+  const destinations = document.createElement('div');
+  destinations.className = 'world-destinations';
+  destinations.setAttribute('role', 'group');
+  destinations.setAttribute('aria-label', 'Lugares no mapa');
+  destinations.hidden = true;
+  host.append(destinations);
 
   const model = new Models();
   const scene = new T.Scene();
@@ -69,6 +75,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const offset = new T.Vector3(9.5, 17, 19);
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
+  const mouse = new T.Vector2();
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const hit = new T.Vector3();
   const projected = new T.Vector3();
@@ -76,8 +83,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const props = new Map<FurnitureId, T.Group>();
   const actors = new Map<CatId, Actor>();
   const placements = new Map<SlotId, T.Group>();
+  const destinationButtons = new Map<SlotId, HTMLButtonElement>();
   const placementGroup = new T.Group();
   scene.add(placementGroup);
+  const catHighlight = new T.Mesh(new T.RingGeometry(.53, .63, 40),
+    new T.MeshBasicMaterial({ color: '#fff1b0', transparent: true, opacity: .9, depthWrite: false }));
+  catHighlight.rotation.x = -Math.PI / 2;
+  catHighlight.visible = false;
+  scene.add(catHighlight);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let options: WorldOptions | undefined;
   let previousPlan = '';
@@ -89,6 +102,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let earlier = 0;
   let scale = 1;
   let drag: DragState | undefined;
+  let mouseOverMap = false;
+  let hoveredCat: Actor | undefined;
+  let nextHoverCheck = 0;
 
   for (const slot of slots) {
     const marker = new T.Group();
@@ -100,6 +116,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     model.box(marker, '#fffbe3', 0, .043, 0, .044, .03, .30);
     placements.set(slot.id, marker);
     placementGroup.add(marker);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.hidden = true;
+    button.addEventListener('click', () => onPick({ kind: 'slot', id: slot.id }));
+    destinations.append(button);
+    destinationButtons.set(slot.id, button);
   }
 
   function resize() {
@@ -290,6 +312,16 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
+    if (mouseOverMap && !options?.editing && !drag && milliseconds >= nextHoverCheck) {
+      nextHoverCheck = milliseconds + 40;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (mouse.x >= rect.left && mouse.x < rect.right && mouse.y >= rect.top && mouse.y < rect.bottom) {
+        setPointerRay(mouse.x, mouse.y, rect);
+        const pick = pickTarget(houseTargets());
+        showCatHighlight(pick?.kind === 'cat' ? actors.get(pick.id) : undefined);
+      } else showCatHighlight(undefined);
+    }
+
     const time = milliseconds / 1000;
     for (const actor of actors.values()) {
       updateActor(actor, dt, time);
@@ -303,22 +335,32 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
       actor.label.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -100%)`;
     }
+    if (hoveredCat) {
+      catHighlight.position.copy(hoveredCat.root.position);
+      catHighlight.position.y += .025;
+    }
+    if (options?.editing) {
+      for (const [id, marker] of placements) {
+        const button = destinationButtons.get(id)!;
+        projected.copy(marker.position).project(camera);
+        button.hidden = !marker.visible || Math.abs(projected.x) > .98 || Math.abs(projected.y) > .98;
+        if (!button.hidden) {
+          button.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -50%)`;
+        }
+      }
+    }
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(animate);
 
   function click(event: PointerEvent) {
     if (!options || event.button !== 0) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height);
-    ray.setFromCamera(pointer, camera);
+    setPointerRay(event.clientX, event.clientY);
     const objects = options.editing
       ? Array.from(placements.values()).filter(marker => marker.visible)
-      : [...Array.from(actors.values(), actor => actor.root), ...props.values()];
-    const intersection = ray.intersectObjects(objects, true)[0];
-    let target = intersection?.object;
-    while (target && !target.userData.pick && target.parent) target = target.parent;
-    if (target?.userData.pick) { onPick(target.userData.pick as MapPick); return; }
+      : houseTargets();
+    const pick = pickTarget(objects);
+    if (pick) { onPick(pick); return; }
     if (!ray.ray.intersectPlane(floor, hit)) return;
     if (!options.editing && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
       const id = areaIds.find(id => Math.abs(areas[id].x - hit.x) < 4 && Math.abs(areas[id].z - hit.z) < 3.5);
@@ -330,9 +372,31 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
   }
 
-  function setPointerRay(event: PointerEvent) {
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.set((event.clientX - rect.left) * 2 / rect.width - 1, 1 - (event.clientY - rect.top) * 2 / rect.height);
+  function houseTargets() {
+    return [...Array.from(actors.values(), actor => actor.root), ...props.values()];
+  }
+
+  function pickTarget(objects: T.Object3D[]) {
+    let target: T.Object3D | null | undefined = ray.intersectObjects(objects, true)[0]?.object;
+    while (target && !target.userData.pick) target = target.parent;
+    return target?.userData.pick as MapPick | undefined;
+  }
+
+  function showCatHighlight(actor: Actor | undefined) {
+    if (hoveredCat === actor) return;
+    hoveredCat?.label.classList.remove('is-hovered');
+    hoveredCat = actor;
+    hoveredCat?.label.classList.add('is-hovered');
+    catHighlight.visible = !!actor;
+  }
+
+  function pointerLeave() {
+    mouseOverMap = false;
+    showCatHighlight(undefined);
+  }
+
+  function setPointerRay(clientX: number, clientY: number, rect = renderer.domElement.getBoundingClientRect()) {
+    pointer.set((clientX - rect.left) * 2 / rect.width - 1, 1 - (clientY - rect.top) * 2 / rect.height);
     ray.setFromCamera(pointer, camera);
   }
 
@@ -343,6 +407,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   function refreshPlacements() {
     if (!options) return;
+    destinations.hidden = !options.editing;
     const item = drag?.active ? drag.item : options.selected;
     const source = drag?.active ? drag.source : item ? findItem(options.game.layout, item) : undefined;
     for (const slot of slots) {
@@ -354,16 +419,16 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const marker = placements.get(slot.id)!;
       marker.visible = options.editing && canPlace && inView;
       marker.scale.setScalar(drag?.active && drag.target === slot.id ? 1.55 : 1);
+      const label = `${areas[slot.area].name} · ${slot.name}${placed ? ` · ${furniture[placed].name}` : ''}`;
+      const button = destinationButtons.get(slot.id)!;
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     }
   }
 
   function pointerDown(event: PointerEvent) {
     if (!options || event.button !== 0 || !event.isPrimary) return;
-    setPointerRay(event);
-    const intersection = ray.intersectObjects(Array.from(props.values()), true)[0];
-    let target = intersection?.object;
-    while (target && !target.userData.pick && target.parent) target = target.parent;
-    const pick = target?.userData.pick as MapPick | undefined;
+    setPointerRay(event.clientX, event.clientY);
+    const pick = pickTarget(options.editing ? Array.from(props.values()) : houseTargets());
     if (pick?.kind !== 'item') return;
     const source = findItem(options.game.layout, pick.id);
     const root = props.get(pick.id);
@@ -371,6 +436,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const state: DragState = { item: pick.id, source, root, pointerId: event.pointerId,
       startX: event.clientX, startY: event.clientY, active: false, startedInEdit: !!options.editing };
     drag = state;
+    showCatHighlight(undefined);
     renderer.domElement.setPointerCapture(event.pointerId);
     event.preventDefault();
     if (!state.startedInEdit) {
@@ -385,6 +451,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function pointerMove(event: PointerEvent) {
+    if (event.pointerType === 'mouse') {
+      mouseOverMap = true;
+      mouse.set(event.clientX, event.clientY);
+    }
     if (!drag || drag.pointerId !== event.pointerId || !options) return;
     if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
     if (!drag.active && !drag.startedInEdit) {
@@ -397,7 +467,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       drag.active = true;
       refreshPlacements();
     }
-    setPointerRay(event);
+    setPointerRay(event.clientX, event.clientY);
     if (!ray.ray.intersectPlane(floor, hit)) return;
     let nearest: SlotId | undefined;
     let nearestDistance = Infinity;
@@ -439,12 +509,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   renderer.domElement.addEventListener('pointerdown', pointerDown);
   renderer.domElement.addEventListener('pointermove', pointerMove);
+  renderer.domElement.addEventListener('pointerleave', pointerLeave);
   renderer.domElement.addEventListener('pointerup', pointerUp);
   renderer.domElement.addEventListener('pointercancel', pointerCancel);
 
   return {
     sync(next: WorldOptions) {
       options = next;
+      if (next.editing) showCatHighlight(undefined);
       const decor = JSON.stringify(slots.map(slot => next.game.layout[slot.id] ?? null));
       if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
       const plan = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
@@ -456,11 +528,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       observer.disconnect();
       renderer.domElement.removeEventListener('pointerdown', pointerDown);
       renderer.domElement.removeEventListener('pointermove', pointerMove);
+      renderer.domElement.removeEventListener('pointerleave', pointerLeave);
       renderer.domElement.removeEventListener('pointerup', pointerUp);
       renderer.domElement.removeEventListener('pointercancel', pointerCancel);
       renderer.dispose();
       model.dispose();
+      catHighlight.geometry.dispose();
+      catHighlight.material.dispose();
       labels.remove();
+      destinations.remove();
       renderer.domElement.remove();
     },
   };

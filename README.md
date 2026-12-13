@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Abra o endereço informado pelo Vite. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas. Para mover um móvel, mantenha o mouse ou o dedo sobre ele até entrar no modo de decoração e arraste para um lugar destacado. Também é possível usar **Decorar casa** e escolher um destino na lista. O mapa tem controles de zoom. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
+Abra o endereço informado pelo Vite. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas. Para mover um móvel, mantenha o mouse ou o dedo sobre ele até entrar no modo de decoração e arraste para um lugar destacado. Também é possível abrir **Decorar**, selecionar um objeto no inventário e escolher um ponto destacado no mapa. O mapa tem controles de zoom. Depois de um ciclo de 30 segundos, a Nina pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
 
 Os seis gatos escolhem novos destinos a cada poucos segundos: passeiam pelos quatro ambientes, investigam móveis conforme sua curiosidade e, quando são sociáveis, se aproximam uns dos outros. Todos usam a mesma base de movimento com aceleração, frenagem, curvas suaves, colisões e desvio entre gatos; personalidade e velocidade vêm de atributos individuais que podem ser herdados na futura reprodução. A Canela sobe no arranhador, a Nina se enrosca para cochilar e os gatos saltam ao brincar com as penas. A interface respeita a preferência de movimento reduzido do dispositivo.
 
@@ -23,7 +23,7 @@ As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores 
 
 O progresso fica no navegador e é calculado a partir do último horário processado, com até oito horas de atividade por retorno. As regras em `src/game.ts` recebem a hora como argumento e podem ser executadas no servidor quando o Supabase for integrado.
 
-A música ambiente fica em `public/bgm/` e é carregada diretamente pelo navegador quando a opção **Música ambiente** está ligada. Essa pasta é adequada para a faixa atual: o MP3 de 4 MB permanece como arquivo separado, sem entrar no JavaScript do jogo, e o diretório é copiado integralmente para `dist/` no build.
+A música ambiente toca no modo **Tudo**. As faixas em `public/bgm/` são carregadas uma por vez pelo navegador, seguem em sequência e voltam à primeira no fim da lista. O build copia os MP3 para `dist/bgm/`.
 
 ## Arte
 

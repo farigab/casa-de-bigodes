@@ -6,6 +6,7 @@ import type { AreaId } from './house.ts';
 import './catPlay.css';
 
 const CatPlayScene = lazy(() => import('./CatPlayScene.tsx').then(module => ({ default: module.CatPlayScene })));
+const objectsPerPage = 3;
 
 function Meter({ progress, label }: { progress: ReturnType<typeof catProgress>; label: string }) {
   const { next, start, points } = progress;
@@ -29,12 +30,16 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
   const objectsRef = useRef<HTMLElement>(null);
   const [immersive, setImmersive] = useState(false);
   const [objectsOpen, setObjectsOpen] = useState(false);
+  const [objectPage, setObjectPage] = useState(0);
   const [sceneArea] = useState(area);
   const cat = cats[id];
   const bond = affectionProgress(game, id);
   const xp = catProgress(game.attributes[id] ?? 1);
   const favorites = knownFavorites(game, id);
   const available = furnitureIds.filter(item => findItem(game.layout, item));
+  const pageCount = Math.ceil(available.length / objectsPerPage);
+  const page = Math.max(0, Math.min(objectPage, pageCount - 1));
+  const pageStart = page * objectsPerPage;
   const wait = Math.ceil(careWait(game, id, now) / 1000);
   const remaining = bond.next ? bond.next - bond.points : 0;
   const bonus = Math.floor((xp.level - 1) / 2);
@@ -110,9 +115,18 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
         </button>}
       </div>
       {available.length > 0 && <section ref={objectsRef} id="play-objects" className="play-objects" data-open={objectsOpen} aria-labelledby="play-objects-title">
-        <h3 id="play-objects-title">Apresentar um objeto da casa</h3>
-        <div className="play-object-list">
-          {available.map(item => {
+        <div className="play-objects-heading">
+          <h3 id="play-objects-title">Apresentar um objeto da casa</h3>
+          {pageCount > 1 && <div className="play-object-pages" role="group" aria-label="Páginas de objetos">
+            <button type="button" aria-label="Objetos anteriores" aria-controls="play-object-list" aria-disabled={page === 0}
+              onClick={() => { if (page > 0) setObjectPage(page - 1); }}>‹</button>
+            <span aria-live="polite">{page + 1} de {pageCount}</span>
+            <button type="button" aria-label="Próximos objetos" aria-controls="play-object-list" aria-disabled={page + 1 === pageCount}
+              onClick={() => { if (page + 1 < pageCount) setObjectPage(page + 1); }}>›</button>
+          </div>}
+        </div>
+        <div className="play-object-list" id="play-object-list">
+          {available.slice(pageStart, pageStart + objectsPerPage).map(item => {
             const favorite = favorites.includes(item);
             return <button key={item} type="button" disabled={wait > 0}
               onClick={() => onCare(favorite ? { type: 'care', cat: id, item, activity: 'practice' }

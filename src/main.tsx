@@ -9,7 +9,7 @@ import {
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
-import { useAudio } from './useAudio.ts';
+import { useAudio, type SoundMode } from './useAudio.ts';
 import { HouseMap } from './HouseMap.tsx';
 import { CatPlayDialog } from './CatPlayDialog.tsx';
 import { areas, slotById, type AreaId, type HouseView } from './house.ts';
@@ -41,44 +41,50 @@ function Icon({ name }: { name: keyof typeof icons }) {
 
 function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   const [open, setOpen] = useState(false);
-  const enabled = audio.settings.music || audio.settings.effects;
+  const control = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { music, effects, musicVolume, catVolume } = audio.settings;
+  const mode = effects ? (music ? 'all' : 'cats') : music ? null : 'silent';
+  const modes: { id: SoundMode; label: string }[] = [
+    { id: 'all', label: 'Tudo' }, { id: 'cats', label: 'Só gatos' }, { id: 'silent', label: 'Silêncio' },
+  ];
   useEffect(() => {
     if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      trigger.current?.focus();
+    }
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !control.current?.contains(event.target)) setOpen(false);
+    }
     document.addEventListener('keydown', closeOnEscape);
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOutside);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOutside);
+    };
   }, [open]);
-  return <div className="sound-control">
-    <button type="button" className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-haspopup="true"
-      onClick={() => {
-        if (!enabled) { audio.setMusic(true); audio.setEffects(true); }
-        else audio.resume();
-        setOpen(value => !value);
-      }}>
+  return <div className="sound-control" ref={control}>
+    <button type="button" ref={trigger} className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-controls="house-sound"
+      aria-haspopup="dialog" onClick={() => setOpen(value => !value)}>
       <span aria-hidden="true">♪</span>
     </button>
-    {open && <div className="sound-menu" role="dialog" aria-label="Configurações de som">
-      <div className="sound-menu-head"><strong>Som da casa</strong>
-        <button type="button" className="sound-close" onClick={() => setOpen(false)} aria-label="Fechar configurações de som">
-          <Icon name="close" />
-        </button>
+    {open && <div className="sound-menu" id="house-sound" role="dialog" aria-labelledby="house-sound-title">
+      <h2 id="house-sound-title">Som da casa</h2>
+      <div className="sound-modes" role="group" aria-label="Modo de som">
+        {modes.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => audio.setMode(id)}>{label}</button>)}
       </div>
-      <div className="sound-channel">
-        <label className="sound-option"><input type="checkbox" checked={audio.settings.music}
-          onChange={event => audio.setMusic(event.currentTarget.checked)} /> Música ambiente</label>
-        <label className="sound-volume"><span>Volume da música · {Math.round(audio.settings.musicVolume * 100)}%</span>
-          <input type="range" min="0" max="100" value={Math.round(audio.settings.musicVolume * 100)}
-            onChange={event => audio.setMusicVolume(Number(event.currentTarget.value) / 100)} />
-        </label>
-      </div>
-      <div className="sound-channel">
-        <label className="sound-option"><input type="checkbox" checked={audio.settings.effects}
-          onChange={event => audio.setEffects(event.currentTarget.checked)} /> Vozes e sons dos gatos</label>
-        <label className="sound-volume"><span>Volume dos gatos · {Math.round(audio.settings.catVolume * 100)}%</span>
-          <input type="range" min="0" max="100" value={Math.round(audio.settings.catVolume * 100)}
-            onChange={event => audio.setCatVolume(Number(event.currentTarget.value) / 100)} />
-        </label>
-      </div>
+      <label className="sound-volume">
+        <span><strong>Música</strong><span aria-hidden="true">{Math.round(musicVolume * 100)}%</span></span>
+        <input type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
+          onChange={event => audio.setMusicVolume(event.currentTarget.valueAsNumber / 100)} />
+      </label>
+      <label className="sound-volume">
+        <span><strong>Gatos</strong><span aria-hidden="true">{Math.round(catVolume * 100)}%</span></span>
+        <input type="range" min="0" max="100" value={Math.round(catVolume * 100)}
+          onChange={event => audio.setCatVolume(event.currentTarget.valueAsNumber / 100)} />
+      </label>
     </div>}
   </div>;
 }
@@ -131,6 +137,45 @@ function FurnitureCard({ id, game, selected, featured, compact, onClick }: {
         : `${item.cost}${compact && missing ? '' : ' moedas'}${missing ? ` · faltam ${missing}` : ''}`}
     </span>
   </button>;
+}
+
+function DecorationInventory({ items, game, selected, showUnlocks, onItem, onCatalog }: {
+  items: FurnitureId[]; game: GameState; selected: FurnitureId | null; showUnlocks: boolean;
+  onItem: (id: FurnitureId) => void; onCatalog: () => void;
+}) {
+  const [pageIndex, setPage] = useState(0);
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  const perPage = compact ? 3 : 5;
+  const pages = Math.ceil((items.length + Number(showUnlocks)) / perPage);
+  const page = Math.max(0, Math.min(pageIndex, pages - 1));
+  const start = page * perPage;
+  const selectedIndex = selected ? items.indexOf(selected) : -1;
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)');
+    const resize = () => setCompact(query.matches);
+    query.addEventListener('change', resize);
+    return () => query.removeEventListener('change', resize);
+  }, []);
+
+  useEffect(() => {
+    if (selectedIndex >= 0) setPage(Math.floor(selectedIndex / perPage));
+  }, [selectedIndex, perPage]);
+
+  return <div className="edit-inventory-row" data-paged={pages > 1}>
+    {pages > 1 && <button type="button" className="edit-page" aria-label="Objetos anteriores" aria-controls="edit-inventory"
+      aria-disabled={page === 0} onClick={() => { if (page > 0) setPage(page - 1); }}>‹</button>}
+    <div className="inventory" id="edit-inventory">
+      {items.slice(start, start + perPage).map(id => <FurnitureCard id={id} game={game} key={id} compact selected={selected === id}
+        onClick={() => onItem(id)} />)}
+      {showUnlocks && page === pages - 1 && <button type="button" className="dock-unlocks" onClick={onCatalog}>
+        <strong>No nível {houseProgress(game).level + 1}</strong><span>Ver catálogo</span>
+      </button>}
+    </div>
+    {pages > 1 && <button type="button" className="edit-page" aria-label="Próximos objetos" aria-controls="edit-inventory"
+      aria-disabled={page + 1 === pages} onClick={() => { if (page + 1 < pages) setPage(page + 1); }}>›</button>}
+    {pages > 1 && <span className="edit-page-status" aria-live="polite">Página {page + 1} de {pages}</span>}
+  </div>;
 }
 
 function catRoom(game: GameState, id: CatId, current?: AreaId) {
@@ -356,6 +401,7 @@ function App() {
     setRooms(current => current[id] === area ? current : { ...current, [id]: area });
   }, []);
   const [selected, setSelected] = useState<FurnitureId | null>(null);
+  const [pendingPurchase, setPendingPurchase] = useState<FurnitureId | null>(null);
   const [status, setStatus] = useState('');
   const [filter, setFilter] = useState<'all' | 'owned' | 'shop'>('all');
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -368,6 +414,7 @@ function App() {
   const seenLevel = useRef(progress.level);
   const remaining = progress.next ? progress.next - progress.points : 0;
   const selectedSlot = selected ? findItem(game.layout, selected) : undefined;
+  const purchaseItem = pendingPurchase ? furniture[pendingPurchase] : null;
   const starterItems: FurnitureId[] = ['toy', 'scratcher', 'pillow', 'bed'];
   const dockItems = furnitureIds.filter(id => game.owned.includes(id) || starterItems.includes(id));
   const waiting = game.visitors[0];
@@ -387,10 +434,6 @@ function App() {
     if (level > seenLevel.current) setLevelUp(level);
     seenLevel.current = level;
   }, [game]);
-
-  useEffect(() => {
-    if (tab === 'house' && selected) document.getElementById('room')?.scrollIntoView({ block: 'nearest' });
-  }, [tab, selected]);
 
   useEffect(() => {
     if (!audio.settings.effects || game.residents.length === 0) return;
@@ -418,6 +461,7 @@ function App() {
     setInspection(null);
     setInteracting(null);
     setSkillGain(undefined);
+    setPendingPurchase(null);
     if (next !== tab) setZoom(1);
     setTab(next);
     window.scrollTo(0, 0);
@@ -427,6 +471,7 @@ function App() {
     setEditing(!editing);
     setInspection(null);
     setSelected(null);
+    setPendingPurchase(null);
     setView('all');
     setZoom(1);
     setStatus('');
@@ -443,12 +488,23 @@ function App() {
     if (buying && !await dispatch({ type: 'buy', item })) return;
     if (buying) audio.play('reward');
     setInspection(null);
+    setPendingPurchase(null);
     setTab('house');
     const current = findItem(game.layout, item);
     if (current) setView(slotById.get(current)?.area ?? 'all');
     setSelected(item);
     setEditing(true);
     setStatus('');
+  }
+
+  function chooseDecoration(id: FurnitureId) {
+    if (game.owned.includes(id)) {
+      void select(id);
+    } else {
+      setSelected(null);
+      setStatus('');
+      setPendingPurchase(id);
+    }
   }
 
   async function place(slot: SlotId) {
@@ -478,6 +534,7 @@ function App() {
       setView('all');
       setEditing(true);
       setSelected(choice.item);
+      setPendingPurchase(null);
       setStatus(`Segure e arraste ${furniture[choice.item].name.toLowerCase()} para outro lugar.`);
     }
     else inspect(choice);
@@ -538,7 +595,7 @@ function App() {
   const residents = [...game.residents].sort((a, b) => Number(b === 'nina') - Number(a === 'nina'));
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
-  const dialogInspection = !welcome && !recap && (!atHome || decorating) ? inspection : null;
+  const dialogInspection = !welcome && !recap && !atHome ? inspection : null;
   const playId = interacting ?? (dialogInspection?.kind === 'cat' && game.residents.includes(dialogInspection.id) ? dialogInspection.id : null);
   const playActivity = playId ? activityFor(playId, game.layout, Math.max(1, game.cycle)) : null;
   const playArea = (playId && rooms[playId]) || (playActivity?.slot && slotById.get(playActivity.slot)?.area) || 'living';
@@ -601,15 +658,17 @@ function App() {
           </div>
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
-            <div className="inventory">
-              {dockItems.map(id => <FurnitureCard id={id} game={game} key={id} compact selected={selected === id}
-                onClick={() => game.owned.includes(id) ? void select(id) : inspect({ kind: 'item', id })} />)}
-              {nextCatalogUnlocks.length > 0 && <button className="dock-unlocks" onClick={() => changeTab('catalog')}>
-                <strong>No nível {progress.level + 1}</strong><span>{nextCatalogUnlocks.map(id => furniture[id].name).join(', ')}</span>
-              </button>}
-            </div>
+            <DecorationInventory items={dockItems} game={game} selected={selected} showUnlocks={nextCatalogUnlocks.length > 0}
+              onItem={chooseDecoration} onCatalog={() => changeTab('catalog')} />
+            {purchaseItem && pendingPurchase && <div className="edit-status">
+              <span role="status">{purchaseItem.name} · {purchaseItem.cost} moedas
+                {game.coins < purchaseItem.cost && ` · faltam ${purchaseItem.cost - game.coins}`}</span>
+              <button type="button" className="text-button" disabled={game.coins < purchaseItem.cost || progress.level < purchaseItem.level}
+                onClick={() => void select(pendingPurchase)}>Comprar</button>
+              <button type="button" className="text-button" onClick={() => setPendingPurchase(null)}>Cancelar</button>
+            </div>}
             {(selected || status) && <div className="edit-status">
-              <span role="status">{status || 'Escolha um lugar no mapa ou na lista de destinos.'}</span>
+              <span role="status">{status || 'Escolha um lugar destacado no mapa.'}</span>
               {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
               {selected && <button className="text-button" onClick={() => { setSelected(null); setStatus(''); }}>Cancelar seleção</button>}
             </div>}

@@ -33,8 +33,7 @@ export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, 
     return (selected || view === 'all' || slot.area === view) &&
       (item ? !selected || (!!source && selected !== item) : !!selected);
   });
-  const visibleAreas = view === 'all' ? areaIds : [view];
-  const positionAreas = selected ? areaIds : visibleAreas;
+  const visibleAreas = selected || view === 'all' ? areaIds : [view];
 
   useEffect(() => {
     optionsRef.current = { game, view, zoom, editing, selected };
@@ -108,7 +107,7 @@ export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, 
               const item = game.layout[slot.id];
               const enabled = editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
               const label = item ? furniture[item].name : slot.name;
-              return <button type="button" key={slot.id} disabled={!enabled}
+              return <button type="button" key={slot.id} disabled={!enabled} aria-label={`${areas[area].name} · ${slot.name}${item ? ` · ${label}` : ''}`}
                 onClick={() => editing ? onPick({ kind: 'slot', id: slot.id }) : item && onPick({ kind: 'item', id: item })}>
                 {item ? <Sprite id={item} /> : <span aria-hidden="true">+</span>}{label}
               </button>;
@@ -121,19 +120,5 @@ export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, 
       <button type="button" aria-label="Diminuir zoom" disabled={zoom <= minZoom} onClick={() => onZoom(value => scaleZoom(value, 1 / 1.2))}>−</button>
       <button type="button" aria-label="Aumentar zoom" disabled={zoom >= maxZoom} onClick={() => onZoom(value => scaleZoom(value, 1.2))}>+</button>
     </div>}
-    {editing && <details className="world-positions" open={mode === 'plan' || !!selected || undefined}>
-      <summary>{selected ? `Mover ${furniture[selected].name.toLowerCase()} para…` : 'Arrastar ou escolher objeto pela lista'}</summary>
-      {valid.length ? <div>
-        {positionAreas.map(area => {
-          const positions = valid.filter(slot => slot.area === area);
-          if (!positions.length) return null;
-          return <section key={area}><strong>{areas[area].name}</strong>
-            {positions.map(slot => <button key={slot.id} type="button" onClick={() => onPick({ kind: 'slot', id: slot.id })}>
-              {slot.name}{game.layout[slot.id] ? ` · ${furniture[game.layout[slot.id]!].name}` : ''}
-            </button>)}
-          </section>;
-        })}
-      </div> : <p>Selecione um objeto no inventário ou escolha outra área.</p>}
-    </details>}
   </>;
 }
