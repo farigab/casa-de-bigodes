@@ -7,6 +7,7 @@ export class Models {
   private rounded = new RoundedBoxGeometry(1, 1, 1, 2, .12);
   private cube = new T.BoxGeometry();
   private sphere = new T.SphereGeometry(1, 14, 10);
+  private softSphere = new T.SphereGeometry(1, 28, 20);
   private cylinder = new T.CylinderGeometry(1, 1, 1, 20);
   private cone = new T.ConeGeometry(1, 1, 4);
   private materials = new Map<string, T.MeshStandardMaterial>();
@@ -57,6 +58,34 @@ export class Models {
     return this.mesh(parent, this.sphere, color, x, y, z, w, h, d);
   }
 
+  softOrb(parent: T.Object3D, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+    return this.mesh(parent, this.softSphere, color, x, y, z, w, h, d);
+  }
+
+  tube(parent: T.Object3D, color: string, points: Array<[number, number, number]>, radius: number) {
+    const curve = new T.CatmullRomCurve3(points.map(point => new T.Vector3(...point)));
+    const geometry = new T.TubeGeometry(curve, 22, radius, 8, false);
+    this.extra.push(geometry);
+    return this.mesh(parent, geometry, color, 0, 0, 0, 1, 1, 1);
+  }
+
+  catEar(parent: T.Object3D, color: string, x: number, y: number, z: number, side: number) {
+    const shape = new T.Shape();
+    shape.moveTo(-.5, -.08);
+    shape.quadraticCurveTo(-.42, .66, 0, 1);
+    shape.quadraticCurveTo(.4, .67, .5, -.08);
+    shape.quadraticCurveTo(0, -.25, -.5, -.08);
+    const geometry = new T.ExtrudeGeometry(shape, {
+      depth: .12, bevelEnabled: true, bevelSegments: 3, bevelSize: .075,
+      bevelThickness: .045, steps: 1, curveSegments: 10,
+    });
+    geometry.translate(0, 0, -.06);
+    this.extra.push(geometry);
+    const ear = this.mesh(parent, geometry, color, x, y, z, .23, .25, .5);
+    ear.rotation.z = -side * .16;
+    return ear;
+  }
+
   disc(parent: T.Object3D, color: string, x: number, y: number, z: number, radius: number, height: number, depth = radius) {
     return this.mesh(parent, this.cylinder, color, x, y, z, radius, height, depth);
   }
@@ -98,7 +127,7 @@ export class Models {
   }
 
   dispose() {
-    for (const geometry of [this.rounded, this.cube, this.sphere, this.cylinder, this.cone, ...this.extra]) geometry.dispose();
+    for (const geometry of [this.rounded, this.cube, this.sphere, this.softSphere, this.cylinder, this.cone, ...this.extra]) geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
     for (const material of this.extraMaterials) material.dispose();
     for (const texture of [...this.textures.values(), ...this.croppedTextures]) texture.dispose();
@@ -363,60 +392,56 @@ export function makeCat(id: CatId, m: Models) {
     pingo: { base: '#f1eee6', light: '#fff9eb', dark: '#38363b', eye: '#87a950' },
   };
   const coat = coats[id];
+  const orb = (parent: T.Object3D, color: string, x: number, y: number, z: number, w: number, h: number, d: number) =>
+    m.softOrb(parent, color, x, y, z, w, h, d);
   const rig = new T.Group(); rig.name = 'CatRig'; root.add(rig);
   const torso = new T.Group(); torso.name = 'Spine'; rig.add(torso);
-  m.orb(torso, coat.base, 0, .43, 0, .30, .34, .49);
-  m.orb(torso, coat.light, 0, .31, .13, .235, .16, .31); // chest and belly
+  orb(torso, coat.base, 0, .43, 0, .315, .34, .48);
+  orb(torso, coat.light, 0, .34, .19, .20, .22, .265); // soft bib and belly
   const neck = new T.Group(); neck.name = 'Neck'; neck.position.set(0, .52, .32); torso.add(neck);
-  const head = new T.Group(); head.name = 'Head'; head.position.set(0, .02, .18); neck.add(head);
-  m.orb(head, coat.base, 0, 0, 0, .285, .255, .275);
-  m.orb(head, coat.light, 0, -.105, .205, .17, .09, .105); // muzzle
+  orb(neck, coat.light, 0, -.04, .035, .205, .205, .19);
+  const head = new T.Group(); head.name = 'Head'; head.position.set(0, .025, .20); neck.add(head);
+  orb(head, coat.base, 0, 0, 0, .315, .295, .285);
+  orb(head, coat.light, 0, -.115, .205, .105, .07, .075);
+  orb(head, coat.light, -.068, -.105, .189, .086, .068, .075);
+  orb(head, coat.light, .068, -.105, .189, .086, .068, .075);
   for (const side of [-1, 1]) {
-    const ear = m.ear(head, coat.base, side * .185, .205, -.015, .115, .24, .10);
-    ear.rotation.z = -side * .20;
-    const inner = m.ear(head, id === 'eclipse' ? '#9b6971' : '#dc9b91', side * .185, .215, .041, .061, .15, .035);
-    inner.rotation.z = -side * .20;
-    m.orb(head, '#fff9e9', side * .105, .035, .229, .067, .075, .035);
-    m.orb(head, coat.eye, side * .105, .033, .257, .042, .052, .018);
-    m.orb(head, '#22222a', side * .105, .033, .272, .019, .038, .012);
-    m.orb(head, '#ffffff', side * .116, .051, .283, .012, .014, .009);
-    m.orb(head, coat.dark, side * .052, -.098, .29, .067, .047, .055);
+    m.catEar(head, coat.base, side * .205, .195, -.02, side);
+    orb(head, id === 'eclipse' ? '#a96f79' : '#df9f98', side * .205, .235, .052, .077, .12, .022);
+    orb(head, '#fff7e9', side * .12, .045, .229, .073, .081, .045);
+    orb(head, coat.eye, side * .12, .045, .265, .049, .061, .021);
+    orb(head, '#20242a', side * .12, .045, .281, .021, .047, .013);
+    orb(head, '#ffffff', side * .133, .066, .291, .014, .017, .008);
     for (let whisker = 0; whisker < 2; whisker++) {
-      const line = m.box(head, coat.light, side * .22, -.105 - whisker * .035, .282, .19, .009, .009, true);
-      line.rotation.z = side * (whisker ? .12 : -.09);
+      const line = m.box(head, '#d6c9b5', side * .22, -.105 - whisker * .033, .251, .145, .006, .006, true);
+      line.rotation.z = side * (whisker ? .10 : -.07);
     }
   }
-  m.orb(head, '#cc8278', 0, -.047, .301, .037, .028, .026);
+  orb(head, '#c77d76', 0, -.061, .276, .035, .025, .022);
+  m.tube(head, coat.dark, [[0, -.082, .266], [0, -.115, .27], [-.035, -.134, .267]], .006);
+  m.tube(head, coat.dark, [[0, -.115, .27], [.035, -.134, .267]], .006);
   // Siamese/Bombay/Bobtail markings are layered on the same base anatomy.
   if (id === 'nina') {
-    m.orb(head, coat.dark, 0, -.005, .236, .145, .12, .075);
-    for (const x of [-.20, .20]) m.orb(torso, coat.dark, x, .17, .20, .105, .14, .12);
+    for (const side of [-1, 1]) orb(head, coat.dark, side * .137, .01, .224, .075, .105, .043);
+    for (const x of [-.20, .20]) orb(torso, coat.dark, x, .17, .20, .082, .105, .095);
   }
-  if (id === 'eclipse') m.orb(torso, '#393740', 0, .59, -.04, .22, .18, .26);
+  if (id === 'eclipse') orb(torso, '#393740', 0, .38, .365, .17, .20, .085);
   if (id === 'canela' || id === 'bento') {
-    for (const z of [-.22, -.04, .14]) {
-      const stripe = m.box(torso, coat.dark, 0, .57, z, .42, .035, .055, true);
-      stripe.rotation.z = -.12;
-    }
+    for (const x of [-.055, .055]) orb(head, coat.dark, x, .205, .214, .018, .042, .012);
   }
   const legs: Array<{ upper: T.Group; lower: T.Group; phase: number }> = [];
   for (const [index, [x, z]] of [[-.19, .30], [.19, .30], [-.19, -.31], [.19, -.31]].entries()) {
     const upper = new T.Group(); upper.name = `${index < 2 ? 'Front' : 'Hind'}Leg${index % 2 ? 'R' : 'L'}`;
     upper.position.set(x, .38, z); torso.add(upper);
-    m.orb(upper, coat.base, 0, -.10, 0, .105, .19, .11);
+    orb(upper, coat.base, 0, -.10, 0, .092, .17, .095);
     const lower = new T.Group(); lower.name = `Lower${upper.name}`; lower.position.y = -.18; upper.add(lower);
-    m.orb(lower, coat.base, 0, -.09, .015, .075, .17, .08);
-    m.orb(lower, coat.light, 0, -.18, .075, .092, .063, .12);
+    orb(lower, coat.base, 0, -.085, .015, .071, .15, .074);
+    orb(lower, id === 'nina' ? coat.dark : coat.light, 0, -.17, .072, .09, .058, .105);
     legs.push({ upper, lower, phase: index === 0 || index === 3 ? 0 : Math.PI });
   }
   const tailRoot = new T.Group(); tailRoot.name = 'Tail'; tailRoot.position.set(0, .52, -.40); torso.add(tailRoot);
-  let tailParent: T.Group = tailRoot;
-  for (let index = 0; index < 4; index++) {
-    const segment = new T.Group(); segment.name = `Tail${index + 1}`;
-    segment.position.set(0, index === 0 ? .02 : .105, -.08); tailParent.add(segment);
-    m.orb(segment, id === 'nina' ? coat.dark : coat.base, 0, .055, -.04, .07 - index * .008, .09, .105);
-    tailParent = segment;
-  }
+  m.tube(tailRoot, id === 'nina' ? coat.dark : coat.base,
+    [[0, 0, 0], [0, .06, -.13], [0, .20, -.24], [0, .36, -.22], [0, .48, -.10]], .065);
   function setPose(_pose: 'idle' | 'walk' | 'rest', _time: number) { /* animation driven in animate */ }
   function animate(time: number, moving: boolean, resting: boolean, playing: boolean) {
     const gait = moving ? time * 11 : 0;
