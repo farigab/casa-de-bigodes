@@ -19,6 +19,8 @@ O catálogo tem 24 objetos. Os gatos podem cochilar na rede, atravessar o túnel
 
 Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
 
+No **Ninho de filhotes**, dois moradores com nível 3 de afeto podem iniciar uma ninhada por 120 moedas. Após cinco minutos, nascem um ou dois filhotes com genes herdados dos pais. O ninho comporta até quatro filhotes e o progresso da gestação é salvo junto com o jogo.
+
 As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores e libera novos objetos. Os quatro visitantes deixam bilhetes em verso no **Caderno de gatos**. Leia as pistas e experimente combinações entre os ambientes. Quando um visitante aparecer, abra a ficha dele e use **Adotar**.
 
 `npm test` verifica a simulação com um relógio controlado. `npm run build` verifica os tipos e gera o site em `dist/`.

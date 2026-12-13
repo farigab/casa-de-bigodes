@@ -5,7 +5,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, findItem, houseProgress, knownFavorites, memoryFor, residentLimit, visitorReady,
+  activityFor, affectionProgress, BREED_COST, CARE_REWARD, careWait, findItem, houseProgress, knownFavorites, memoryFor, residentLimit, visitorReady,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -363,6 +363,42 @@ function RecapDialog({ recap, onCat, onClose }: { recap: Recap; onCat: (id: CatI
   </dialog>;
 }
 
+function Nursery({ game, now, onBreed }: { game: GameState; now: number; onBreed: (parents: [CatId, CatId]) => void }) {
+  const eligible = game.residents.filter(id => affectionProgress(game, id).level >= 3);
+  const [first, setFirst] = useState<CatId | ''>(eligible[0] ?? '');
+  const [second, setSecond] = useState<CatId | ''>(eligible.find(id => id !== first) ?? '');
+  const remaining = game.litter ? Math.max(0, Math.ceil((game.litter.dueAt - now) / 60_000)) : 0;
+  const genes = (kitten: GameState['kittens'][number]) => [
+    `Agilidade ${Math.round(kitten.genes.agility * 100)}%`, `Curiosidade ${Math.round(kitten.genes.curiosity * 100)}%`,
+    `Brincadeira ${Math.round(kitten.genes.playfulness * 100)}%`, `Sociabilidade ${Math.round(kitten.genes.sociability * 100)}%`,
+  ];
+  return <section className="nursery" aria-labelledby="nursery-title">
+    <div className="nursery-heading"><div><p>Um novo capítulo</p><h2 id="nursery-title">Ninho de filhotes</h2></div>
+      <span>{game.kittens.length}/4 filhotes</span></div>
+    {game.litter ? <p className="nursery-status" role="status">A ninhada de {cats[game.litter.parents[0]].name} e {cats[game.litter.parents[1]].name} está a caminho. Cerca de {remaining} min.</p>
+      : <div className="nursery-controls">
+        <label>Primeiro gato<select value={first} onChange={event => setFirst(event.currentTarget.value as CatId)}>
+          {game.residents.map(id => <option key={id} value={id} disabled={id === second}>{cats[id].name} · afeto {affectionProgress(game, id).level}</option>)}
+        </select></label>
+        <label>Segundo gato<select value={second} onChange={event => setSecond(event.currentTarget.value as CatId)}>
+          {game.residents.map(id => <option key={id} value={id} disabled={id === first}>{cats[id].name} · afeto {affectionProgress(game, id).level}</option>)}
+        </select></label>
+        <button className="button button--primary" disabled={!first || !second || first === second || affectionProgress(game, first).level < 3
+          || affectionProgress(game, second).level < 3 || game.coins < BREED_COST || game.kittens.length >= 4}
+          onClick={() => first && second && onBreed([first, second])}>Preparar ninho · {BREED_COST} moedas</button>
+        {eligible.length < 2 && <p>Dois gatos precisam chegar ao nível 3 de afeto para formar uma família.</p>}
+        {game.kittens.length >= 4 && <p>O ninho está cheio. Cada família pode acolher até quatro filhotes.</p>}
+      </div>}
+    {game.kittens.length > 0 && <div className="kitten-list">{game.kittens.map(kitten => <article className="kitten-card" key={kitten.id}>
+      <span className="kitten-art" data-tone={cats[kitten.portrait].color}><Sprite id={kitten.portrait} /></span>
+      <div><h3>{kitten.name}</h3><p>Filho de {cats[kitten.parents[0]].name} e {cats[kitten.parents[1]].name}</p>
+        <ul>{genes(kitten).map(gene => <li key={gene}>{gene}</li>)}</ul></div>
+    </article>)}</div>}
+    {game.kittens.length === 0 && !game.litter && <p className="nursery-note">Os traços dos pais se misturam para formar o perfil de cada filhote.</p>}
+    <p className="nursery-note">Os filhotes ficam registrados no ninho; ainda não podem passear pela casa.</p>
+  </section>;
+}
+
 function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -606,6 +642,13 @@ function App() {
     }
   }
 
+  async function breed(parents: [CatId, CatId]) {
+    if (await dispatch({ type: 'breed', parents })) {
+      audio.play('adopt');
+      setFeedback({ at: Date.now(), text: `O ninho de ${cats[parents[0]].name} e ${cats[parents[1]].name} está pronto.` });
+    }
+  }
+
   const screen = recap ? 'house' : tab;
   const atHome = screen === 'house';
   const decorating = atHome && editing && !recap;
@@ -745,6 +788,7 @@ function App() {
               <span><strong>{cats[id].name}</strong><span>{visitors[id].verse[0]}</span></span><Icon name="arrow" />
             </button>)}</div>
           </details>}
+          <Nursery game={game} now={now} onBreed={parents => void breed(parents)} />
         </> : <>
           <div className="collection-heading album-heading"><h1>Pequenos momentos</h1>
             <p>{progress.next ? `${progress.points - progress.start} de ${progress.next - progress.start} cenas guardadas neste nível`

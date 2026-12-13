@@ -1,6 +1,7 @@
 import {
-  cats, furniture, scenes, slots, starterCats, visitorIds, visitors,
+  cats, catGenes, furniture, scenes, slots, starterCats, visitorIds, visitors,
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
+  type CatGenes,
 } from './catalog.ts';
 import { slotById } from './house.ts';
 
@@ -8,14 +9,18 @@ export const CYCLE_MS = 30_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
 export const CARE_MS = 60_000;
 export const CARE_REWARD = { pet: 2, play: 3, practice: 3, explore: 1 } as const;
-export const SAVE_KEY = 'casa-de-bigodes:v3';
-export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
+export const SAVE_KEY = 'casa-de-bigodes:v4';
+export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
+export const BREED_COST = 120;
+export const GESTATION_MS = 5 * 60_000;
+export type Kitten = { id: string; name: string; parents: [CatId, CatId]; genes: CatGenes; bornAt: number; portrait: CatId };
+export type Litter = { parents: [CatId, CatId]; dueAt: number };
 
 export type Layout = Partial<Record<SlotId, FurnitureId>>;
 type CatPoints = Partial<Record<CatId, number>>;
 export type Recap = { elapsedMs: number; coins: number; scenes: SceneId[]; gains: CatPoints; visitors?: VisitorId[] };
 export type GameState = {
-  version: 3;
+  version: 4;
   coins: number;
   processedAt: number;
   cycle: number;
@@ -29,6 +34,8 @@ export type GameState = {
   visitors: VisitorId[];
   lureProgress: Partial<Record<VisitorId, number>>;
   lastCare: CatPoints;
+  litter: Litter | null;
+  kittens: Kitten[];
 };
 
 export type ActivityKind = 'idle' | 'rest' | 'climb' | 'play';
@@ -44,11 +51,12 @@ export type GameAction =
   | { type: 'store'; item: FurnitureId }
   | CareAction
   | { type: 'adopt'; cat: VisitorId }
+  | { type: 'breed'; parents: [CatId, CatId] }
   | { type: 'dismiss-recap' };
 
 export function newGame(now: number): GameState {
   return {
-    version: 3,
+    version: 4,
     coins: 30,
     processedAt: now,
     cycle: 0,
@@ -62,22 +70,25 @@ export function newGame(now: number): GameState {
     visitors: [],
     lureProgress: {},
     lastCare: {},
+    litter: null,
+    kittens: [],
   };
 }
 
 export function restoreGame(value: unknown): GameState | null {
   const save = value as (Partial<Omit<GameState, 'version'>> & { version?: number }) | null;
-  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3) || !Number.isFinite(save.processedAt)
+  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4) || !Number.isFinite(save.processedAt)
     || !Number.isFinite(save.coins) || !Number.isSafeInteger(save.cycle)
     || !Array.isArray(save.owned) || !save.layout || !save.attributes || !save.album) return null;
 
   if (save.version === 1) {
-    return { ...newGame(save.processedAt!), ...save, affection: {}, version: 3 };
+    return { ...newGame(save.processedAt!), ...save, affection: {}, version: 4 };
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
-  if (save.version === 2) return { ...save, affection: {}, version: 3 } as GameState;
-  if (!save.affection) return null;
+  if (save.version === 2) return { ...save, affection: {}, version: 4, litter: null, kittens: [] } as GameState;
+  if (save.version === 3) return { ...save, version: 4, litter: null, kittens: [] } as GameState;
+  if (!save.affection || !Array.isArray(save.kittens) || !('litter' in save)) return null;
   return save as GameState;
 }
 
@@ -198,6 +209,22 @@ function visitorRoll(seed: number, cycle: number, visitorIndex: number) {
 }
 
 export function advanceGame(state: GameState, now: number, returning = false): GameState {
+  if (state.litter && state.litter.dueAt <= now) {
+    const litter = state.litter;
+    const seed = Math.imul(litter.dueAt ^ litter.parents[0].length, 2654435761) >>> 0;
+    const count = 1 + seed % 2;
+    const kittens: Kitten[] = Array.from({ length: count }, (_, index) => {
+      const [a, b] = litter.parents;
+      const genes = Object.fromEntries(Object.keys(catGenes[a]).map(key => {
+        const gene = key as keyof CatGenes;
+        const wobble = (((seed >>> (index + 1)) & 15) - 7) / 100;
+        return [gene, Math.max(0, Math.min(1, (catGenes[a][gene] + catGenes[b][gene]) / 2 + wobble))];
+      })) as CatGenes;
+      return { id: `kitten-${litter.dueAt}-${index}`, name: `Filhote ${state.kittens.length + index + 1}`,
+        parents: litter.parents, genes, bornAt: litter.dueAt, portrait: index % 2 ? b : a };
+    });
+    state = { ...state, litter: null, kittens: [...state.kittens, ...kittens] };
+  }
   const elapsedMs = now - state.processedAt;
   const cycles = Math.floor(Math.min(elapsedMs, MAX_AWAY_MS) / CYCLE_MS);
   if (cycles < 1) return state;
@@ -279,6 +306,13 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
     if (!state.visitors.includes(cat) || state.residents.includes(cat) || state.residents.length >= residentLimit(state)) return state;
     return { ...state, visitors: state.visitors.filter(id => id !== cat), residents: [...state.residents, cat],
       attributes: { ...state.attributes, [cat]: 1 } };
+  }
+  if (action.type === 'breed') {
+    const [a, b] = action.parents;
+    if (state.litter || a === b || !state.residents.includes(a) || !state.residents.includes(b)
+      || state.coins < BREED_COST || state.kittens.length >= 4
+      || affectionProgress(state, a).level < 3 || affectionProgress(state, b).level < 3) return state;
+    return { ...state, coins: state.coins - BREED_COST, litter: { parents: [a, b], dueAt: now + GESTATION_MS } };
   }
   if (action.type === 'care') return applyCare(state, action, now);
 
