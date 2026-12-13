@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Sprite } from './Art.tsx';
-import { furniture, type CatId, type FurnitureId } from './catalog.ts';
+import { cats, furniture, type CatId, type FurnitureId } from './catalog.ts';
+import type { FurnitureRequest } from './furnitureUse.ts';
 import { findItem, type GameState } from './game.ts';
 import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 
 type Props = {
   game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
+  request: FurnitureRequest | null;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
   onZoom: Dispatch<SetStateAction<number>>;
@@ -19,12 +21,12 @@ function scaleZoom(zoom: number, factor: number) {
   return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
 }
 
-export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, onRoom, onZoom }: Props) {
+export function HouseMap({ game, view, zoom, editing, selected, request, onView, onPick, onRoom, onZoom }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
   const [mode, setMode] = useState<'loading' | '3d' | 'plan'>('loading');
-  const options = { game, view, zoom, editing, selected };
+  const options = { game, view, zoom, editing, selected, request };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
   // Keep every room available as a destination while furniture is selected.
@@ -36,10 +38,10 @@ export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, 
   const visibleAreas = selected || view === 'all' ? areaIds : [view];
 
   useEffect(() => {
-    optionsRef.current = { game, view, zoom, editing, selected };
+    optionsRef.current = { game, view, zoom, editing, selected, request };
     pickRef.current = onPick;
     world.current?.sync(optionsRef.current);
-  }, [game, view, zoom, editing, selected, onPick]);
+  }, [game, view, zoom, editing, selected, request, onPick]);
 
   useEffect(() => {
     const host = mount.current;
@@ -107,9 +109,12 @@ export function HouseMap({ game, view, zoom, editing, selected, onView, onPick, 
               const item = game.layout[slot.id];
               const enabled = editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
               const label = item ? furniture[item].name : slot.name;
-              return <button type="button" key={slot.id} disabled={!enabled} aria-label={`${areas[area].name} · ${slot.name}${item ? ` · ${label}` : ''}`}
+              const invited = !editing && item && request?.item === item ? cats[request.cat].name : '';
+              return <button type="button" key={slot.id} disabled={!enabled} data-invited={!!invited || undefined}
+                aria-label={`${areas[area].name} · ${slot.name}${item ? ` · ${label}` : ''}${invited ? ` · Convite para ${invited}` : ''}`}
                 onClick={() => editing ? onPick({ kind: 'slot', id: slot.id }) : item && onPick({ kind: 'item', id: item })}>
                 {item ? <Sprite id={item} /> : <span aria-hidden="true">+</span>}{label}
+                {invited && <small>Convite para {invited}</small>}
               </button>;
             })}
           </div>

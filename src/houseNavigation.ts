@@ -11,7 +11,7 @@ export function houseObstacles(layout: Layout): Obstacle[] {
   const obstacles = [...houseWalls];
   for (const slot of slots) {
     const item = layout[slot.id];
-    if (!item || item === 'rug') continue;
+    if (!item || item === 'rug' || item === 'mat') continue;
     const [width, depth] = dimensions[item];
     obstacles.push({ x: slot.x, z: slot.z, halfWidth: width / 2, halfDepth: depth / 2 });
   }
@@ -33,12 +33,24 @@ function distance(a: Point, b: Point) {
 }
 
 export function walkableSegment(a: Point, b: Point, obstacles: readonly Obstacle[]): boolean {
-  const samples = Math.max(1, Math.ceil(distance(a, b) / .12));
-  for (let index = 0; index <= samples; index++) {
-    const t = index / samples;
-    if (!passable({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, obstacles)) return false;
-  }
-  return true;
+  if (Math.max(Math.abs(a.x), Math.abs(b.x)) > 7.74 || Math.max(Math.abs(a.z), Math.abs(b.z)) > 6.74) return false;
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  return !obstacles.some(obstacle => {
+    const x = a.x - obstacle.x;
+    const z = a.z - obstacle.z;
+    const width = obstacle.halfWidth + bodyRadius;
+    const depth = obstacle.halfDepth + bodyRadius;
+    if ((!dx && Math.abs(x) >= width) || (!dz && Math.abs(z) >= depth)) return false;
+    const xStart = dx ? (-width - x) / dx : -Infinity;
+    const xEnd = dx ? (width - x) / dx : Infinity;
+    const zStart = dz ? (-depth - z) / dz : -Infinity;
+    const zEnd = dz ? (depth - z) / dz : Infinity;
+    // Overlap of the two axis intervals means the path enters the obstacle's padded interior.
+    const enter = Math.max(0, Math.min(xStart, xEnd), Math.min(zStart, zEnd));
+    const leave = Math.min(1, Math.max(xStart, xEnd), Math.max(zStart, zEnd));
+    return enter < leave;
+  });
 }
 
 export function nearestFloor(point: Point, obstacles: readonly Obstacle[]): Point {

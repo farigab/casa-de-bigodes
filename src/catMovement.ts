@@ -22,7 +22,8 @@ export function profileForCat(id: CatId, inheritedGenes?: CatGenes): MotionProfi
 
 export function steerAlongPath(position: Point, velocity: Velocity, path: Point[], dt: number,
   profile: MotionProfile, obstacles: readonly Obstacle[], neighbors: readonly Point[]) {
-  while (path.length && Math.hypot(path[0].x - position.x, path[0].z - position.z) < .10) path.shift();
+  while (path.length && Math.hypot(path[0].x - position.x, path[0].z - position.z) < .10
+    && (!path[1] || walkableSegment(position, path[1], obstacles))) path.shift();
   const waypoint = path[0];
   let desiredX = 0;
   let desiredZ = 0;
@@ -31,7 +32,7 @@ export function steerAlongPath(position: Point, velocity: Velocity, path: Point[
   if (waypoint) {
     const dx = waypoint.x - position.x;
     const dz = waypoint.z - position.z;
-    const distance = Math.hypot(dx, dz);
+    const distance = Math.max(.001, Math.hypot(dx, dz));
     let directionX = dx / distance;
     let directionZ = dz / distance;
     let awayX = 0;

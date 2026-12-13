@@ -15,6 +15,14 @@ export const furniture = {
   lantern: { name: 'Lanterna de piso', detail: 'Um ponto de luz suave para o seu refúgio.', cost: 68, level: 2, color: 'sand' },
   planter: { name: 'Floreira', detail: 'Flores rosadas num vaso de terracota.', cost: 82, level: 2, color: 'rose' },
   stool: { name: 'Banquinho estofado', detail: 'Uma peça pequena com assento redondo.', cost: 76, level: 2, color: 'blue' },
+  cardboard: { name: 'Caixa de papelão', detail: 'As abas abertas deixam espaço para entrar e tirar uma soneca.', cost: 24, level: 1, color: 'sand' },
+  yarn: { name: 'Novelo de lã', detail: 'Rola um pouquinho a cada patada.', cost: 30, level: 1, color: 'rose' },
+  hammock: { name: 'Rede de descanso', detail: 'O tecido balança quando o gato sobe para descansar.', cost: 74, level: 2, color: 'blue' },
+  mat: { name: 'Tapete de farejar', detail: 'Tiras de feltro escondem petiscos para quem usa o focinho.', cost: 96, level: 2, color: 'sage' },
+  track: { name: 'Circuito de bolinha', detail: 'Uma patada põe a bolinha para correr pela pista.', cost: 115, level: 3, color: 'rose' },
+  feeder: { name: 'Comedouro elevado', detail: 'Duas tigelas de cerâmica sobre uma base de madeira.', cost: 130, level: 3, color: 'blue' },
+  tower: { name: 'Torre com mirante', detail: 'Plataformas macias para saltar e observar a casa.', cost: 175, level: 4, color: 'sage' },
+  bell: { name: 'Sininho de jardim', detail: 'O pingente balança quando recebe um toque de pata.', cost: 190, level: 5, color: 'sand' },
 } as const;
 
 export type FurnitureId = keyof typeof furniture;

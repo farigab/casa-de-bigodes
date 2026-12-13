@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test src/game.test.ts"
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test src/game.test.ts src/furnitureUse.test.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

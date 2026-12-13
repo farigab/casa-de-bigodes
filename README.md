@@ -15,6 +15,8 @@ Abra o endereço informado pelo Vite. Na casa, use **Casa toda**, **Sala**, **Co
 
 Os seis gatos escolhem novos destinos a cada poucos segundos: passeiam pelos quatro ambientes, investigam móveis conforme sua curiosidade e, quando são sociáveis, se aproximam uns dos outros. Todos usam a mesma base de movimento com aceleração, frenagem, curvas suaves, colisões e desvio entre gatos; personalidade e velocidade vêm de atributos individuais que podem ser herdados na futura reprodução. A Canela sobe no arranhador, a Nina se enrosca para cochilar e os gatos saltam ao brincar com as penas. A interface respeita a preferência de movimento reduzido do dispositivo.
 
+O catálogo tem 24 objetos. Os gatos podem cochilar na rede, atravessar o túnel, beber na fonte e brincar com objetos como o novelo e o circuito de bolinha. Para ver uma interação no mapa, abra a ficha de um objeto posicionado, escolha um gato e use **Convidar**.
+
 Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
 
 As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores e libera novos objetos. Os quatro visitantes deixam bilhetes em verso no **Caderno de gatos**. Leia as pistas e experimente combinações entre os ambientes. Quando um visitante aparecer, abra a ficha dele e use **Adotar**.

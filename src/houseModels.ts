@@ -141,8 +141,9 @@ const cream = '#f1dfbc';
 const terra = '#bc7050';
 const blue = '#789aa3';
 
-export function makeFurniture(id: FurnitureId, m: Models): T.Group {
+export function makeFurniture(id: FurnitureId, m: Models) {
   const g = new T.Group();
+  let react: ((time: number, active: boolean) => void) | undefined;
   const box = (color: string, x: number, y: number, z: number, w: number, h: number, d: number) =>
     m.box(g, color, x, y, z, w, h, d);
   const disc = (color: string, x: number, y: number, z: number, r: number, h: number) => m.disc(g, color, x, y, z, r, h);
@@ -172,36 +173,41 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
     case 'bed':
     case 'tunnel': {
       const tunnel = id === 'tunnel';
-      const r = tunnel ? .33 : .55;
-      const length = tunnel ? .79 : .93;
+      const r = tunnel ? .46 : .55;
+      const length = tunnel ? 1.44 : .93;
       const color = tunnel ? blue : '#bc8b54';
-      const frame = m.ring(g, color, r, tunnel ? .055 : .10, 0, r + .04, length * .46);
-      const back = m.ring(g, color, r, tunnel ? .05 : .10, 0, r + .04, -length * .43);
-      frame.rotation.x = back.rotation.x = Math.PI / 2;
-      // Keep the passage open: thin ribs connect the hoops without filling the entrance.
-      for (let index = 0; index < 8; index++) {
-        const angle = index * Math.PI / 4;
-        const rib = box(color, Math.cos(angle) * r, Math.max(.09, r + Math.sin(angle) * r), 0,
-          tunnel ? .045 : .075, tunnel ? .045 : .075, length * .82);
-        rib.rotation.z = -angle;
+      for (const z of tunnel ? [-.69, -.27, .27, .69] : [-.4, -.19, .04, .25, .44]) {
+        m.ring(g, tunnel ? '#b1c9c9' : lightWood, r, tunnel ? .045 : .056, 0, r + .04, z);
       }
-      if (!tunnel) {
+      for (let index = 0; index < 16; index++) {
+        const angle = index * Math.PI / 8;
+        if (Math.sin(angle) < -.6) continue;
+        const rib = box(index % 2 ? color : (tunnel ? '#577f89' : '#aa7647'),
+          Math.cos(angle) * r, r + .04 + Math.sin(angle) * r, 0,
+          .063, r * .40, length * .96);
+        rib.rotation.z = angle;
+      }
+      if (tunnel) {
+        g.rotation.y = Math.PI / 2;
+      } else {
         box('#543824', 0, .10, 0, .78, .05, .60);
-        m.orb(g, cream, 0, .20, 0, .31, .12, .29);
+        m.orb(g, cream, 0, .13, 0, .40, .055, .36);
+        box(wood, 0, .42, -.43, .61, .5, .07);
       }
-      if (tunnel) g.rotation.y = Math.PI / 2;
-      frame.castShadow = back.castShadow = true;
       break;
     }
     case 'toy': {
       disc(terra, 0, .08, 0, .32, .16);
       const stem = box(wood, .04, .4, 0, .035, .64, .035);
       stem.rotation.z = -.14;
-      const tip = box(wood, .18, .68, 0, .28, .035, .035);
-      tip.rotation.z = -.24;
-      const plume = m.orb(g, '#eeb26e', .31, .53, 0, .08, .18, .036);
+      const lure = new T.Group();
+      lure.position.set(.10, .68, 0);
+      g.add(lure);
+      m.box(lure, wood, .08, 0, 0, .28, .035, .035).rotation.z = -.24;
+      const plume = m.orb(lure, '#eeb26e', .21, -.15, 0, .08, .18, .036);
       plume.rotation.z = .48;
-      m.orb(g, '#dd7c54', .37, .52, .03, .045, .12, .026).rotation.z = -.29;
+      m.orb(lure, '#dd7c54', .27, -.16, .03, .045, .12, .026).rotation.z = -.29;
+      react = (time, active) => { lure.rotation.z = active ? Math.sin(time * 8) * .44 : 0; };
       break;
     }
     case 'bowl':
@@ -214,7 +220,13 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
         for (const [x, z] of [[-.11, .06], [.08, -.04], [.13, .13], [-.1, -.14]]) m.orb(g, '#cd9257', x, .25, z, .076, .038, .066);
       } else {
         disc('#447e90', 0, .26, 0, .075, .16);
-        m.orb(g, '#a3e9ef', 0, .36, 0, .083, .058, .083);
+        const jet = m.orb(g, '#a3e9ef', 0, .36, 0, .083, .058, .083);
+        const ripple = m.ring(g, '#b8e4df', .16, .013, 0, .224, 0);
+        ripple.rotation.x = Math.PI / 2;
+        react = (time, active) => {
+          jet.position.y = .36 + Math.sin(time * 6) * .028;
+          ripple.scale.setScalar(.9 + Math.sin(time * (active ? 8 : 3)) * .32);
+        };
       }
       break;
     case 'steps':
@@ -227,7 +239,10 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
     case 'rug':
       box('#79905e', 0, .023, 0, 1.62, .044, 1.16);
       for (const x of [-.71, .71]) box(cream, x, .05, 0, .035, .012, 1.08);
-      for (const z of [-.47, 0, .47]) box('#c1cb93', 0, .05, z, 1.4, .012, .039);
+      for (let i = -5; i <= 5; i++) {
+        box(i % 2 ? '#9ead75' : '#b5c287', 0, .048, i * .092, 1.40, .014, .036);
+        for (const side of [-1, 1]) box(cream, side * .80, .03, i * .10, .10, .025, .035);
+      }
       break;
     case 'puzzle':
       disc('#e2ad46', 0, .083, 0, .4, .16);
@@ -235,29 +250,34 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
         const a = i * Math.PI * 2 / 5;
         disc('#815423', Math.cos(a) * .25, .167, Math.sin(a) * .25, .075, .011);
       }
-      disc('#f1c466', 0, .19, 0, .114, .045);
+      const cover = disc('#f1c466', 0, .19, 0, .114, .045);
+      react = (time, active) => { cover.position.x = active ? Math.sin(time * 5) * .13 : 0; };
       break;
     case 'grass':
     case 'planter':
       box(terra, 0, .18, 0, id === 'grass' ? 1.06 : 1.28, .33, .59);
       box('#785337', 0, .35, 0, 1, .025, .48);
+      const foliage = new T.Group();
+      g.add(foliage);
       for (let i = 0; i < 9; i++) {
         const x = (i % 5 - 2) * .19;
         const z = i < 5 ? -.1 : .12;
-        const leaf = m.orb(g, i % 2 ? '#76924d' : '#98b765', x, .50 + i % 3 * .047, z, .067, .23, .055);
+        const leaf = m.orb(foliage, i % 2 ? '#76924d' : '#98b765', x, .50 + i % 3 * .047, z, .067, .23, .055);
         leaf.rotation.z = (i % 3 - 1) * .37;
         if (id === 'planter' && i % 2 === 0) {
-          m.orb(g, i % 3 ? '#d58a91' : '#f4c486', x, .72, z, .12, .085, .12);
-          m.orb(g, cream, x + .031, .762, z + .027, .035, .025, .035);
+          m.orb(foliage, i % 3 ? '#d58a91' : '#f4c486', x, .72, z, .12, .085, .12);
+          m.orb(foliage, cream, x + .031, .762, z + .027, .035, .025, .035);
         }
       }
+      react = (time, active) => { foliage.rotation.z = active ? Math.sin(time * 5) * .055 : 0; };
       break;
     case 'bench':
       for (const x of [-.6, .6]) for (const z of [-.24, .24]) box(wood, x, .28, z, .13, .56, .13);
       box(lightWood, 0, .59, 0, 1.59, .14, .67);
       for (const x of [-.6, .6]) box(wood, x, .83, -.27, .12, .52, .12);
       box(sage, 0, .96, -.29, 1.53, .31, .13);
-      for (const x of [-.45, 0, .45]) box('#a6b38b', x, .59, 0, .025, .025, .55);
+      for (const z of [-.21, 0, .21]) box('#ddaf76', 0, .649, z, 1.54, .028, .17);
+      for (const y of [.89, 1.02]) box('#a6b38b', 0, y, -.215, 1.45, .065, .035);
       break;
     case 'crate':
       box(wood, 0, .24, 0, 1.12, .46, .83);
@@ -276,8 +296,116 @@ export function makeFurniture(id: FurnitureId, m: Models): T.Group {
       disc('#4f7b8a', 0, .57, 0, .42, .19);
       disc('#8aafb8', 0, .672, 0, .36, .044);
       break;
+    case 'cardboard':
+      box('#ae794c', 0, .06, 0, 1.08, .12, .85);
+      for (const side of [-1, 1]) {
+        box('#cb9864', side * .51, .25, 0, .064, .44, .85);
+        box('#deb888', side * .58, .43, 0, .23, .044, .85).rotation.z = -side * .32;
+      }
+      box('#bc8958', 0, .27, -.41, 1.04, .44, .06);
+      box('#d4a573', 0, .16, .41, 1.04, .24, .06);
+      box('#efd6a7', .25, .17, .446, .23, .134, .012).rotation.z = -.08;
+      for (const x of [.18, .23, .29, .32]) box('#946848', x, .17, .456, .015, .06, .009);
+      break;
+    case 'yarn': {
+      const ball = new T.Group();
+      ball.position.y = .29;
+      g.add(ball);
+      m.orb(ball, '#b55768', 0, 0, 0, .30, .28, .29);
+      for (let i = 0; i < 11; i++) {
+        const y = (i - 5) * .041;
+        const radius = .28 * Math.sqrt(1 - (y / .28) ** 2);
+        m.ring(ball, i % 2 ? '#e79198' : '#cd6c7e', radius, .020, 0, y, 0).rotation.set(1.32, 0, .42);
+      }
+      m.tube(g, '#c97081', [[-.38, .03, .31], [-.25, .02, .24], [-.08, .06, .29], [.04, .12, .20]], .022);
+      react = (time, active) => {
+        ball.position.x = active ? Math.sin(time * 4) * .17 : 0;
+        ball.rotation.z = -ball.position.x * 3.5;
+      };
+      break;
+    }
+    case 'hammock': {
+      for (const x of [-.64, .64]) {
+        box(wood, x, .075, 0, .22, .15, .97);
+        for (const z of [-.39, .39]) box(lightWood, x, .37, z, .14, .68, .13);
+      }
+      const sling = new T.Group();
+      sling.position.y = .43;
+      g.add(sling);
+      for (let i = -5; i <= 5; i++) {
+        const z = i * .067;
+        m.tube(sling, i % 2 ? '#a7c5c5' : '#648e99',
+          [[-.65, .23, z], [-.36, .052, z], [0, -.055, z], [.36, .052, z], [.65, .23, z]], .047);
+      }
+      react = (time, active) => { sling.rotation.x = active ? Math.sin(time * 3.6) * .09 : 0; };
+      break;
+    }
+    case 'mat': {
+      box('#52765d', 0, .035, 0, 1.33, .07, .90);
+      const felt = new T.Group();
+      g.add(felt);
+      for (let i = 0; i < 30; i++) {
+        const x = (i % 6 - 2.5) * .184;
+        const z = (Math.floor(i / 6) - 2) * .14;
+        const fold = m.box(felt, ['#cbad64', '#9bb080', '#d58b80'][i % 3], x, .111 + i % 2 * .036, z, .14, .14, .065);
+        fold.rotation.set(.19, i * 1.7, i % 2 ? .28 : -.3);
+      }
+      react = (time, active) => { felt.scale.y = active ? .94 + Math.sin(time * 9) * .08 : 1; };
+      break;
+    }
+    case 'track': {
+      disc('#ad635d', 0, .062, 0, .65, .124);
+      disc('#583e3d', 0, .12, 0, .54, .03);
+      disc('#d58e80', 0, .15, 0, .35, .07);
+      m.ring(g, '#eab2a0', .61, .061, 0, .151, 0).rotation.x = Math.PI / 2;
+      m.ring(g, '#f0c4a9', .32, .037, 0, .181, 0).rotation.x = Math.PI / 2;
+      const ball = m.orb(g, '#f6c75c', .46, .23, 0, .098, .098, .098);
+      react = (time, active) => {
+        const angle = active ? time * 4 : 0;
+        ball.position.set(Math.cos(angle) * .46, .23, Math.sin(angle) * .46);
+      };
+      break;
+    }
+    case 'feeder':
+      for (const x of [-.47, .47]) box(wood, x, .12, 0, .14, .24, .62);
+      box(lightWood, 0, .25, 0, 1.17, .10, .63);
+      for (const x of [-.30, .30]) {
+        m.disc(g, blue, x, .33, 0, .25, .10);
+        m.ring(g, '#cbebe3', .21, .032, x, .39, 0).rotation.x = Math.PI / 2;
+        m.disc(g, x < 0 ? '#78adbd' : '#79513c', x, .374, 0, .212, .023);
+      }
+      for (const [x, z] of [[.18, .04], [.39, -.05], [.30, .10], [.25, -.12]]) {
+        m.orb(g, '#d3a46c', x, .40, z, .054, .035, .05);
+      }
+      break;
+    case 'tower':
+      box(wood, 0, .07, 0, 1.46, .14, 1.09);
+      for (const x of [-.43, .43]) {
+        const height = x < 0 ? .94 : 1.28;
+        m.disc(g, lightWood, x, height / 2 + .09, 0, .12, height);
+        for (let y = .21; y < height; y += .08) m.ring(g, '#bc8e60', .12, .012, x, y, 0).rotation.x = Math.PI / 2;
+        box(lightWood, x, height + .075, 0, .62, .09, .71);
+        box('#a5b785', x, height + .14, 0, .59, .08, .67);
+      }
+      box(lightWood, 0, 1.39, 0, 1.10, .13, .82);
+      box(sage, 0, 1.49, 0, 1.03, .09, .76);
+      box('#b1bf93', 0, 1.57, -.35, 1.01, .15, .095);
+      break;
+    case 'bell': {
+      box(wood, 0, .06, 0, .89, .12, .70);
+      m.tube(g, '#775d47', [[-.33, .09, 0], [-.33, .67, 0], [-.19, .94, 0], [.06, .97, 0], [.24, .83, 0]], .043);
+      const chime = new T.Group();
+      chime.position.set(.23, .85, 0);
+      g.add(chime);
+      m.disc(chime, wood, 0, -.13, 0, .023, .26);
+      m.orb(chime, '#daa74c', 0, -.34, 0, .16, .154, .16);
+      m.disc(chime, '#b7823a', 0, -.45, 0, .177, .065);
+      m.orb(chime, '#f5d48a', 0, -.51, 0, .044, .05, .044);
+      react = (time, active) => { chime.rotation.z = active ? Math.sin(time * 8) * .41 : 0; };
+      break;
+    }
   }
-  return g;
+  return Object.assign(g, { react });
 }
 
 function windowFrame(m: Models, root: T.Group, x: number, z: number, width: number) {
@@ -477,18 +605,29 @@ export function makeCat(id: CatId, m: Models) {
   const neck = new T.Group(); neck.name = 'Neck'; neck.position.set(0, .52, .32); torso.add(neck);
   orb(neck, coat.light, 0, -.04, .035, .205, .205, .19);
   const head = new T.Group(); head.name = 'Head'; head.position.set(0, .025, .20); neck.add(head);
+  head.scale.set(1.08, 1.06, 1.03);
   orb(head, coat.base, 0, 0, 0, ...breed.head);
-  orb(head, coat.light, 0, -.115, .205, .105, .07, .075);
-  orb(head, coat.light, -.068, -.105, .189, .086, .068, .075);
-  orb(head, coat.light, .068, -.105, .189, .086, .068, .075);
+  orb(head, coat.light, 0, -.115, .205, .109, .07, .075);
+  orb(head, coat.light, -.068, -.105, .192, .093, .072, .075);
+  orb(head, coat.light, .068, -.105, .192, .093, .072, .075);
+  const eyes: T.Group[] = [];
+  const blinkOffset = (id.charCodeAt(0) % 19) * .23;
   for (const side of [-1, 1]) {
     const pointColor = id === 'nina' || id === 'nuvem' ? coat.dark : coat.base;
     m.catEar(head, pointColor, side * .205, .195, -.02, side, ...breed.ears);
     orb(head, id === 'eclipse' ? '#a96f79' : '#df9f98', side * .205, .235, .052, .077, .12, .022);
-    orb(head, '#fff7e9', side * .12, .045, .229, .073, .081, .045);
-    orb(head, coat.eye, side * .12, .045, .265, .049, .061, .021);
-    orb(head, '#20242a', side * .12, .045, .281, .021, .047, .013);
-    orb(head, '#ffffff', side * .133, .066, .291, .014, .017, .008);
+    const eye = new T.Group();
+    eye.name = side === -1 ? 'LeftEye' : 'RightEye';
+    eye.position.set(side * .12, .049, .231);
+    head.add(eye);
+    eyes.push(eye);
+    orb(eye, '#fff7e9', 0, 0, 0, .076, .086, .045);
+    orb(eye, coat.eye, 0, 0, .036, .055, .065, .022);
+    orb(eye, '#20242a', 0, .001, .053, .028, .044, .013);
+    const catchlight = orb(eye, '#ffffff', -.016, .026, .063, .014, .017, .008);
+    const glint = orb(eye, '#ffffff', .019, -.018, .063, .007, .009, .005);
+    catchlight.castShadow = glint.castShadow = false;
+    catchlight.receiveShadow = glint.receiveShadow = false;
     for (let whisker = 0; whisker < 2; whisker++) {
       const line = m.box(head, '#d6c9b5', side * .22, -.105 - whisker * .033, .251, .145, .006, .006, true);
       line.rotation.z = side * (whisker ? .10 : -.07);
@@ -548,21 +687,29 @@ export function makeCat(id: CatId, m: Models) {
       [0, .48 * breed.tailLength, -.10 * breed.tailLength]];
   m.tube(tailRoot, id === 'nina' || id === 'nuvem' ? coat.dark : coat.base, tailPoints, breed.tail);
   if (breed.bobtail) orb(tailRoot, coat.base, 0, .155, -.085, .085, .078, .075);
-  function setPose(_pose: 'idle' | 'walk' | 'rest', _time: number) { /* animation driven in animate */ }
-  function animate(time: number, moving: boolean, resting: boolean, playing: boolean) {
+  function animate(time: number, moving: boolean, resting: boolean, playing: boolean, action?: 'sip' | 'sniff' | 'crawl') {
     const gait = moving ? time * 11 : 0;
-    torso.position.y = moving ? Math.abs(Math.sin(gait * 2)) * .035 : Math.sin(time * 2 + id.length) * .012;
-    torso.rotation.z = resting ? -.20 : playing ? Math.sin(time * 3) * .08 : moving ? Math.sin(gait) * .045 : 0;
-    neck.rotation.x = resting ? .10 : playing ? Math.sin(time * 3) * .06 : Math.sin(time * 1.5 + id.length) * .018;
-    for (const leg of legs) {
-      const swing = moving ? Math.sin(gait + leg.phase) * .47 : playing ? Math.sin(time * 5 + leg.phase) * .12 : 0;
+    const crouch = resting ? .21 : action === 'crawl' ? .11 : action === 'sip' ? .08 : 0;
+    torso.position.y = (moving ? Math.abs(Math.sin(gait * 2)) * .035 : Math.sin(time * 2 + id.length) * .012) - crouch;
+    torso.rotation.z = resting ? -.07 : playing ? Math.sin(time * 5) * .10 : moving ? Math.sin(gait) * .045 : 0;
+    neck.rotation.x = resting ? .13 : action === 'sip' ? .62 + Math.sin(time * 9) * .08
+      : action === 'sniff' ? .32 + Math.sin(time * 6) * .09 : action === 'crawl' ? .15
+      : playing ? Math.sin(time * 6) * .12 : Math.sin(time * 1.5 + id.length) * .018;
+    for (const [index, leg] of legs.entries()) {
+      const swing = resting ? (index < 2 ? -.9 : .95) : moving ? Math.sin(gait + leg.phase) * .47
+        : playing && index < 2 ? -.13 - Math.max(0, Math.sin(time * 6 + leg.phase)) * .48
+        : action === 'sip' ? -.34 : 0;
       leg.upper.rotation.x = swing;
-      leg.lower.rotation.x = moving ? Math.max(0, Math.sin(gait + leg.phase + .9)) * .52 : 0;
+      leg.lower.rotation.x = resting ? (index < 2 ? .55 : -.55)
+        : moving ? Math.max(0, Math.sin(gait + leg.phase + .9)) * .52 : 0;
     }
     tailRoot.rotation.x = Math.sin(time * (moving ? 5 : 1.7) + id.length) * (moving ? .18 : .12);
     tailRoot.rotation.z = Math.sin(time * 1.3 + id.length) * (breed.bobtail ? .32 : .2);
     head.rotation.y = Math.sin(time * .7 + id.length) * .055;
     head.rotation.x = resting ? .08 : 0;
+    const blinkPhase = (time + blinkOffset) % 4.7;
+    const blink = Math.max(0, 1 - Math.abs(blinkPhase - .12) / .12);
+    for (const eye of eyes) eye.scale.y = resting ? .11 : 1 - blink * .88;
   }
-  return { root, shadow, setPose, animate };
+  return { root, shadow, animate };
 }

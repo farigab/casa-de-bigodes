@@ -3,7 +3,8 @@ import { activityFor, findItem, type GameState } from './game.ts';
 import { catGenes, cats, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
-import { areaIds, areas, dimensions, slotById, slots, type AreaId, type HouseView, type Point, type SlotId } from './house.ts';
+import { furnitureUse, furnitureVisits, type FurnitureRequest, type FurnitureVisit } from './furnitureUse.ts';
+import { areaIds, areas, slotById, slots, type AreaId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { houseObstacles, nearestFloor, passable, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 
@@ -11,14 +12,16 @@ export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: Furniture
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
-export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null };
+export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
+  selected: FurnitureId | null; request: FurnitureRequest | null };
 
-type MotionTarget = { ground: Point; landing?: T.Vector3; pose: 'walk' | 'rest' | 'climb' | 'play' | 'idle' };
-type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number };
+type MotionTarget = { ground: Point; visit?: FurnitureVisit; requested?: boolean };
+type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number; arc: number };
 type Actor = ReturnType<typeof makeCat> & {
   label: HTMLSpanElement; room?: AreaId;
   id: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
-  resting: boolean; genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; randomSeed: number;
+  genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
+  crossed: boolean; usingItem?: FurnitureId; randomSeed: number;
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
   active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
@@ -79,8 +82,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const hit = new T.Vector3();
   const projected = new T.Vector3();
-  const physical = new Map<FurnitureId, T.Group>();
-  const props = new Map<FurnitureId, T.Group>();
+  const physical = new Map<FurnitureId, ReturnType<typeof makeFurniture>>();
+  const props = new Map<FurnitureId, ReturnType<typeof makeFurniture>>();
   const actors = new Map<CatId, Actor>();
   const placements = new Map<SlotId, T.Group>();
   const destinationButtons = new Map<SlotId, HTMLButtonElement>();
@@ -161,74 +164,116 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     cat.root.position.set(start.x, 0, start.z);
     cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
     scene.add(cat.root);
-    return { ...cat, id, label, path: [], needsRoute: true, resting: false, genes, profile: profileForCat(id, genes),
-      velocity: { x: 0, z: 0 }, decisionAt: 0, randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
+    return { ...cat, id, label, path: [], needsRoute: true, genes, profile: profileForCat(id, genes),
+      velocity: { x: 0, z: 0 }, decisionAt: 0, giveUpAt: 0, crossed: false,
+      randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
+  }
+
+  function assignTarget(actor: Actor, target: MotionTarget) {
+    actor.target = target;
+    actor.needsRoute = true;
+    actor.path = [];
+    actor.decisionAt = 0;
+    actor.giveUpAt = 0;
+    actor.crossed = false;
+    actor.usingItem = undefined;
+  }
+
+  function isAvailableVisit(visit: FurnitureVisit, game: GameState) {
+    const slot = findItem(game.layout, visit.item);
+    const site = slot && slotById.get(slot);
+    return site && distance(site, visit.focus) < .01 && passable(visit.ground, obstacles)
+      && (!visit.exit || passable(visit.exit, obstacles));
+  }
+
+  function closestVisit(actor: Actor, item: FurnitureId, slot: Slot) {
+    const from = nearestFloor(actor.perch ?? actor.root.position, obstacles);
+    const visits = furnitureVisits(item, slot, obstacles);
+    visits.sort((a, b) => distance(from, a.ground) - distance(from, b.ground));
+    return visits.find(visit => walkingRoute(from, visit.ground, obstacles).length > 0);
   }
 
   function setTargets(game: GameState) {
-    const reserved: Point[] = [];
-    const elevated = new Set<SlotId>();
+    const occupied = new Set<FurnitureId>();
+    for (const actor of actors.values()) {
+      const visit = actor.target?.visit;
+      if (visit && isAvailableVisit(visit, game)) occupied.add(visit.item);
+    }
     game.residents.forEach((id, index) => {
       let actor = actors.get(id);
       if (!actor) { actor = makeActor(id, index); actors.set(id, actor); }
+      const previous = actor.target?.visit;
+      if (previous && isAvailableVisit(previous, game)) return;
       const action = activityFor(id, game.layout, Math.max(1, game.cycle));
       const slot = action.slot && slotById.get(action.slot);
       const item = action.slot && game.layout[action.slot];
-      let destination: MotionTarget;
-      if (slot && item) {
-        const [w, d, h] = dimensions[item];
-        const sides = [
-          { x: slot.x, z: slot.z + d / 2 + .36 }, { x: slot.x + w / 2 + .37, z: slot.z },
-          { x: slot.x - w / 2 - .37, z: slot.z }, { x: slot.x, z: slot.z - d / 2 - .36 },
-        ].filter(point => passable(point, obstacles) && reserved.every(other => distance(point, other) > .76));
-        sides.sort((a, b) => distance(actor!.root.position, a) - distance(actor!.root.position, b));
-        const ground = sides[0] ?? nearestFloor({ x: slot.x - .85, z: slot.z + .85 }, obstacles);
-        const useTop = (action.kind === 'climb' || action.kind === 'rest') && !elevated.has(slot.id) && item !== 'bed';
-        if (useTop) elevated.add(slot.id);
-        const landing = useTop ? new T.Vector3(slot.x + (item === 'steps' ? .39 : 0), h, slot.z) : undefined;
-        destination = { ground, landing, pose: action.kind };
-      } else {
-        const room = areas[areaIds[(Math.floor(game.cycle / 2) + index) % areaIds.length]];
-        const ground = nearestFloor({ x: room.x + (index % 2 ? -.8 : .65), z: room.z + (index % 3 - 1) * .66 }, obstacles);
-        destination = { ground, pose: 'idle' };
+      const visit = slot && item && !occupied.has(item) ? closestVisit(actor, item, slot) : undefined;
+      if (visit) {
+        occupied.add(visit.item);
+        assignTarget(actor, { ground: visit.ground, visit });
+        return;
       }
-      reserved.push(destination.ground);
-      const previous = actor.target;
-      if (previous && previous.pose === destination.pose && distance(previous.ground, destination.ground) < .01
-        && previous.landing?.y === destination.landing?.y && (!!previous.landing === !!destination.landing)
-        && (!previous.landing || distance(previous.landing, destination.landing!) < .01)) return;
-      actor.target = destination;
-      actor.needsRoute = true;
-      actor.path = [];
-      actor.decisionAt = 0;
+      if (actor.target && !previous && passable(actor.target.ground, obstacles)) return;
+      const room = areas[areaIds[(Math.floor(game.cycle / 2) + index) % areaIds.length]];
+      const ground = nearestFloor({ x: room.x + (index % 2 ? -.8 : .65), z: room.z + (index % 3 - 1) * .66 }, obstacles);
+      assignTarget(actor, { ground });
     });
   }
 
-  function jumpTo(actor: Actor, destination: T.Vector3) {
+  function invite({ cat, item }: FurnitureRequest, game: GameState) {
+    const actor = actors.get(cat);
+    const slotId = findItem(game.layout, item);
+    const slot = slotId && slotById.get(slotId);
+    if (!actor || !slot) return;
+    const visit = closestVisit(actor, item, slot);
+    if (!visit) return;
+    for (const other of actors.values()) {
+      if (other !== actor && other.target?.visit?.item === item) roam(other, game);
+    }
+    assignTarget(actor, { ground: visit.ground, visit, requested: true });
+  }
+
+  function roam(actor: Actor, game: GameState) {
+    const others = Array.from(actors.values()).filter(other => other !== actor);
+    const busy = new Set(others.flatMap(other => other.target?.visit ? [other.target.visit.item] : []));
+    if (actor.target?.visit) busy.add(actor.target.visit.item);
+    assignTarget(actor, chooseAutonomousIntent(actor.id, actor.perch ?? actor.root.position, game.layout,
+      obstacles, () => nextRandom(actor), others.map(other => other.root.position), actor.genes, busy));
+  }
+
+  function jumpTo(actor: Actor, destination: T.Vector3, through = false) {
     actor.velocity.x = 0;
     actor.velocity.z = 0;
     actor.jump = { from: actor.root.position.clone(), to: destination, elapsed: 0,
-      duration: .39 + Math.abs(destination.y - actor.root.position.y) * .20 };
+      duration: through ? 1.05 : .39 + Math.abs(destination.y - actor.root.position.y) * .20,
+      arc: through ? 0 : .27 + Math.max(0, destination.y - actor.root.position.y) * .17 };
     actor.root.rotation.y = Math.atan2(destination.x - actor.root.position.x, destination.z - actor.root.position.z);
   }
 
   function updateActor(actor: Actor, dt: number, time: number) {
     const destination = actor.target;
     if (!destination) return;
+    const { visit, ground } = destination;
+    const landing = visit?.landing;
     const position = actor.root.position;
     let moving = false;
+    if (!actor.giveUpAt) actor.giveUpAt = time + 24;
     if (reduce.matches) {
-      if (destination.landing) position.copy(destination.landing);
-      else position.set(destination.ground.x, 0, destination.ground.z);
+      const point = landing ?? visit?.exit ?? ground;
+      position.set(point.x, landing?.y ?? 0, point.z);
       actor.needsRoute = false;
       actor.jump = undefined;
-      actor.perch = destination.landing ? destination.ground : undefined;
+      actor.perch = landing ? ground : undefined;
+      actor.crossed = !!visit?.exit;
+      actor.path = [];
+      actor.velocity.x = actor.velocity.z = 0;
     } else if (actor.jump) {
       const jump = actor.jump;
       jump.elapsed += dt;
       const p = clamp(jump.elapsed / jump.duration, 0, 1);
       position.lerpVectors(jump.from, jump.to, p);
-      position.y += (.27 + Math.max(0, jump.to.y - jump.from.y) * .17) * 4 * p * (1 - p);
+      position.y += jump.arc * 4 * p * (1 - p);
+      moving = jump.arc === 0;
       if (p === 1) actor.jump = undefined;
     } else if (actor.needsRoute) {
       if (actor.perch) {
@@ -240,7 +285,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
           const free = nearestFloor(position, obstacles);
           position.set(free.x, 0, free.z);
         }
-        actor.path = walkingRoute(position, destination.ground, obstacles);
+        actor.path = walkingRoute(position, ground, obstacles);
         actor.needsRoute = false;
       }
     } else if (actor.path.length > 0) {
@@ -254,38 +299,46 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         actor.root.rotation.y += Math.atan2(Math.sin(step.heading - actor.root.rotation.y), Math.cos(step.heading - actor.root.rotation.y))
           * (1 - Math.exp(-actor.profile.turnSpeed * dt));
       }
-    } else if (destination.landing && !actor.perch && distance(position, destination.ground) < .24) {
-      actor.perch = destination.ground;
-      jumpTo(actor, destination.landing);
+    } else if (distance(position, ground) < .30) {
+      if (landing && !actor.perch) {
+        actor.perch = ground;
+        jumpTo(actor, new T.Vector3(landing.x, landing.y, landing.z));
+      } else if (visit?.exit && !actor.crossed) {
+        actor.crossed = true;
+        jumpTo(actor, new T.Vector3(visit.exit.x, 0, visit.exit.z), true);
+      }
     }
 
-    const rest = !moving && !actor.jump && destination.pose === 'rest';
-    const play = !reduce.matches && !moving && !actor.jump && destination.pose === 'play';
-    actor.resting = rest;
-    actor.setPose(rest ? 'rest' : moving ? 'walk' : 'idle', time);
-    actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, rest && !reduce.matches, play);
+    const settled = !actor.needsRoute && !actor.jump && actor.path.length === 0
+      && distance(position, visit?.exit && actor.crossed ? visit.exit : landing && actor.perch ? landing : ground) < .32;
+    const using = visit && (settled || (actor.crossed && actor.jump?.arc === 0));
+    const use = using ? furnitureUse(visit.item) : undefined;
+    const kind = use?.kind === 'tunnel' && !visit?.exit ? 'sniff' : use?.kind;
+    actor.usingItem = using ? visit.item : undefined;
+    if (using && !landing && !visit.exit) {
+      const heading = Math.atan2(visit.focus.x - position.x, visit.focus.z - position.z);
+      const turn = heading - actor.root.rotation.y;
+      actor.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (reduce.matches ? 1 : 1 - Math.exp(-6 * dt));
+    }
+    const label = use ? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity)
+      : visit && destination.requested ? `A caminho · ${furniture[visit.item].name}` : '';
+    const caption = label ? `${cats[actor.id].name} · ${label}` : cats[actor.id].name;
+    if (actor.label.textContent !== caption) actor.label.textContent = caption;
+    actor.label.classList.toggle('is-using', !!using);
+    actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, kind === 'rest', kind === 'play' && !reduce.matches,
+      kind === 'drink' || kind === 'eat' ? 'sip' : kind === 'sniff' ? 'sniff' : kind === 'tunnel' && moving ? 'crawl' : undefined);
     const bob = actor.root.position.y > .03 ? .08 : 0;
     actor.shadow.position.y = .014 - position.y;
     actor.shadow.scale.set(.38 + bob * .12, .25 + bob * .06, 1);
 
-    const currentTarget = actor.target;
-    const settled = currentTarget && !actor.needsRoute && !actor.jump && actor.path.length === 0
-      && Math.hypot(actor.velocity.x, actor.velocity.z) < .08
-      && (!currentTarget.landing || !!actor.perch);
-    if (settled && currentTarget) {
+    if (settled) {
       if (!actor.decisionAt) {
-        const pause = currentTarget.pose === 'rest' ? 4.5 : currentTarget.pose === 'play' ? 2.2 : 1.6;
-        actor.decisionAt = time + pause + nextRandom(actor) * (2.5 + (1 - actor.genes.energy) * 2.5);
+        actor.decisionAt = time + (use?.duration ?? 1.6) + nextRandom(actor) * 2.5;
       } else if (time >= actor.decisionAt) {
-        const neighbors = Array.from(actors.values()).filter(other => other !== actor)
-          .map(other => ({ x: other.root.position.x, z: other.root.position.z }));
-        const intent = chooseAutonomousIntent(actor.id, { x: position.x, z: position.z }, options!.game.layout,
-          obstacles, () => nextRandom(actor), neighbors, actor.genes);
-        actor.target = { ...intent, pose: intent.pose };
-        actor.path = [];
-        actor.needsRoute = true;
-        actor.decisionAt = 0;
+        roam(actor, options!.game);
       }
+    } else if (!actor.jump && (time >= actor.giveUpAt || (!actor.needsRoute && !actor.path.length))) {
+      roam(actor, options!.game);
     }
   }
 
@@ -323,8 +376,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
 
     const time = milliseconds / 1000;
+    const activeProps = new Set<FurnitureId>();
     for (const actor of actors.values()) {
       updateActor(actor, dt, time);
+      if (actor.usingItem) activeProps.add(actor.usingItem);
       const { x, y, z } = actor.root.position;
       const room = z < 0 ? (x < 0 ? 'kitchen' : 'bedroom') : (x < 0 ? 'living' : 'garden');
       if (room !== actor.room) {
@@ -335,6 +390,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
       actor.label.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -100%)`;
     }
+    for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
     if (hoveredCat) {
       catHighlight.position.copy(hoveredCat.root.position);
       catHighlight.position.y += .025;
@@ -515,12 +571,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   return {
     sync(next: WorldOptions) {
+      const previousRequest = options?.request;
       options = next;
       if (next.editing) showCatHighlight(undefined);
       const decor = JSON.stringify(slots.map(slot => next.game.layout[slot.id] ?? null));
       if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
       const plan = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
       if (plan !== previousPlan) { previousPlan = plan; setTargets(next.game); }
+      if (next.request && next.request !== previousRequest) invite(next.request, next.game);
       refreshPlacements();
     },
     dispose() {

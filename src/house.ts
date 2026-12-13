@@ -64,4 +64,6 @@ export const dimensions = {
   bowl: [.76, .74, 0], steps: [1.42, 1.05, .73], tunnel: [1.62, .94, 0], rug: [1.65, 1.18, .04],
   puzzle: [.86, .78, 0], grass: [1.14, .63, 0], bench: [1.64, .74, .66], water: [.84, .74, 0],
   crate: [1.16, .89, .56], lantern: [.57, .6, 0], planter: [1.38, .8, 0], stool: [.86, .84, .68],
+  cardboard: [1.37, 1.12, .12], yarn: [.78, .68, 0], hammock: [1.57, 1.08, .44], mat: [1.36, .94, 0],
+  track: [1.36, 1.36, 0], feeder: [1.24, .70, 0], tower: [1.50, 1.15, 1.52], bell: [.92, .76, 0],
 } as const satisfies Record<FurnitureId, readonly [number, number, number]>;

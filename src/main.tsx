@@ -15,6 +15,7 @@ import { CatPlayDialog } from './CatPlayDialog.tsx';
 import { areas, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
+import { furnitureUse, type FurnitureRequest } from './furnitureUse.ts';
 import './styles.css';
 
 const icons = {
@@ -287,15 +288,14 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
   id: FurnitureId; game: GameState; now: number; feedback: string; onSelect: (id: FurnitureId) => void;
   onCare: (action: CareAction) => void;
 }) {
-  const [selection, setSelection] = useState('');
+  const [selection, setSelection] = useState<CatId | ''>('');
   const item = furniture[id];
   const owned = game.owned.includes(id);
   const placed = slots.find(slot => slot.id === findItem(game.layout, id));
   const locked = !owned && houseProgress(game).level < item.level;
   const short = !owned && game.coins < item.cost;
   const interested = game.residents.filter(cat => knownFavorites(game, cat).includes(id));
-  const users = placed ? game.residents.filter(cat => activityFor(cat, game.layout, Math.max(1, game.cycle)).slot === placed.id) : [];
-  const trainee = game.residents.find(cat => cat === selection);
+  const trainee = game.residents.find(cat => cat === selection) ?? game.residents[0];
   const wait = trainee ? Math.ceil(careWait(game, trainee, now) / 1_000) : 0;
   const training = trainee ? interested.includes(trainee) : false;
   return <div className="inspector-body">
@@ -303,9 +303,9 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
       <div><p>{placed ? `${areas[placed.area].name} · ${placed.name}` : (owned ? 'No inventário' : 'Catálogo de objetos')}</p><h2 id="inspection-title">{item.name}</h2></div>
     </div>
     <p className="inspector-advice">{item.detail}</p>
-    {(users.length > 0 || interested.length > 0) && <div className="training-progress">
-      <strong>{users.length ? 'Usando agora' : 'Interesse dos gatos'}</strong>
-      <p>{(users.length ? users : interested).map(id => cats[id].name).join(', ')}</p>
+    {interested.length > 0 && <div className="training-progress">
+      <strong>Interesse dos gatos</strong>
+      <p>{interested.map(id => cats[id].name).join(', ')}</p>
     </div>}
     <div className="inspector-actions">
       <button className="button button--primary" disabled={locked || short} onClick={() => onSelect(id)}>
@@ -315,9 +315,8 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
       </button>
     </div>
     {placed && <div className="bond-experiment">
-      <label>Gato para experimentar
-        <select value={trainee ?? ''} onChange={event => setSelection(event.currentTarget.value)}>
-          <option value="">Escolha um gato</option>
+      <label>Qual gato você quer convidar?
+        <select value={trainee ?? ''} onChange={event => setSelection(game.residents.find(cat => cat === event.currentTarget.value) ?? '')}>
           {game.residents.map(cat => <option key={cat} value={cat}>{cats[cat].name}</option>)}
         </select>
       </label>
@@ -327,7 +326,7 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
           if (training) onCare({ type: 'care', cat: trainee, activity: 'practice', item: id });
           else onCare({ type: 'care', cat: trainee, activity: 'explore', item: id });
         }}>
-        <Icon name="spark" /> {training ? 'Treinar' : 'Apresentar'}
+        <Icon name="spark" /> {furnitureUse(id).action}
       </button>
     </div>}
     {feedback && <p className="inspector-status" role="status">{feedback}</p>}
@@ -409,6 +408,7 @@ function App() {
   const [filter, setFilter] = useState<'all' | 'owned' | 'shop'>('all');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; at: number } | null>(null);
+  const [furnitureRequest, setFurnitureRequest] = useState<FurnitureRequest | null>(null);
   const [interacting, setInteracting] = useState<CatId | null>(null);
   const [skillGain, setSkillGain] = useState<number>();
   const [levelUp, setLevelUp] = useState<number | null>(null);
@@ -418,7 +418,7 @@ function App() {
   const remaining = progress.next ? progress.next - progress.points : 0;
   const selectedSlot = selected ? findItem(game.layout, selected) : undefined;
   const purchaseItem = pendingPurchase ? furniture[pendingPurchase] : null;
-  const starterItems: FurnitureId[] = ['toy', 'scratcher', 'pillow', 'bed'];
+  const starterItems: FurnitureId[] = ['toy', 'scratcher', 'pillow', 'bed', 'cardboard', 'yarn'];
   const dockItems = furnitureIds.filter(id => game.owned.includes(id) || starterItems.includes(id));
   const waiting = game.visitors[0];
   const visitorOpen = inspection?.kind === 'cat' && game.visitors.some(id => id === inspection.id);
@@ -437,6 +437,12 @@ function App() {
     if (level > seenLevel.current) setLevelUp(level);
     seenLevel.current = level;
   }, [game]);
+
+  useEffect(() => {
+    if (!furnitureRequest) return;
+    const timeout = window.setTimeout(() => setFurnitureRequest(null), 28_000);
+    return () => window.clearTimeout(timeout);
+  }, [furnitureRequest]);
 
   useEffect(() => {
     if (!audio.settings.effects || game.residents.length === 0) return;
@@ -465,6 +471,7 @@ function App() {
     setInteracting(null);
     setSkillGain(undefined);
     setPendingPurchase(null);
+    if (next !== 'house') setFurnitureRequest(null);
     if (next !== tab) setZoom(1);
     setTab(next);
     window.scrollTo(0, 0);
@@ -550,7 +557,7 @@ function App() {
     }
   }
 
-  async function care(action: CareAction) {
+  async function care(action: CareAction, inviteOnMap = false) {
     const result = await dispatch(action);
     if (!result) return;
     const { cat, activity } = action;
@@ -570,7 +577,7 @@ function App() {
     const xp = (after.attributes[cat] ?? 0) - (before.attributes[cat] ?? 0);
     const firstPet = activity === 'pet' && before.album.bond === undefined;
     const coins = CARE_REWARD[activity] + (firstPet ? scenes.bond.reward : 0);
-    const gains = [affection ? `+${affection} afeto` : '', xp ? `+${xp} XP` : '', `+${coins} moedas`].filter(Boolean);
+    const gains = [affection ? `+${affection} afeto` : '', xp ? `+${xp} XP` : '', `+${coins} ${coins === 1 ? 'moeda' : 'moedas'}`].filter(Boolean);
     const unlocked = bond.level !== oldBond.level ? ` Nível ${bond.level} de afeto alcançado.` : '';
     let reaction = `♥ ${profile.name} recebeu carinho.`;
     if (activity === 'practice') reaction = `✦ ${profile.name} praticou ${profile.attribute.toLowerCase()}.`;
@@ -578,6 +585,15 @@ function App() {
     if (activity === 'explore') reaction = xp
       ? `✦ ${profile.name} gostou de experimentar esse objeto.`
       : `♥ ${profile.name} cheirou o objeto e preferiu sua companhia.`;
+    if (inviteOnMap && 'item' in action && action.item) {
+      const slot = findItem(after.layout, action.item);
+      if (slot) {
+        changeTab('house');
+        navigateMap('all');
+        setFurnitureRequest({ cat, item: action.item });
+        reaction = `Convite para ${profile.name} · ${furniture[action.item].name}.`;
+      }
+    }
     const points = gains.length ? ` ${gains.join(' · ')}.` : '';
     setFeedback({ at: Date.now(), text: `${reaction}${points}${unlocked}` });
   }
@@ -648,16 +664,17 @@ function App() {
               <h1>{residents.slice(0, 2).map((id, index) => <span key={id}>
                 <button onClick={() => inspect({ kind: 'cat', id })}>{cats[id].name}</button>{index === 0 ? ' está ' : ', '}{catRoom(game, id, rooms[id])}.{index === 0 && ' '}
               </span>)}</h1>
-              <p>Toque em um gato ou objeto para chegar mais perto.</p>
+              {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
+                : <p>Toque em um gato ou objeto para chegar mais perto.</p>}
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
-                editing={decorating} selected={decorating ? selected : null}
+                editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
               skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={openPlay}
-              onAlbum={() => changeTab('album')} onCare={care} onAdopt={adopt} />}
+              onAlbum={() => changeTab('album')} onCare={action => void care(action, true)} onAdopt={adopt} />}
           </div>
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
@@ -742,7 +759,7 @@ function App() {
       onHome={() => { changeTab('house'); navigateMap('all'); }} />}
     {!playId && dialogInspection && <Inspector key={`${dialogInspection.kind}-${dialogInspection.id}`} inspection={dialogInspection} game={game} now={now}
       feedback={feedback?.text ?? ''} reactionKey={feedback?.at}
-      onClose={() => setInspection(null)} onSelect={select} onCare={care} onAdopt={adopt} />}
+      onClose={() => setInspection(null)} onSelect={select} onCare={action => void care(action, true)} onAdopt={adopt} />}
     {recap && <RecapDialog recap={recap} onClose={() => { changeTab('house'); setEditing(false); navigateMap('all'); void dispatch({ type: 'dismiss-recap' }); }}
       onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
