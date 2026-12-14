@@ -5,7 +5,7 @@ const storageKey = 'casa-de-bigodes:audio:v3';
 const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:v1'] as const;
 type Settings = { music: boolean; effects: boolean; musicVolume: number; catVolume: number };
 export type SoundMode = 'all' | 'cats' | 'silent';
-export type SoundEffect = 'move' | 'adopt' | 'reward';
+export type SoundEffect = 'move' | 'adopt' | 'reward' | 'achievement';
 export type CatVoice = 'meow' | 'purr' | 'chirp';
 
 const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
@@ -143,6 +143,7 @@ function makeEngine() {
       const now = context.currentTime + .012;
       const notesByEffect: Record<SoundEffect, number[]> = {
         move: [392, 523.25], adopt: [523.25, 659.25, 783.99], reward: [659.25, 783.99],
+        achievement: [587.33, 739.99, 880, 1174.66],
       };
       notesByEffect[effect].forEach((pitch, index) => tone(context, effects, pitch, now + index * .085, .24, .23, index ? 'sine' : 'triangle'));
     },
@@ -212,7 +213,7 @@ export function useAudio() {
   }
 
   function play(effect: SoundEffect) {
-    if (settings.music && settings.effects) activate().play(effect);
+    if (settings.effects) activate().play(effect);
   }
 
   function playCat(cat: CatId, voice: CatVoice) {

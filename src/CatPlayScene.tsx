@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
 import { Sprite } from './Art.tsx';
-import { cats, type CatId } from './catalog.ts';
+import { type CatId } from './catalog.ts';
 import { type AreaId } from './house.ts';
 import { makeCat, Models } from './houseModels.ts';
 
@@ -191,16 +191,16 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
   </>;
 }
 
-export function CatPlayScene({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; canPlay: boolean; onCatch: () => void }) {
+export function CatPlayScene({ id, name, area, canPlay, onCatch }: { id: CatId; name: string; area: AreaId; canPlay: boolean; onCatch: () => void }) {
   const [caught, setCaught] = useState(false);
   useEffect(() => { if (canPlay) setCaught(false); }, [canPlay]);
-  const message = caught ? `${cats[id].name} pegou a pena!` : canPlay ? `Arraste a pena para ${cats[id].name} perseguir.`
-    : `${cats[id].name} está descansando. A brincadeira volta em instantes.`;
+  const message = caught ? `${name} pegou a pena!` : canPlay ? `Arraste a pena para ${name} perseguir.`
+    : `${name} está descansando. A brincadeira volta em instantes.`;
   const catchToy = () => {
     setCaught(true);
     onCatch();
   };
-  return <section className="cat-play" aria-label={`Brincar com ${cats[id].name}`}>
+  return <section className="cat-play" aria-label={`Brincar com ${name}`}>
     <div className="cat-play-canvas">
       <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 2.45, 4.7], rotation: [-.38, 0, 0], fov: 34, near: .1, far: 30 }}
         fallback={<div className="cat-play-fallback"><Sprite id={id} /><p>A cena 3D está indisponível.</p></div>}>

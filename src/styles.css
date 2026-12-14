@@ -1122,6 +1122,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .photo-art > span:not(.sprite) { font: 400 76px var(--serif); color: var(--muted); }
 .photo-copy { align-self: end; padding: 8px 10px 12px; text-align: center; }
 .photo-copy h2 { font: 400 25px var(--serif); }
+.photo-reward { display: inline-block; margin-top: 9px; color: #68794f; font-size: 12px; font-weight: 700; }
 
 .app--welcome .home-layout { grid-template-columns: minmax(270px, .37fr) minmax(0, 1fr); }
 .app--welcome .world-panel { grid-column: 2; }
@@ -1139,6 +1140,16 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .welcome-copy p { max-width: 300px; margin: 24px 0; font-size: 17px; line-height: 1.65; }
 .welcome-copy .button { min-width: 195px; min-height: 56px; }
 .welcome-copy small { display: block; margin-top: 22px; color: var(--muted); font-size: 14px; }
+.adoption-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 16px 0; }
+.adoption-choice { display: grid; justify-items: center; gap: 5px; min-width: 0; padding: 9px; border: 1px solid #d8d3c5; border-radius: 17px; color: var(--green); background: #fbf8ef; text-align: center; }
+.adoption-choice--selected { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: #edf0e4; }
+.adoption-art { display: grid; width: 100%; height: 76px; place-items: center; overflow: hidden; border-radius: 12px; background: #eef0e5; }
+.adoption-art .sprite { width: 74px; }
+.adoption-choice strong { font-size: 12px; }
+.adoption-choice small { margin: 0; font-size: 10px; }
+.adoption-name { display: grid; gap: 6px; margin: 15px 0; color: var(--muted); font-size: 13px; }
+.adoption-name input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #d8d3c5; border-radius: 12px; color: var(--green); background: #fffdf8; font: inherit; }
+.welcome-copy .button:disabled { opacity: .5; cursor: not-allowed; }
 
 .recap {
   inset: 0 var(--gutter) 0 auto; width: clamp(295px, 27vw, 390px); padding: 56px 32px 28px;
@@ -1303,9 +1314,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
     margin: auto; padding: 12px 4px;
   }
   .welcome-brand { margin-bottom: 16px; }
-  .welcome-copy h1 { font-size: clamp(34px, 9vw, 44px); }
-  .welcome-copy p { margin: 15px 0; font-size: 15px; }
-  .welcome-copy small { margin-top: 12px; }
+  .welcome-copy h1 { font-size: clamp(31px, 8vw, 40px); }
+  .welcome-copy p { margin: 12px 0; font-size: 15px; }
+  .welcome-copy small { margin-top: 10px; }
+  .adoption-choices { margin: 10px 0; }
+  .adoption-art { height: 58px; }
+  .adoption-name { margin: 10px 0; }
+  .welcome-copy .button { min-height: 48px; }
   .app--recap { background: #b6c1a5; }
   .app--recap .world-panel { background: var(--canvas); }
   .app--recap .world-stage { height: clamp(210px, 32svh, 290px); }

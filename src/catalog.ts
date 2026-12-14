@@ -89,6 +89,18 @@ import type { SlotId } from './house.ts';
 export { slots, type SlotId } from './house.ts';
 
 export const visitors = {
+  canela: { verse: [
+    'Ouvi penas riscando o chão,',
+    'e vi um lugar para saltar.',
+    'Se a sala guardar uma surpresa,',
+    'talvez eu resolva ficar.',
+  ], items: ['scratcher', 'toy'] },
+  nina: { verse: [
+    'Um raio de sol atravessa a janela,',
+    'e há um lugar macio por ali.',
+    'Se a casa tiver um canto tranquilo,',
+    'posso cochilar perto de ti.',
+  ], items: ['pillow'], slot: 'window' },
   bento: { verse: [
     'Subo aos poucos, sem ter pressa.',
     'Do alto, farejo o jantar.',
@@ -119,25 +131,25 @@ export type VisitorId = keyof typeof visitors;
 export const visitorIds = Object.keys(visitors) as VisitorId[];
 
 export const scenes = {
-  home: { title: 'Primeiro dia em casa', text: 'Canela e Nina chegaram à sala.', hint: 'Comece a decorar sua sala.', art: 'nina', reward: 0 },
-  high: { title: 'A melhor vista', text: 'Canela conquistou o topo do arranhador.', hint: 'Deixe o arranhador disponível para Canela.', art: 'scratcher', reward: 6 },
-  sun: { title: 'Cochilo ao sol', text: 'Nina encontrou um raio de sol na almofada perto da janela.', hint: 'Mova a almofada para junto da janela.', art: 'pillow', reward: 10 },
-  hide: { title: 'O melhor esconderijo', text: 'Nina espiou a sala de dentro da toca de vime.', hint: 'Monte um refúgio no canto tranquilo com a toca.', art: 'bed', reward: 10 },
-  play: { title: 'Brincadeira a dois', text: 'Canela e Nina perseguiram a mesma pena.', hint: 'Deixe um brinquedo de penas na sala.', art: 'toy', reward: 12 },
-  bond: { title: 'Primeiro carinho', text: 'Uma pequena pausa para um cafuné.', hint: 'Abra a ficha de um gato e faça carinho.', art: 'canela', reward: 6 },
-  climb: { title: 'Degrau por degrau', text: 'Canela praticou um salto pela escadinha.', hint: 'Dê à Canela uma escadinha para praticar.', art: 'steps', reward: 14 },
-  snack: { title: 'Hora do lanche', text: 'Bento fez uma pausa para um petisco.', hint: 'Ofereça a tigela de petiscos ao Bento.', resident: 'bento', art: 'bowl', reward: 12 },
-  tunnel: { title: 'Do outro lado', text: 'Eclipse achou a saída do túnel.', hint: 'Deixe o túnel na sala para Eclipse.', resident: 'eclipse', art: 'tunnel', reward: 14 },
-  puzzle: { title: 'Mistério resolvido', text: 'Eclipse achou os petiscos escondidos.', hint: 'Deixe um quebra-cabeça de petiscos para Eclipse.', resident: 'eclipse', art: 'puzzle', reward: 18 },
-  rug: { title: 'O tapete mais macio', text: 'Nuvem escolheu seu novo lugar para cochilar.', hint: 'Deixe o tapete na sala para Nuvem.', resident: 'nuvem', art: 'rug', reward: 15 },
-  grass: { title: 'Uma selva particular', text: 'Pingo investigou cada folha do vaso.', hint: 'Deixe a graminha na sala para Pingo.', resident: 'pingo', art: 'grass', reward: 20 },
-  chase: { title: 'Quem pegou a pena?', text: 'Pingo saltou antes que a pena tocasse o chão.', hint: 'Deixe um brinquedo de penas para Pingo.', resident: 'pingo', art: 'pingo', reward: 20 },
-  'memory-canela': { title: 'Um salto de confiança', text: 'Canela pulou do alto e veio direto para o seu colo.', hint: 'Chegue ao nível 4 de afeto com Canela.', art: 'canela', reward: 12 },
-  'memory-nina': { title: 'Ronrom na janela', text: 'Nina encostou a testa na sua mão e voltou a dormir ao sol.', hint: 'Chegue ao nível 4 de afeto com Nina.', art: 'nina', reward: 12 },
-  'memory-bento': { title: 'O último petisco', text: 'Depois de guardar o último petisco, Bento escolheu ficar ao seu lado.', hint: 'Chegue ao nível 4 de afeto com Bento.', resident: 'bento', art: 'bento', reward: 12 },
-  'memory-eclipse': { title: 'A saída secreta', text: 'Eclipse saiu de fininho e cutucou sua mão com o nariz.', hint: 'Chegue ao nível 4 de afeto com Eclipse.', resident: 'eclipse', art: 'eclipse', reward: 12 },
-  'memory-nuvem': { title: 'Uma soneca em dupla', text: 'Nuvem abriu espaço no tapete e encostou em você para dormir.', hint: 'Chegue ao nível 4 de afeto com Nuvem.', resident: 'nuvem', art: 'nuvem', reward: 12 },
-  'memory-pingo': { title: 'É a sua vez', text: 'Pingo deixou a pena aos seus pés e esperou você entrar na brincadeira.', hint: 'Chegue ao nível 4 de afeto com Pingo.', resident: 'pingo', art: 'pingo', reward: 12 },
+  home: { title: 'Uma casa, um começo', text: 'Seu primeiro gato escolheu um cantinho para chamar de seu.', hint: 'Dê as boas-vindas ao primeiro morador.', art: 'nina', reward: 0 },
+  high: { title: 'Sentinela do alto', text: 'Lá do topo, Canela observou a casa inteira em silêncio.', hint: 'Deixe o arranhador acessível para Canela.', art: 'scratcher', reward: 6 },
+  sun: { title: 'Um raio só dela', text: 'Nina seguiu a faixa de sol até a almofada junto à janela.', hint: 'Posicione a almofada no lugar ensolarado da janela.', art: 'pillow', reward: 10 },
+  hide: { title: 'Segredo de vime', text: 'A toca virou esconderijo: dois olhos curiosos espiavam lá de dentro.', hint: 'Leve a toca para o canto tranquilo.', art: 'bed', reward: 10 },
+  play: { title: 'A pena fugitiva', text: 'Canela e Nina dispararam juntas atrás da mesma pena.', hint: 'Deixe o brinquedo de penas na casa.', art: 'toy', reward: 12 },
+  bond: { title: 'O primeiro ronrom', text: 'Um cafuné cuidadoso foi respondido com um ronrom baixinho.', hint: 'Faça carinho em um dos moradores.', art: 'canela', reward: 6 },
+  climb: { title: 'Escalada cuidadosa', text: 'Canela testou cada degrau antes de alcançar o ponto mais alto.', hint: 'Posicione uma escadinha para Canela praticar.', art: 'steps', reward: 14 },
+  snack: { title: 'Farejo premiado', text: 'Bento reconheceu o cheiro dos petiscos antes mesmo de chegar à tigela.', hint: 'Deixe a tigela de petiscos ao alcance de Bento.', resident: 'bento', art: 'bowl', reward: 12 },
+  tunnel: { title: 'A passagem escondida', text: 'Eclipse entrou na penumbra e reapareceu do outro lado do túnel.', hint: 'Prepare o túnel no canto tranquilo.', resident: 'eclipse', art: 'tunnel', reward: 14 },
+  puzzle: { title: 'Nariz de detetive', text: 'Depois de investigar cada abertura, Eclipse encontrou o petisco secreto.', hint: 'Deixe um quebra-cabeça de petiscos para Eclipse.', resident: 'eclipse', art: 'puzzle', reward: 18 },
+  rug: { title: 'Lugar reservado', text: 'Nuvem amassou o tapete com as patas e decidiu que aquele era seu lugar.', hint: 'Estenda o tapete para Nuvem descansar.', resident: 'nuvem', art: 'rug', reward: 15 },
+  grass: { title: 'Exploradora do jardim', text: 'Pingo examinou folha por folha do pequeno jardim da casa.', hint: 'Deixe um vaso de graminha para Pingo.', resident: 'pingo', art: 'grass', reward: 20 },
+  chase: { title: 'Salto no instante certo', text: 'Pingo pegou a pena no ar antes que ela tocasse o chão.', hint: 'Convide Pingo para brincar com as penas.', resident: 'pingo', art: 'pingo', reward: 20 },
+  'memory-canela': { title: 'Salto de confiança', text: 'Canela saltou do alto e pousou no seu colo sem hesitar.', hint: 'Fortaleça o vínculo com Canela até o nível 4.', art: 'canela', reward: 12 },
+  'memory-nina': { title: 'Ronrom compartilhado', text: 'Nina encostou a testa na sua mão e adormeceu ao seu lado.', hint: 'Fortaleça o vínculo com Nina até o nível 4.', art: 'nina', reward: 12 },
+  'memory-bento': { title: 'Companhia escolhida', text: 'Bento terminou o lanche e preferiu ficar ali, pertinho de você.', hint: 'Fortaleça o vínculo com Bento até o nível 4.', resident: 'bento', art: 'bento', reward: 12 },
+  'memory-eclipse': { title: 'Um toque discreto', text: 'Eclipse saiu do esconderijo só para encostar o focinho na sua mão.', hint: 'Fortaleça o vínculo com Eclipse até o nível 4.', resident: 'eclipse', art: 'eclipse', reward: 12 },
+  'memory-nuvem': { title: 'Espaço para dois', text: 'Nuvem abriu lugar no tapete e se aconchegou junto de você.', hint: 'Fortaleça o vínculo com Nuvem até o nível 4.', resident: 'nuvem', art: 'nuvem', reward: 12 },
+  'memory-pingo': { title: 'A brincadeira continua', text: 'Pingo largou a pena aos seus pés e esperou sua vez de brincar.', hint: 'Fortaleça o vínculo com Pingo até o nível 4.', resident: 'pingo', art: 'pingo', reward: 12 },
 } as const satisfies Record<string, { title: string; text: string; hint: string; art: CatId | FurnitureId; reward: number; resident?: VisitorId }>;
 
 export type SceneId = keyof typeof scenes;

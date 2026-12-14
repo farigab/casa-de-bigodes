@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { activityFor, findItem, type GameState } from './game.ts';
-import { catGenes, cats, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
+import { activityFor, catName, findItem, type GameState } from './game.ts';
+import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, type FurnitureRequest, type FurnitureVisit } from './furnitureUse.ts';
@@ -158,7 +158,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   function makeActor(id: CatId, n: number, genes: CatGenes = catGenes[id]): Actor {
     const cat = makeCat(id, model);
     const label = document.createElement('span');
-    label.textContent = cats[id].name;
+    label.textContent = catName(options?.game, id);
     labels.append(label);
     const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
@@ -322,7 +322,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     const label = use ? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity)
       : visit && destination.requested ? `A caminho · ${furniture[visit.item].name}` : '';
-    const caption = label ? `${cats[actor.id].name} · ${label}` : cats[actor.id].name;
+    const name = catName(options?.game, actor.id);
+    const caption = label ? `${name} · ${label}` : name;
     if (actor.label.textContent !== caption) actor.label.textContent = caption;
     actor.label.classList.toggle('is-using', !!using);
     actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, kind === 'rest', kind === 'play' && !reduce.matches,
