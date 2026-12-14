@@ -915,7 +915,7 @@ function App() {
                 <button onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>{index === 0 ? ' está ' : ', '}{catRoom(game, id, rooms[id])}.{index === 0 && ' '}
               </span>)}</h1>
               {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
-                : <p>Toque em um gato ou objeto para chegar mais perto.</p>}
+                : <p>Toque num móvel para convidar um gato a usá-lo, ou num gato para cuidar dele.</p>}
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
@@ -929,6 +929,7 @@ function App() {
           </div>
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
+            <p className="edit-hint">Escolha um móvel abaixo e toque num espaço destacado para colocá-lo. Para reorganizar, arraste um móvel no mapa.</p>
             <DecorationInventory items={dockItems} game={game} selected={selected} showUnlocks={nextCatalogUnlocks.length > 0}
               onItem={chooseDecoration} onCatalog={() => changeTab('catalog')} />
             {purchaseItem && pendingPurchase && <div className="edit-status">

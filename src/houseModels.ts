@@ -10,11 +10,23 @@ export class Models {
   private softSphere = new T.SphereGeometry(1, 28, 20);
   private cylinder = new T.CylinderGeometry(1, 1, 1, 20);
   private cone = new T.ConeGeometry(1, 1, 4);
-  private materials = new Map<string, T.MeshStandardMaterial>();
+  private materials = new Map<string, T.MeshToonMaterial>();
+  private toonGradient = new T.DataTexture(new Uint8Array([
+    170, 159, 145, 255,
+    218, 210, 193, 255,
+    255, 255, 255, 255,
+  ]), 3, 1, T.RGBAFormat);
   private extraMaterials: T.Material[] = [];
   private extra: T.BufferGeometry[] = [];
   private textures = new Map<string, T.Texture>();
   private croppedTextures: T.Texture[] = [];
+
+  constructor() {
+    this.toonGradient.minFilter = T.NearestFilter;
+    this.toonGradient.magFilter = T.NearestFilter;
+    this.toonGradient.generateMipmaps = false;
+    this.toonGradient.needsUpdate = true;
+  }
 
   texture(url: string) {
     let texture = this.textures.get(url);
@@ -38,7 +50,7 @@ export class Models {
   private mesh(parent: T.Object3D, geometry: T.BufferGeometry, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
     let material = this.materials.get(color);
     if (!material) {
-      material = new T.MeshStandardMaterial({ color, roughness: .82 });
+      material = new T.MeshToonMaterial({ color, gradientMap: this.toonGradient });
       this.materials.set(color, material);
     }
     const mesh = new T.Mesh(geometry, material);
@@ -131,6 +143,7 @@ export class Models {
     for (const material of this.materials.values()) material.dispose();
     for (const material of this.extraMaterials) material.dispose();
     for (const texture of [...this.textures.values(), ...this.croppedTextures]) texture.dispose();
+    this.toonGradient.dispose();
   }
 }
 
@@ -563,9 +576,25 @@ export function makeHouse(m: Models) {
   return g;
 }
 
-/** Shared articulated cat archetype. Every breed uses this same bone hierarchy;
- * coat, markings, and a few proportions are data-driven per cat. */
-export function makeCat(id: CatId, m: Models) {
+/** 2D cat art is layered over the projected world; this root keeps movement and hit testing in world space. */
+export function makeCat(_id: CatId, m: Models) {
+  const root = new T.Group();
+  root.name = 'CatRoot';
+  const shadow = m.circle(root, '#4d4539');
+  shadow.material.transparent = true;
+  shadow.material.opacity = 0;
+  shadow.material.depthWrite = false;
+  shadow.castShadow = false;
+  shadow.visible = false;
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = .014;
+  shadow.scale.set(.32, .17, 1);
+  function animate(_time: number, _moving: boolean, _resting: boolean, _playing: boolean, _action?: 'sip' | 'sniff' | 'crawl' | 'sit') { }
+  return { root, shadow, animate };
+}
+
+/** Procedural fallback retained for older preview callers. */
+export function makeCat3d(id: CatId, m: Models) {
   const root = new T.Group();
   root.name = 'CatRoot';
   const shadow = m.circle(root, '#4d4539');
@@ -692,20 +721,21 @@ export function makeCat(id: CatId, m: Models) {
       [0, .48 * breed.tailLength, -.10 * breed.tailLength]];
   m.tube(tailRoot, id === 'nina' || id === 'nuvem' ? coat.dark : coat.base, tailPoints, breed.tail);
   if (breed.bobtail) orb(tailRoot, coat.base, 0, .155, -.085, .085, .078, .075);
-  function animate(time: number, moving: boolean, resting: boolean, playing: boolean, action?: 'sip' | 'sniff' | 'crawl') {
+  function animate(time: number, moving: boolean, resting: boolean, playing: boolean, action?: 'sip' | 'sniff' | 'crawl' | 'sit') {
     const gait = moving ? time * 11 : 0;
     const crouch = resting ? .21 : action === 'crawl' ? .11 : action === 'sip' ? .08 : 0;
     torso.position.y = (moving ? Math.abs(Math.sin(gait * 2)) * .035 : Math.sin(time * 2 + id.length) * .012) - crouch;
     torso.rotation.z = resting ? -.07 : playing ? Math.sin(time * 5) * .10 : moving ? Math.sin(gait) * .045 : 0;
-    neck.rotation.x = resting ? .13 : action === 'sip' ? .62 + Math.sin(time * 9) * .08
+    neck.rotation.x = resting ? .13 : action === 'sit' ? -.08 + Math.sin(time * 1.5 + id.length) * .025
+      : action === 'sip' ? .62 + Math.sin(time * 9) * .08
       : action === 'sniff' ? .32 + Math.sin(time * 6) * .09 : action === 'crawl' ? .15
       : playing ? Math.sin(time * 6) * .12 : Math.sin(time * 1.5 + id.length) * .018;
     for (const [index, leg] of legs.entries()) {
-      const swing = resting ? (index < 2 ? -.9 : .95) : moving ? Math.sin(gait + leg.phase) * .47
+      const swing = resting ? (index < 2 ? -.9 : .95) : action === 'sit' ? (index < 2 ? .02 : .72) : moving ? Math.sin(gait + leg.phase) * .47
         : playing && index < 2 ? -.13 - Math.max(0, Math.sin(time * 6 + leg.phase)) * .48
         : action === 'sip' ? -.34 : 0;
       leg.upper.rotation.x = swing;
-      leg.lower.rotation.x = resting ? (index < 2 ? .55 : -.55)
+      leg.lower.rotation.x = resting ? (index < 2 ? .55 : -.55) : action === 'sit' ? (index < 2 ? .04 : -.78)
         : moving ? Math.max(0, Math.sin(gait + leg.phase + .9)) * .52 : 0;
     }
     tailRoot.rotation.x = Math.sin(time * (moving ? 5 : 1.7) + id.length) * (moving ? .18 : .12);

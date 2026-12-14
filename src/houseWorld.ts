@@ -7,6 +7,7 @@ import { furnitureUse, furnitureVisits, type FurnitureRequest, type FurnitureVis
 import { areaIds, areas, slotById, slots, type AreaId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { houseObstacles, nearestFloor, passable, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
+import { catSpriteAtlas, catSpriteCell, catWalkingAtlas, catWalkingRow } from './catArt.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
@@ -18,8 +19,8 @@ export type WorldOptions = { game: GameState; view: HouseView; zoom: number; edi
 type MotionTarget = { ground: Point; visit?: FurnitureVisit; requested?: boolean };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number; arc: number };
 type Actor = ReturnType<typeof makeCat> & {
-  label: HTMLSpanElement; room?: AreaId;
-  id: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
+  label: HTMLSpanElement; art: HTMLSpanElement; figure: HTMLSpanElement; illustration: HTMLSpanElement; room?: AreaId;
+  id: CatId; appearance: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
   crossed: boolean; usingItem?: FurnitureId; randomSeed: number;
 };
@@ -75,7 +76,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
   const lookAt = new T.Vector3(0, .14, 0);
-  const offset = new T.Vector3(9.5, 17, 19);
+  // A balanced orthographic camera gives the rooms the familiar 2D isometric read.
+  const offset = new T.Vector3(14.8, 14.8, 14.8);
+  const cameraRight = new T.Vector3();
+  const worldForward = new T.Vector3();
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
   const mouse = new T.Vector2();
@@ -157,14 +161,32 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   function makeActor(id: CatId, n: number, game: GameState, genes: CatGenes = catGenes[id]): Actor {
     const cat = makeCat(catAppearance(game, id), model);
+    const art = document.createElement('span');
+    art.className = 'world-cat-art';
+    art.setAttribute('aria-hidden', 'true');
+    const figure = document.createElement('span');
+    figure.className = 'world-cat-figure';
+    const illustration = document.createElement('span');
+    illustration.className = 'world-cat-illustration';
+    const appearance = catAppearance(game, id);
+    const [column, row] = catSpriteCell[appearance];
+    illustration.style.backgroundImage = `url("${catSpriteAtlas}")`;
+    illustration.style.backgroundPosition = `${column * 50}% ${row * 100}%`;
+    figure.append(illustration);
+    art.append(figure);
+    labels.append(art);
     const label = document.createElement('span');
     label.textContent = catName(options?.game, id);
     labels.append(label);
     const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
     cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
+    const hitArea = model.box(cat.root, '#ffffff', 0, .56, 0, .62, .95, .48) as T.Mesh;
+    hitArea.material = model.trackMaterial(new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    hitArea.castShadow = false;
+    hitArea.receiveShadow = false;
     scene.add(cat.root);
-    return { ...cat, id, label, path: [], needsRoute: true, genes, profile: profileForCat(id, genes),
+    return { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes),
       velocity: { x: 0, z: 0 }, decisionAt: 0, giveUpAt: 0, crossed: false,
       randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
   }
@@ -320,18 +342,47 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const turn = heading - actor.root.rotation.y;
       actor.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (reduce.matches ? 1 : 1 - Math.exp(-6 * dt));
     }
+    worldForward.set(Math.sin(actor.root.rotation.y), 0, Math.cos(actor.root.rotation.y));
+    const facing = worldForward.dot(cameraRight);
+    const wasFacingLeft = actor.figure.dataset.facing === 'left';
+    const facesLeft = facing < -.08 ? true : facing > .08 ? false : actor.figure.dataset.facing ? wasFacingLeft : facing < 0;
+    if (actor.figure.dataset.facing !== (facesLeft ? 'left' : 'right')) {
+      actor.figure.dataset.facing = facesLeft ? 'left' : 'right';
+      actor.figure.style.transform = `scaleX(${facesLeft ? -1 : 1})`;
+    }
     const label = use ? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity)
       : visit && destination.requested ? `A caminho · ${furniture[visit.item].name}` : '';
     const name = catName(options?.game, actor.id);
     const caption = label ? `${name} · ${label}` : name;
     if (actor.label.textContent !== caption) actor.label.textContent = caption;
+    const seated = using && kind === 'rest' && (visit?.item === 'bench' || visit?.item === 'stool');
     actor.label.classList.toggle('is-using', !!using);
-    actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, kind === 'rest', kind === 'play' && !reduce.matches,
-      kind === 'drink' || kind === 'eat' ? 'sip' : kind === 'sniff' ? 'sniff' : kind === 'tunnel' && moving ? 'crawl' : undefined);
-    const bob = actor.root.position.y > .03 ? .08 : 0;
-    actor.shadow.position.y = .014 - position.y;
-    actor.shadow.scale.set(.38 + bob * .12, .25 + bob * .06, 1);
-
+    actor.illustration.classList.toggle('is-walking', moving);
+    actor.illustration.classList.toggle('is-playing', kind === 'play');
+    actor.illustration.classList.toggle('is-resting', kind === 'rest' && !seated);
+    actor.illustration.classList.toggle('is-sitting', !!seated);
+    actor.illustration.classList.toggle('is-eating', kind === 'eat' || kind === 'drink');
+    const pose = moving || !!actor.jump || kind === 'play' || kind === 'climb' || kind === 'tunnel' ? 'walk' : 'sit';
+    if (actor.art.dataset.pose !== pose) {
+      actor.art.dataset.pose = pose;
+      const [column, row] = catSpriteCell[actor.appearance];
+      actor.illustration.style.backgroundImage = `url("${pose === 'walk' ? catWalkingAtlas : catSpriteAtlas}")`;
+      actor.illustration.style.backgroundSize = pose === 'walk' ? '400% 600%' : '300% 200%';
+      actor.illustration.style.backgroundPosition = pose === 'walk'
+        ? `0% ${(catWalkingRow[actor.appearance] / 5) * 100}%`
+        : `${column * 50}% ${row * 100}%`;
+      actor.art.dataset.walkFrame = '';
+    }
+    if (pose === 'walk' && !reduce.matches) {
+      const frameIndex = Math.floor(time * 8 + actor.id.length * .37) % 4;
+      if (actor.art.dataset.walkFrame !== String(frameIndex)) {
+        actor.art.dataset.walkFrame = String(frameIndex);
+        actor.illustration.style.backgroundPosition = `${frameIndex * (100 / 3)}% ${(catWalkingRow[actor.appearance] / 5) * 100}%`;
+      }
+    }
+    actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, kind === 'rest' && !seated, kind === 'play' && !reduce.matches,
+      seated ? 'sit' : kind === 'drink' || kind === 'eat' ? 'sip'
+        : kind === 'sniff' ? 'sniff' : kind === 'tunnel' && moving ? 'crawl' : undefined);
     if (settled) {
       if (!actor.decisionAt) {
         actor.decisionAt = time + (use?.duration ?? 1.6) + nextRandom(actor) * 2.5;
@@ -365,6 +416,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     camera.lookAt(lookAt);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    cameraRight.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
 
     if (mouseOverMap && !options?.editing && !drag && milliseconds >= nextHoverCheck) {
       nextHoverCheck = milliseconds + 40;
@@ -390,6 +442,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       projected.set(x, y + .8, z).project(camera);
       actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
       actor.label.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -100%)`;
+      projected.set(x, y + .22, z).project(camera);
+      actor.art.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
+      const artSize = Math.max(42, Math.min(88, 54 * scale));
+      actor.art.style.width = `${artSize}px`;
+      actor.art.style.height = `${artSize}px`;
+      actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
     }
     for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
     if (hoveredCat) {
