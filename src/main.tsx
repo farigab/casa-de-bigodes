@@ -12,11 +12,11 @@ import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
 import { HouseMap } from './HouseMap.tsx';
 import { CatPlayDialog } from './CatPlayDialog.tsx';
-import { areas, slotById, type AreaId, type HouseView } from './house.ts';
+import { areas, houseFeatures, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { CatModelPreview } from './CatModelPreview.tsx';
-import { furnitureUse, type FurnitureRequest } from './furnitureUse.ts';
+import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
 import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
@@ -616,7 +616,7 @@ function App() {
   const [filter, setFilter] = useState<'all' | 'owned' | 'shop'>('all');
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [feedback, setFeedback] = useState<{ text: string; at: number } | null>(null);
-  const [furnitureRequest, setFurnitureRequest] = useState<FurnitureRequest | null>(null);
+  const [furnitureRequest, setFurnitureRequest] = useState<HouseRequest | null>(null);
   const [interacting, setInteracting] = useState<CatId | null>(null);
   const [skillGain, setSkillGain] = useState<number>();
   const [levelUp, setLevelUp] = useState<number | null>(null);
@@ -768,7 +768,13 @@ function App() {
       setInspection(null);
       return;
     }
-    if (choice.kind === 'area') navigateMap(choice.id);
+    if (choice.kind === 'feature') {
+      setFurnitureRequest({ feature: choice.id, nonce: Date.now() });
+      setInspection(null);
+      setStatus(`${houseFeatures[choice.id].name} · um gato foi explorar.`);
+      setFeedback({ at: Date.now(), text: `${houseFeatures[choice.id].name}: um gato vai até lá interagir.` });
+    }
+    else if (choice.kind === 'area') navigateMap(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
     else if (choice.kind === 'move') void moveFurniture(choice.item, choice.slot);
     else if (choice.kind === 'move-start') {

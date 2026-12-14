@@ -3,26 +3,27 @@ import { activityFor, catAppearance, catName, findItem, type GameState } from '.
 import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
-import { furnitureUse, furnitureVisits, restingPose, type FurnitureRequest, type FurnitureVisit } from './furnitureUse.ts';
-import { areaIds, areas, slotById, slots, type AreaId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
+import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
+import { areaIds, areas, houseFeatures, slotById, slots, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseStyle, type CatPose } from './catArt.ts';
 
-export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
+export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId } | { kind: 'feature'; id: HouseFeatureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
-  selected: FurnitureId | null; request: FurnitureRequest | null };
+  selected: FurnitureId | null; request: HouseRequest | null };
 
-type MotionTarget = { ground: Point; visit?: FurnitureVisit; requested?: boolean };
+type HouseVisit = FurnitureVisit & { feature?: HouseFeatureId };
+type MotionTarget = { ground: Point; visit?: HouseVisit; requested?: boolean };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number; arc: number };
 type Actor = ReturnType<typeof makeCat> & {
   label: HTMLSpanElement; art: HTMLSpanElement; figure: HTMLSpanElement; illustration: HTMLSpanElement; room?: AreaId;
   id: CatId; appearance: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
-  crossed: boolean; usingItem?: FurnitureId; randomSeed: number;
+  crossed: boolean; usingItem?: FurnitureId; usingFeature?: HouseFeatureId; randomSeed: number;
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
   active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
@@ -59,7 +60,20 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   const model = new Models();
   const scene = new T.Scene();
-  scene.add(makeHouse(model));
+  const house = makeHouse(model);
+  scene.add(house);
+  const featureTargets = new T.Group();
+  for (const id of ['flowerbed', 'pond'] as const) {
+    const feature = houseFeatures[id];
+    const hitbox = new T.Mesh(model.trackGeometry(new T.BoxGeometry(feature.width, feature.height, feature.depth)),
+      model.trackMaterial(new T.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false, depthWrite: false })));
+    hitbox.position.set(feature.x, feature.height / 2, feature.z);
+    hitbox.userData.pick = { kind: 'feature', id } satisfies MapPick;
+    hitbox.castShadow = false;
+    hitbox.receiveShadow = false;
+    featureTargets.add(hitbox);
+  }
+  scene.add(featureTargets);
   scene.add(new T.HemisphereLight('#fff6e1', '#7e927a', 2.3));
   const sun = new T.DirectionalLight('#ffe7bb', 2.6);
   sun.position.set(-6, 14, 10);
@@ -199,7 +213,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.usingItem = undefined;
   }
 
-  function isAvailableVisit(visit: FurnitureVisit, game: GameState) {
+  function isAvailableVisit(visit: HouseVisit, game: GameState) {
+    if ('feature' in visit && visit.feature) return passable(visit.ground, obstacles)
+      && (!visit.exit || passable(visit.exit, obstacles));
     const slot = findItem(game.layout, visit.item);
     const site = slot && slotById.get(slot);
     return site && distance(site, visit.focus) < .01 && passable(visit.ground, obstacles)
@@ -211,6 +227,22 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const visits = furnitureVisits(item, slot, obstacles);
     visits.sort((a, b) => distance(from, a.ground) - distance(from, b.ground));
     return visits.find(visit => walkingRoute(from, visit.ground, obstacles).length > 0);
+  }
+
+  function closestFeatureVisit(actor: Actor, featureId: HouseFeatureId) {
+    const feature = houseFeatures[featureId];
+    const item = featureId === 'pond' ? 'water' : 'grass';
+    const center = { x: feature.x, z: feature.z };
+    const gap = .42;
+    const visits: HouseVisit[] = [
+      { item, feature: featureId, focus: center, ground: { x: center.x, z: center.z + feature.depth / 2 + gap } },
+      { item, feature: featureId, focus: center, ground: { x: center.x, z: center.z - feature.depth / 2 - gap } },
+      { item, feature: featureId, focus: center, ground: { x: center.x + feature.width / 2 + gap, z: center.z } },
+      { item, feature: featureId, focus: center, ground: { x: center.x - feature.width / 2 - gap, z: center.z } },
+    ];
+    const from = nearestFloor(actor.perch ?? actor.root.position, obstacles);
+    visits.sort((a, b) => distance(from, a.ground) - distance(from, b.ground));
+    return visits.find(visit => passable(visit.ground, obstacles) && walkingRoute(from, visit.ground, obstacles).length > 0);
   }
 
   function setTargets(game: GameState) {
@@ -240,7 +272,21 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     });
   }
 
-  function invite({ cat, item }: FurnitureRequest, game: GameState) {
+  function invite(request: HouseRequest, game: GameState) {
+    if ('feature' in request) {
+      const candidates = Array.from(actors.values()).flatMap(actor => {
+        const visit = closestFeatureVisit(actor, request.feature);
+        return visit ? [{ actor, visit, distance: distance(actor.perch ?? actor.root.position, visit.ground) }] : [];
+      }).sort((a, b) => a.distance - b.distance);
+      const selected = candidates[0];
+      if (!selected) return;
+      for (const other of actors.values()) {
+        if (other !== selected.actor && other.target?.visit?.feature === request.feature) roam(other, game);
+      }
+      assignTarget(selected.actor, { ground: selected.visit.ground, visit: selected.visit, requested: true });
+      return;
+    }
+    const { cat, item } = request;
     const actor = actors.get(cat);
     const slotId = findItem(game.layout, item);
     const slot = slotId && slotById.get(slotId);
@@ -334,7 +380,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const using = visit && (settled || (actor.crossed && actor.jump?.arc === 0));
     const use = using ? furnitureUse(visit.item) : undefined;
     const kind = use?.kind === 'tunnel' && !visit?.exit ? 'sniff' : use?.kind;
-    actor.usingItem = using ? visit.item : undefined;
+    actor.usingItem = using && !visit.feature ? visit.item : undefined;
+    actor.usingFeature = using ? visit.feature : undefined;
     if (using && !landing && !visit.exit) {
       const heading = Math.atan2(visit.focus.x - position.x, visit.focus.z - position.z);
       const turn = heading - actor.root.rotation.y;
@@ -348,8 +395,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.figure.dataset.facing = facesLeft ? 'left' : 'right';
       actor.figure.style.transform = `scaleX(${facesLeft ? -1 : 1})`;
     }
-    const label = use ? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity)
-      : visit && destination.requested ? `A caminho · ${furniture[visit.item].name}` : '';
+    const featureActivity = visit?.feature === 'pond' ? 'Bebendo água do lago'
+      : visit?.feature === 'flowerbed' ? 'Farejando as flores' : undefined;
+    const label = use ? (featureActivity ?? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity))
+      : visit && destination.requested ? `A caminho · ${visit.feature ? houseFeatures[visit.feature].name : furniture[visit.item].name}` : '';
     const name = catName(options?.game, actor.id);
     const caption = label ? `${name} · ${label}` : name;
     if (actor.label.textContent !== caption) actor.label.textContent = caption;
@@ -473,9 +522,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
     const time = milliseconds / 1000;
     const activeProps = new Set<FurnitureId>();
+    const activeFeatures = new Set<HouseFeatureId>();
     for (const actor of actors.values()) {
       updateActor(actor, dt, time);
       if (actor.usingItem) activeProps.add(actor.usingItem);
+      if (actor.usingFeature) activeFeatures.add(actor.usingFeature);
     }
     resolveCatContacts();
     for (const actor of actors.values()) {
@@ -496,6 +547,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
     }
     for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
+    const featureReact = house.userData.featureReact as Partial<Record<HouseFeatureId, (time: number, active: boolean) => void>>;
+    for (const id of ['flowerbed', 'pond'] as const) featureReact[id]?.(reduce.matches ? 0 : time, !reduce.matches && activeFeatures.has(id));
     if (hoveredCat) {
       catHighlight.position.copy(hoveredCat.root.position);
       catHighlight.position.y += .025;
@@ -534,7 +587,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function houseTargets() {
-    return [...Array.from(actors.values(), actor => actor.root), ...props.values()];
+    return [...Array.from(actors.values(), actor => actor.root), ...props.values(), ...featureTargets.children];
   }
 
   function pickTarget(objects: T.Object3D[]) {

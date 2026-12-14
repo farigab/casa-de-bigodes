@@ -1,4 +1,4 @@
-import { dimensions, houseWalls, slots, type Obstacle, type Point } from './house.ts';
+import { dimensions, houseFeatures, houseWalls, slots, type Obstacle, type Point } from './house.ts';
 import type { Layout } from './game.ts';
 
 const columns = 32;
@@ -8,7 +8,9 @@ const origin = { x: -7.75, z: -6.75 };
 export const catBodyRadius = .22;
 
 export function houseObstacles(layout: Layout): Obstacle[] {
-  const obstacles = [...houseWalls];
+  const obstacles = [...houseWalls, ...Object.values(houseFeatures).map(feature => ({
+    x: feature.x, z: feature.z, halfWidth: feature.width / 2, halfDepth: feature.depth / 2,
+  }))];
   for (const slot of slots) {
     const item = layout[slot.id];
     if (!item || item === 'rug' || item === 'mat') continue;

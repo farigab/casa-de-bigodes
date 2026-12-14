@@ -48,6 +48,11 @@ export const slotById = new Map(slots.map(slot => [slot.id, slot]));
 
 export type Point = { x: number; z: number };
 export type Obstacle = { x: number; z: number; halfWidth: number; halfDepth: number };
+export const houseFeatures = {
+  flowerbed: { name: 'Canteiro de flores', x: 6.58, z: 1.02, width: 1.45, depth: 1.04, height: .82 },
+  pond: { name: 'Lago', x: 5.55, z: 5.52, width: 1.12, depth: .67, height: .48 },
+} as const;
+export type HouseFeatureId = keyof typeof houseFeatures;
 export const houseWalls: Obstacle[] = [
   { x: -6.15, z: 0, halfWidth: 1.85, halfDepth: .11 },
   // Open two doorways in the cross wall so all four rooms connect.

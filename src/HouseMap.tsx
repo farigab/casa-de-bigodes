@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
-import type { FurnitureRequest } from './furnitureUse.ts';
+import type { HouseRequest } from './furnitureUse.ts';
 import { catAppearance, catName, findItem, offlineTaskInfo, offlineTaskKinds, taskReward, type GameState, type OfflineTaskKind } from './game.ts';
 import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 
 type Props = {
   game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
-  request: FurnitureRequest | null;
+  request: HouseRequest | null;
   taskMode: boolean; taskKind: OfflineTaskKind; now: number;
   onTaskMode: (enabled: boolean) => void; onTaskKind: (kind: OfflineTaskKind) => void;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
@@ -142,7 +142,7 @@ export function HouseMap({ game, view, zoom, editing, selected, request, taskMod
               const item = game.layout[slot.id];
               const enabled = editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
               const label = item ? furniture[item].name : slot.name;
-              const invited = !editing && item && request?.item === item ? catName(game, request.cat) : '';
+              const invited = !editing && item && request && 'item' in request && request.item === item ? catName(game, request.cat) : '';
               return <button type="button" key={slot.id} disabled={!enabled} data-invited={!!invited || undefined}
                 aria-label={`${areas[area].name} · ${slot.name}${item ? ` · ${label}` : ''}${invited ? ` · Convite para ${invited}` : ''}`}
                 onClick={() => editing ? onPick({ kind: 'slot', id: slot.id }) : item && onPick({ kind: 'item', id: item })}>

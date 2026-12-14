@@ -1,9 +1,11 @@
 import type { CatId, FurnitureId } from './catalog.ts';
-import { dimensions, type Obstacle, type Point, type Slot } from './house.ts';
+import { dimensions, type HouseFeatureId, type Obstacle, type Point, type Slot } from './house.ts';
 import { passable } from './houseNavigation.ts';
 
 type UseKind = 'rest' | 'climb' | 'play' | 'sniff' | 'drink' | 'eat' | 'tunnel';
 export type FurnitureRequest = { cat: CatId; item: FurnitureId };
+export type FeatureRequest = { feature: HouseFeatureId; nonce: number };
+export type HouseRequest = FurnitureRequest | FeatureRequest;
 
 const useByItem = {
   scratcher: 'climb', pillow: 'rest', bed: 'rest', toy: 'play', bowl: 'eat', steps: 'climb',

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { CatId, FurnitureId } from './catalog.ts';
-import { areaIds, areas, houseWalls } from './house.ts';
+import { areaIds, areas, houseFeatures, houseWalls, type HouseFeatureId } from './house.ts';
 
 export class Models {
   private rounded = new RoundedBoxGeometry(1, 1, 1, 2, .12);
@@ -503,6 +503,7 @@ function tree(m: Models, root: T.Group, x: number, z: number, scale: number) {
 
 export function makeHouse(m: Models) {
   const g = new T.Group();
+  const featureReact: Partial<Record<HouseFeatureId, (time: number, active: boolean) => void>> = {};
   m.box(g, '#a98764', 0, -.39, 0, 16.5, .64, 14.50);
   m.box(g, '#d2b089', 0, -.14, 0, 16.25, .20, 14.26);
   m.box(g, '#c5cea8', 0, -.72, 0, 21, .22, 18.3);
@@ -609,22 +610,41 @@ export function makeHouse(m: Models) {
     m.box(g, '#d7caa4', x, .023, z, .75, .069, .55).rotation.y = rot;
   }
   // A low garden bed, stepping-stone border and colorful flowers make the yard read as a garden.
-  m.box(g, '#8a6844', 6.58, .13, 1.02, 1.45, .24, 1.04);
-  m.box(g, '#58472f', 6.58, .27, 1.02, 1.31, .06, .90);
+  const flowerbed = houseFeatures.flowerbed;
+  m.box(g, '#8a6844', flowerbed.x, .13, flowerbed.z, 1.45, .24, 1.04);
+  m.box(g, '#58472f', flowerbed.x, .27, flowerbed.z, 1.31, .06, .90);
+  const blossoms = new T.Group();
+  blossoms.name = 'FlowerbedBlossoms';
+  blossoms.position.set(flowerbed.x, 0, flowerbed.z);
+  g.add(blossoms);
   for (let i = 0; i < 12; i++) {
-    const x = 6.08 + (i % 4) * .34;
-    const z = .72 + Math.floor(i / 4) * .30;
-    m.orb(g, i % 3 === 0 ? '#e6a1a0' : i % 3 === 1 ? '#f1d27c' : '#c0a2d5', x, .51 + (i % 2) * .07, z, .12, .11, .12);
-    m.orb(g, '#f7edc9', x, .54 + (i % 2) * .07, z - .015, .04, .04, .04);
+    const x = (i % 4 - 1.5) * .34;
+    const z = (Math.floor(i / 4) - 1) * .30;
+    m.orb(blossoms, i % 3 === 0 ? '#e6a1a0' : i % 3 === 1 ? '#f1d27c' : '#c0a2d5', x, .51 + (i % 2) * .07, z, .12, .11, .12);
+    m.orb(blossoms, '#f7edc9', x, .54 + (i % 2) * .07, z - .015, .04, .04, .04);
   }
+  featureReact.flowerbed = (time, active) => { blossoms.rotation.z = active ? Math.sin(time * 5) * .055 : 0; };
   // A tiny pond and stepping stones create a second point of interest in the open lawn.
-  m.orb(g, '#816b4b', 5.55, .08, 5.52, 1.12, .13, .67);
-  m.orb(g, '#82bac1', 5.55, .15, 5.52, .98, .08, .54);
-  m.orb(g, '#c4e0d4', 5.31, .205, 5.39, .21, .018, .07);
-  for (const [x, z] of [[5.0, 5.17], [5.72, 5.79], [6.07, 5.20]]) {
-    m.orb(g, '#96ae6d', x, .26, z, .14, .24, .08).rotation.z = .3;
-    m.orb(g, '#b5c77e', x + .1, .24, z + .04, .12, .20, .07).rotation.z = -.35;
+  const pond = houseFeatures.pond;
+  const pondBody = new T.Group();
+  pondBody.name = 'PondWater';
+  pondBody.position.set(pond.x, 0, pond.z);
+  g.add(pondBody);
+  m.orb(pondBody, '#816b4b', 0, .08, 0, 1.12, .13, .67);
+  const water = m.orb(pondBody, '#82bac1', 0, .15, 0, .98, .08, .54);
+  m.orb(pondBody, '#c4e0d4', -.24, .205, -.13, .21, .018, .07);
+  const lilyPads = new T.Group();
+  lilyPads.name = 'PondLilyPads';
+  pondBody.add(lilyPads);
+  for (const [x, z] of [[-.55, -.35], [.17, .27], [.52, -.32]]) {
+    m.orb(lilyPads, '#96ae6d', x, .26, z, .14, .24, .08).rotation.z = .3;
+    m.orb(lilyPads, '#b5c77e', x + .1, .24, z + .04, .12, .20, .07).rotation.z = -.35;
   }
+  featureReact.pond = (time, active) => {
+    water.scale.x = .98 + Math.sin(time * 4) * (active ? .035 : .012);
+    water.scale.z = .54 + Math.sin(time * 3.2) * (active ? .025 : .008);
+    lilyPads.rotation.y = active ? Math.sin(time * 2.7) * .035 : 0;
+  };
   tree(m, g, 8.62, -.35, 1.13);
   tree(m, g, 8.84, 5.33, 1.17);
   tree(m, g, -8.71, 5.73, .85);
@@ -632,6 +652,7 @@ export function makeHouse(m: Models) {
     m.orb(g, '#7e9b5e', x, .16, z, .50, .45, .42);
     m.orb(g, '#9db470', x - .23, .40, z + .13, .28, .36, .28);
   }
+  g.userData.featureReact = featureReact;
   return g;
 }
 
