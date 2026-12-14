@@ -87,11 +87,23 @@ export function useGame(user: Account | null, authLoading = false) {
         if (!active) return;
         const restored = restoreGame(remote.state);
         if (!restored) throw new Error('O progresso da conta está em um formato inválido.');
+        // A tarefa é gravada localmente antes do envio em nuvem (que é adiado
+        // alguns milissegundos). Se a página for recarregada nesse intervalo,
+        // mantenha a tarefa mais recente em vez de apagá-la com o save antigo.
+        const local = readSave();
+        const tasks = { ...restored.tasks };
+        for (const [cat, localTask] of Object.entries(local?.tasks ?? {})) {
+          const remoteTask = tasks[cat as keyof typeof tasks];
+          if (localTask && (!remoteTask || localTask.startedAt > remoteTask.startedAt)) {
+            tasks[cat as keyof typeof tasks] = localTask;
+          }
+        }
+        const hydrated = { ...restored, tasks };
         try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(restored));
+          localStorage.setItem(SAVE_KEY, JSON.stringify(hydrated));
         } catch { setSaveFailed(true); }
-        latest.current = restored;
-        setGame(restored);
+        latest.current = hydrated;
+        setGame(hydrated);
         setNow(Date.now());
         cloudRevision.current = remote.revision;
         cloudReady.current = true;
