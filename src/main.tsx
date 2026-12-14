@@ -598,7 +598,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
 
 function App() {
   const auth = useAuth();
-  const { game, now, dispatch, saveFailed, cloudStatus, cloudError, retryCloudSync } = useGame(auth.user, auth.status === 'loading');
+  const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'cafe'>('house');
   const [editing, setEditing] = useState(false);
@@ -899,7 +899,7 @@ function App() {
             {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
             {atHome && !decorating && !panel && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
-              title={auth.user ? `Conta · sincronização: ${cloudStatus}` : 'Criar conta para salvar o progresso'}>
+              title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
               {auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}
             </button>
           </div>

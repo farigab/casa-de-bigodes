@@ -36,7 +36,6 @@ export function useGame(user: Account | null, authLoading = false) {
   const userRef = useRef(user);
   const cloudReady = useRef(false);
   const cloudOwner = useRef<string | null>(null);
-  const cloudRevision = useRef(0);
   const cloudBlocked = useRef(false);
   const cloudQueue = useRef<Promise<void>>(Promise.resolve());
   const cloudTaskQueue = useRef<Promise<unknown>>(Promise.resolve());
@@ -77,7 +76,6 @@ export function useGame(user: Account | null, authLoading = false) {
     cloudReady.current = false;
     cloudBlocked.current = false;
     cloudOwner.current = user?.id ?? null;
-    cloudRevision.current = 0;
     setCloudError('');
     if (!user) {
       setCloudStatus(authLoading ? 'loading' : 'guest');
@@ -108,7 +106,6 @@ export function useGame(user: Account | null, authLoading = false) {
         latest.current = hydrated;
         setGame(hydrated);
         setNow(Date.now());
-        cloudRevision.current = remote.revision;
         cloudReady.current = true;
         setCloudStatus('saved');
       } catch (reason) {
@@ -116,9 +113,8 @@ export function useGame(user: Account | null, authLoading = false) {
         if (reason instanceof ApiError && reason.status === 404) {
           try {
             const initial = latest.current;
-            const result = await api.putSave(initial, 0);
+            await api.putSave(initial);
             if (!active) return;
-            cloudRevision.current = result.revision;
             cloudReady.current = true;
             setCloudStatus('saved');
             return;
@@ -134,10 +130,10 @@ export function useGame(user: Account | null, authLoading = false) {
       }
     })();
     return () => { active = false; };
-  }, [user?.id, authLoading, cloudRetry]);
+  }, [user?.id, authLoading]);
 
   useEffect(() => {
-    if (!user || !cloudReady.current || cloudBlocked.current || cloudOwner.current !== user.id) return;
+    if (!user || !cloudReady.current || cloudOwner.current !== user.id) return;
     if (skipCloudSave.current === game) {
       skipCloudSave.current = null;
       return;
@@ -148,9 +144,9 @@ export function useGame(user: Account | null, authLoading = false) {
       setCloudStatus('saving');
       cloudQueue.current = cloudQueue.current.then(async () => {
         try {
-          const saved = await api.putSave(snapshot, cloudRevision.current);
+          const saved = await api.putSave(snapshot);
           if (cloudOwner.current !== user.id) return;
-          cloudRevision.current = saved.revision;
+          cloudBlocked.current = false;
           setCloudError('');
           setCloudStatus('saved');
         } catch (reason) {
@@ -158,6 +154,10 @@ export function useGame(user: Account | null, authLoading = false) {
           cloudBlocked.current = true;
           setCloudError(reason instanceof Error ? reason.message : 'Não foi possível sincronizar o progresso.');
           setCloudStatus('error');
+          cloudSaveTimer.current = window.setTimeout(() => {
+            cloudSaveTimer.current = null;
+            setCloudRetry(value => value + 1);
+          }, 3_000);
         }
       });
     }, 700);
@@ -165,7 +165,7 @@ export function useGame(user: Account | null, authLoading = false) {
       if (cloudSaveTimer.current !== null) window.clearTimeout(cloudSaveTimer.current);
       cloudSaveTimer.current = null;
     };
-  }, [game, user?.id]);
+  }, [game, user?.id, cloudRetry]);
 
   useEffect(() => {
     let visible = !document.hidden;
@@ -214,7 +214,6 @@ export function useGame(user: Account | null, authLoading = false) {
             action.type === 'task-assign' ? action.kind : null);
           if (cloudOwner.current !== userRef.current?.id) return null;
           const hydrated = { ...before, tasks: result.tasks, coins: before.coins + result.coinsAwarded };
-          cloudRevision.current = result.revision;
           cloudBlocked.current = false;
           setCloudError('');
           try {
@@ -243,7 +242,6 @@ export function useGame(user: Account | null, authLoading = false) {
 
   return {
     game, now, saveFailed, firstVisit, cloudStatus, cloudError,
-    retryCloudSync: () => setCloudRetry(value => value + 1),
     dispatch,
   };
 }

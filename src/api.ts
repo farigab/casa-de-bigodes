@@ -46,8 +46,8 @@ export const api = {
   },
   async logout() { return request<void>('/auth/logout', { method: 'POST' }); },
   async getSave() { return request<CloudSave>('/game/save'); },
-  async putSave(state: unknown, expectedRevision: number) {
-    return request<CloudSave>('/game/save', { method: 'PUT', body: JSON.stringify({ state, expectedRevision }) });
+  async putSave(state: unknown) {
+    return request<CloudSave>('/game/save', { method: 'PUT', body: JSON.stringify({ state }) });
   },
   async updateTask(action: 'assign' | 'collect', cat: string, kind: string | null) {
     return request<{ tasks: Record<string, OfflineTask>; coinsAwarded: number; revision: number; updatedAt: string }>(

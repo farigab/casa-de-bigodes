@@ -1296,7 +1296,6 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .auth-mode-switch { min-height: 40px; border: 0; color: #536744; background: transparent; font-weight: 700; }
 .auth-google { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .auth-error { padding: 11px 13px; border-radius: 10px; color: #8c382f !important; background: #f7e9e1; font-size: 13px; }
-.auth-sync-state { padding: 12px; border-radius: 12px; background: var(--soft-green); }
 
 @media (max-width: 1040px) {
   .home-bottom { padding-inline: 64px; }
