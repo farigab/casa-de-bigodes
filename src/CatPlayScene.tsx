@@ -1,85 +1,214 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { CatModelPreview } from './CatModelPreview.tsx';
+import { catPoseStyle, type CatPose } from './catArt.ts';
 import type { CatId } from './catalog.ts';
 import type { AreaId } from './house.ts';
 
 type Point = { x: number; y: number };
-const startToy = { x: 72, y: 66 };
-const startCat = { x: 34, y: 70 };
+const startToy: Point = { x: 72, y: 67 };
+const startCat: Point = { x: 32, y: 71 };
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
   appearance: CatId; name: string; area: AreaId; canPlay: boolean; onCatch: () => void;
 }) {
   const stage = useRef<HTMLDivElement>(null);
+  const catElement = useRef<HTMLDivElement>(null);
+  const illustration = useRef<HTMLSpanElement>(null);
+  const toyElement = useRef<HTMLButtonElement>(null);
   const pointer = useRef<number | null>(null);
-  const toyAt = useRef<Point>(startToy);
-  const catchTimer = useRef<number | undefined>(undefined);
-  const [toy, setToy] = useState(startToy);
-  const [cat, setCat] = useState(startCat);
-  const [chasing, setChasing] = useState(false);
-  const [caught, setCaught] = useState(false);
+  const dragging = useRef(false);
+  const toyAt = useRef<Point>({ ...startToy });
+  const toyVelocity = useRef<Point>({ x: 0, y: 0 });
+  const catAt = useRef<Point>({ ...startCat });
+  const catVelocity = useRef<Point>({ x: 0, y: 0 });
+  const facingLeft = useRef(false);
+  const lastFacingChange = useRef(0);
+  const caughtCount = useRef(0);
+  const complete = useRef(false);
+  const onCatchRef = useRef(onCatch);
+  const appearanceRef = useRef(appearance);
+  const frame = useRef<number>(0);
+  const lastPointer = useRef<{ point: Point; time: number } | undefined>(undefined);
+  const pawUntil = useRef(0);
+  const nextCatch = useRef(0);
+  const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
 
+  useEffect(() => { onCatchRef.current = onCatch; }, [onCatch]);
+  useEffect(() => { appearanceRef.current = appearance; }, [appearance]);
   useEffect(() => {
-    if (canPlay) {
-      setToy(startToy);
-      toyAt.current = startToy;
-      setCat(startCat);
-      setChasing(false);
-      setCaught(false);
+    if (illustration.current) {
+      Object.assign(illustration.current.style, catPoseStyle(appearance, 'sit'));
+      illustration.current.style.transform = '';
     }
-    return () => window.clearTimeout(catchTimer.current);
-  }, [canPlay]);
+  }, [appearance]);
 
-  function pointFrom(event: ReactPointerEvent<HTMLElement>) {
+  function pointFrom(event: ReactPointerEvent<HTMLElement>): Point {
     const rect = stage.current?.getBoundingClientRect();
     if (!rect) return startToy;
     return {
-      x: Math.max(9, Math.min(91, (event.clientX - rect.left) / rect.width * 100)),
-      y: Math.max(31, Math.min(87, (event.clientY - rect.top) / rect.height * 100)),
+      x: clamp((event.clientX - rect.left) / rect.width * 100, 10, 90),
+      y: clamp((event.clientY - rect.top) / rect.height * 100, 35, 85),
     };
   }
 
-  function moveToy(event: ReactPointerEvent<HTMLDivElement>) {
-    if (pointer.current !== event.pointerId) return;
-    const next = pointFrom(event);
-    toyAt.current = next;
-    setToy(next);
+  function showPoint(element: HTMLElement | null, point: Point) {
+    if (!element) return;
+    element.style.left = `${point.x}%`;
+    element.style.top = `${point.y}%`;
   }
 
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>) {
-    if (!canPlay || !event.isPrimary) return;
+    if (!canPlay || !event.isPrimary || complete.current) return;
     event.preventDefault();
     pointer.current = event.pointerId;
+    dragging.current = true;
+    toyVelocity.current = { x: 0, y: 0 };
+    const point = pointFrom(event);
+    toyAt.current = point;
+    lastPointer.current = { point, time: event.timeStamp };
+    showPoint(toyElement.current, point);
     event.currentTarget.setPointerCapture(event.pointerId);
-    const next = pointFrom(event);
-    toyAt.current = next;
-    setToy(next);
-    setCaught(false);
+  }
+
+  function moveToy(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!dragging.current || pointer.current !== event.pointerId) return;
+    const point = pointFrom(event);
+    const previous = lastPointer.current;
+    if (previous) {
+      const seconds = Math.max(.016, (event.timeStamp - previous.time) / 1000);
+      let vx = (point.x - previous.point.x) / seconds;
+      let vy = (point.y - previous.point.y) / seconds;
+      const speed = Math.hypot(vx, vy);
+      if (speed > 180) { vx *= 180 / speed; vy *= 180 / speed; }
+      toyVelocity.current = { x: vx, y: vy };
+    }
+    lastPointer.current = { point, time: event.timeStamp };
+    toyAt.current = point;
+    showPoint(toyElement.current, point);
   }
 
   function releaseToy(event: ReactPointerEvent<HTMLDivElement>) {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
-    const next = toyAt.current;
-    setCat({ x: next.x - 4, y: next.y - 2 });
-    setChasing(true);
-    window.clearTimeout(catchTimer.current);
-    catchTimer.current = window.setTimeout(() => {
-      setChasing(false);
-      setCaught(true);
-      onCatch();
-    }, 560);
+    dragging.current = false;
+    lastPointer.current = undefined;
   }
 
   function cancelDrag(event: ReactPointerEvent<HTMLDivElement>) {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
-    setToy(startToy);
-    toyAt.current = startToy;
-    setChasing(false);
+    dragging.current = false;
+    lastPointer.current = undefined;
+    toyVelocity.current = { x: 0, y: 0 };
   }
 
-  const message = caught ? `${name} pegou a pena!` : canPlay ? `Arraste a pena para ${name} perseguir.`
+  useEffect(() => {
+    if (!canPlay) return;
+    toyAt.current = { ...startToy };
+    toyVelocity.current = { x: 0, y: 0 };
+    catAt.current = { ...startCat };
+    catVelocity.current = { x: 0, y: 0 };
+    facingLeft.current = false;
+    lastFacingChange.current = 0;
+    dragging.current = false;
+    pointer.current = null;
+    caughtCount.current = 0;
+    complete.current = false;
+    pawUntil.current = 0;
+    nextCatch.current = 0;
+    setScore(0);
+    setFinished(false);
+    showPoint(toyElement.current, toyAt.current);
+    showPoint(catElement.current, catAt.current);
+
+    let previousTime = performance.now();
+    const animate = (now: number) => {
+      const dt = Math.min(.04, Math.max(0, (now - previousTime) / 1000));
+      previousTime = now;
+      const toy = toyAt.current;
+      const speed = toyVelocity.current;
+      const bounds = { minX: 10, maxX: 90, minY: 35, maxY: 85 };
+      if (!dragging.current) {
+        toy.x += speed.x * dt;
+        toy.y += speed.y * dt;
+        if (toy.x < bounds.minX || toy.x > bounds.maxX) {
+          toy.x = clamp(toy.x, bounds.minX, bounds.maxX);
+          speed.x *= -.62;
+        }
+        if (toy.y < bounds.minY || toy.y > bounds.maxY) {
+          toy.y = clamp(toy.y, bounds.minY, bounds.maxY);
+          speed.y *= -.62;
+        }
+        const friction = Math.exp(-1.65 * dt);
+        speed.x *= friction;
+        speed.y *= friction;
+      }
+
+      const cat = catAt.current;
+      const catSpeed = catVelocity.current;
+      const stageSize = stage.current?.getBoundingClientRect();
+      const dx = (toy.x - cat.x) * (stageSize?.width ?? 1) / 100;
+      const dy = (toy.y - cat.y) * (stageSize?.height ?? 1) / 100;
+      const distance = Math.hypot(dx, dy);
+      const normalizedX = dx / (stageSize?.width ?? 1) * 100;
+      const normalizedY = dy / (stageSize?.height ?? 1) * 100;
+      const length = Math.max(.001, Math.hypot(normalizedX, normalizedY));
+      const desiredSpeed = distance > 74 ? 48 : distance > 42 ? 28 : 0;
+      const ease = 1 - Math.exp(-7 * dt);
+      catSpeed.x += (normalizedX / length * desiredSpeed - catSpeed.x) * ease;
+      catSpeed.y += (normalizedY / length * desiredSpeed - catSpeed.y) * ease;
+      cat.x = clamp(cat.x + catSpeed.x * dt, 8, 92);
+      cat.y = clamp(cat.y + catSpeed.y * dt, 34, 89);
+      if (distance <= 42) { catSpeed.x *= Math.exp(-8 * dt); catSpeed.y *= Math.exp(-8 * dt); }
+      if (now - lastFacingChange.current > 180) {
+        if (catSpeed.x < -6 && !facingLeft.current) {
+          facingLeft.current = true;
+          lastFacingChange.current = now;
+        } else if (catSpeed.x > 6 && facingLeft.current) {
+          facingLeft.current = false;
+          lastFacingChange.current = now;
+        }
+      }
+
+      if (!dragging.current && distance <= 45 && now >= nextCatch.current && !complete.current) {
+        caughtCount.current += 1;
+        setScore(caughtCount.current);
+        pawUntil.current = now + 330;
+        nextCatch.current = now + 780;
+        const angle = now / 850 + caughtCount.current * 1.8;
+        toy.x = clamp(cat.x + Math.cos(angle) * 12, bounds.minX, bounds.maxX);
+        toy.y = clamp(cat.y + Math.sin(angle) * 13, bounds.minY, bounds.maxY);
+        speed.x = Math.cos(angle) * 43;
+        speed.y = Math.sin(angle) * 34;
+        if (caughtCount.current >= 3) {
+          complete.current = true;
+          setFinished(true);
+          speed.x = speed.y = catSpeed.x = catSpeed.y = 0;
+          onCatchRef.current();
+        }
+      }
+
+      showPoint(toyElement.current, toy);
+      showPoint(catElement.current, cat);
+      const walking = distance > 54;
+      const pawing = now < pawUntil.current || distance <= 48;
+      if (catElement.current) catElement.current.classList.toggle('is-chasing', walking && !complete.current);
+      if (catElement.current) catElement.current.classList.toggle('is-pawing', pawing);
+      if (illustration.current) {
+        const pose: CatPose = complete.current || pawing ? 'paw' : walking ? 'walk' : 'sit';
+        const gaitFrame = Math.floor(now / 115) % 4;
+        Object.assign(illustration.current.style, catPoseStyle(appearanceRef.current, pose, gaitFrame));
+        illustration.current.style.transform = facingLeft.current ? 'scaleX(-1)' : '';
+      }
+      if (!complete.current) frame.current = requestAnimationFrame(animate);
+    };
+    frame.current = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame.current);
+  }, [canPlay]);
+
+  const message = finished ? `${name} pegou a pena três vezes!` : canPlay
+    ? `Arraste e solte a pena. ${score} de 3 capturas.`
     : `${name} está descansando. A brincadeira volta em instantes.`;
 
   return <section className="cat-play" aria-label={`Brincar com ${name}`}>
@@ -88,12 +217,15 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       <div className="cat-play-window" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="cat-play-wall-art" aria-hidden="true"><span>✿</span></div>
       <div className="cat-play-floor" aria-hidden="true" />
-      <div className={`cat-play-cat${chasing ? ' is-chasing' : ''}`} style={{ left: `${cat.x}%`, top: `${cat.y}%` }}>
-        <CatModelPreview id={appearance} pose={chasing ? 'walk' : 'sit'} />
+      <div className="cat-play-score" aria-live="polite" aria-atomic="true">Penas {score}/3</div>
+      <div className="cat-play-cat" ref={catElement} style={{ left: `${startCat.x}%`, top: `${startCat.y}%` }}>
+        <span className="cat-play-bob" aria-hidden="true">
+          <span className="cat-play-illustration" ref={illustration} />
+        </span>
       </div>
-      <button type="button" className={`cat-play-feather${caught ? ' is-caught' : ''}`}
-        aria-label={`Arrastar a pena para ${name}`} disabled={!canPlay} style={{ left: `${toy.x}%`, top: `${toy.y}%` }}
-        onPointerDown={startDrag}>
+      <button type="button" className={`cat-play-feather${finished ? ' is-caught' : ''}`}
+        aria-label={`Arraste e solte a pena para ${name} perseguir`} disabled={!canPlay || finished}
+        style={{ left: `${startToy.x}%`, top: `${startToy.y}%` }} ref={toyElement} onPointerDown={startDrag}>
         <svg viewBox="0 0 48 74" aria-hidden="true">
           <path d="M24 70C25 48 26 31 24 10" fill="none" stroke="#8c5b39" strokeWidth="4" strokeLinecap="round" />
           <path d="M23 39C6 36 5 20 12 12c10-10 22 1 11 10 17-12 23 7 8 12-3 1-6 2-8 5Z" fill="#f0bd58" stroke="#704c3a" strokeWidth="2.2" strokeLinejoin="round" />
@@ -102,6 +234,6 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
         </svg>
       </button>
     </div>
-    <p className={`cat-play-hint${caught ? ' is-caught' : ''}`} role="status">{message}</p>
+    <p className={`cat-play-hint${finished ? ' is-caught' : ''}`} role="status">{message}</p>
   </section>;
 }
