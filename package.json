@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "go run -C backend ./cmd/server",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test src/game.test.ts src/furnitureUse.test.ts"

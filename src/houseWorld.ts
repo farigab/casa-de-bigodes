@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { activityFor, catName, findItem, type GameState } from './game.ts';
+import { activityFor, catAppearance, catName, findItem, type GameState } from './game.ts';
 import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
@@ -155,8 +155,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     obstacles = houseObstacles(game.layout);
   }
 
-  function makeActor(id: CatId, n: number, genes: CatGenes = catGenes[id]): Actor {
-    const cat = makeCat(id, model);
+  function makeActor(id: CatId, n: number, game: GameState, genes: CatGenes = catGenes[id]): Actor {
+    const cat = makeCat(catAppearance(game, id), model);
     const label = document.createElement('span');
     label.textContent = catName(options?.game, id);
     labels.append(label);
@@ -201,7 +201,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     game.residents.forEach((id, index) => {
       let actor = actors.get(id);
-      if (!actor) { actor = makeActor(id, index); actors.set(id, actor); }
+      if (!actor) { actor = makeActor(id, index, game); actors.set(id, actor); }
       const previous = actor.target?.visit;
       if (previous && isAvailableVisit(previous, game)) return;
       const action = activityFor(id, game.layout, Math.max(1, game.cycle));

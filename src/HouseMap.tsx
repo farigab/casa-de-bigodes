@@ -2,13 +2,15 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
 import type { FurnitureRequest } from './furnitureUse.ts';
-import { catName, findItem, type GameState } from './game.ts';
+import { catAppearance, catName, findItem, offlineTaskInfo, offlineTaskKinds, taskReward, type GameState, type OfflineTaskKind } from './game.ts';
 import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 
 type Props = {
   game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: FurnitureRequest | null;
+  taskMode: boolean; taskKind: OfflineTaskKind; now: number;
+  onTaskMode: (enabled: boolean) => void; onTaskKind: (kind: OfflineTaskKind) => void;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
   onZoom: Dispatch<SetStateAction<number>>;
@@ -21,13 +23,15 @@ function scaleZoom(zoom: number, factor: number) {
   return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
 }
 
-export function HouseMap({ game, view, zoom, editing, selected, request, onView, onPick, onRoom, onZoom }: Props) {
+export function HouseMap({ game, view, zoom, editing, selected, request, taskMode, taskKind, now, onTaskMode, onTaskKind, onView, onPick, onRoom, onZoom }: Props) {
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
   const [mode, setMode] = useState<'loading' | '3d' | 'plan'>('loading');
   const options = { game, view, zoom, editing, selected, request };
   const optionsRef = useRef(options);
+  const [previewAt, setPreviewAt] = useState(now);
+  useEffect(() => { setPreviewAt(now); }, [taskMode, taskKind]);
   const source = selected && findItem(game.layout, selected);
   // Keep every room available as a destination while furniture is selected.
   const valid = slots.filter(slot => {
@@ -95,6 +99,35 @@ export function HouseMap({ game, view, zoom, editing, selected, request, onView,
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
       </div>
+      {!editing && game.residents.length > 0 && <div className={`world-task-tools${taskMode ? ' world-task-tools--active' : ''}`}>
+        <button type="button" className="world-task-toggle" aria-pressed={taskMode} onClick={() => onTaskMode(!taskMode)}>
+          {taskMode ? 'Fechar tarefas' : 'Delegar tarefa'}
+        </button>
+      </div>}
+      {taskMode && !editing && <section className="map-task-panel" aria-labelledby="map-task-title">
+      <div className="map-task-heading"><span>ROTINA DA CASA</span><button type="button" aria-label="Fechar delegação" onClick={() => onTaskMode(false)}>×</button></div>
+      <h2 id="map-task-title">Uma tarefa para cada gato</h2>
+      <p className="map-task-lead">Escolha a atividade e toque em um gato no mapa para enviá-lo.</p>
+      <div className="map-task-choices" role="group" aria-label="Escolher atividade">
+        {offlineTaskKinds.map((kind, index) => <button key={kind} type="button" aria-pressed={taskKind === kind}
+          className={`map-task-choice${taskKind === kind ? ' map-task-choice--selected' : ''}`} onClick={() => onTaskKind(kind)}>
+          <span aria-hidden="true">{['✿', '⌕', '♡'][index]}</span><strong>{offlineTaskInfo[kind].title}</strong>
+          <small>{offlineTaskInfo[kind].trait}</small>
+        </button>)}
+      </div>
+      <div className="map-task-preview"><span>Prévia do cronômetro</span><strong aria-label="Cronômetro da atividade selecionada">{clock(now - previewAt)}</strong></div>
+      <div className="map-task-residents">
+        {game.residents.map(id => {
+          const task = game.tasks[id];
+          return <button className="map-task-resident" key={id} type="button" onClick={() => onPick({ kind: 'cat', id })}>
+            <span className="map-task-cat-art"><Sprite id={catAppearance(game, id)} /></span>
+            <span className="map-task-resident-copy"><strong>{catName(game, id)}</strong><small>{task ? offlineTaskInfo[task.kind].title : 'Sem tarefa'}</small></span>
+            {task ? <span className="map-task-running"><strong>{clock(now - task.startedAt)}</strong><small>{taskReward(game, id, now)} moedas</small></span>
+              : <span className="map-task-send">Enviar</span>}
+          </button>;
+        })}
+      </div>
+      </section>}
     </div>
     <div className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
@@ -126,4 +159,10 @@ export function HouseMap({ game, view, zoom, editing, selected, request, onView,
       <button type="button" aria-label="Aumentar zoom" disabled={zoom >= maxZoom} onClick={() => onZoom(value => scaleZoom(value, 1.2))}>+</button>
     </div>}
   </>;
+}
+
+function clock(milliseconds: number) {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(seconds / 3600);
+  return `${String(hours).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }

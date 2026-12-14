@@ -13,11 +13,11 @@ const roomPalette: Record<AreaId, { wall: string; panel: string; trim: string; f
   garden: { wall: '#b5c98f', panel: '#839b65', trim: '#60794c', floor: '#9eaf76', frame: '#657b4e', art: '#e1a567' },
 };
 
-function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; canPlay: boolean; onCatch: () => void }) {
+function PlayRoom({ appearance, area, canPlay, onCatch }: { appearance: CatId; area: AreaId; canPlay: boolean; onCatch: () => void }) {
   const { camera, gl } = useThree();
   const palette = roomPalette[area];
   const model = useMemo(() => new Models(), []);
-  const cat = useMemo(() => makeCat(id, model), [id, model]);
+  const cat = useMemo(() => makeCat(appearance, model), [appearance, model]);
   const catRef = useRef(cat.root);
   const toyRef = useRef<T.Group>(null);
   const playing = useRef(false);
@@ -191,7 +191,7 @@ function PlayRoom({ id, area, canPlay, onCatch }: { id: CatId; area: AreaId; can
   </>;
 }
 
-export function CatPlayScene({ id, name, area, canPlay, onCatch }: { id: CatId; name: string; area: AreaId; canPlay: boolean; onCatch: () => void }) {
+export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: { appearance: CatId; name: string; area: AreaId; canPlay: boolean; onCatch: () => void }) {
   const [caught, setCaught] = useState(false);
   useEffect(() => { if (canPlay) setCaught(false); }, [canPlay]);
   const message = caught ? `${name} pegou a pena!` : canPlay ? `Arraste a pena para ${name} perseguir.`
@@ -203,8 +203,8 @@ export function CatPlayScene({ id, name, area, canPlay, onCatch }: { id: CatId; 
   return <section className="cat-play" aria-label={`Brincar com ${name}`}>
     <div className="cat-play-canvas">
       <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 2.45, 4.7], rotation: [-.38, 0, 0], fov: 34, near: .1, far: 30 }}
-        fallback={<div className="cat-play-fallback"><Sprite id={id} /><p>A cena 3D está indisponível.</p></div>}>
-        <PlayRoom id={id} area={area} canPlay={canPlay} onCatch={catchToy} />
+        fallback={<div className="cat-play-fallback"><Sprite id={appearance} /><p>A cena 3D está indisponível.</p></div>}>
+        <PlayRoom appearance={appearance} area={area} canPlay={canPlay} onCatch={catchToy} />
       </Canvas>
     </div>
     <p className={`cat-play-hint${caught ? ' is-caught' : ''}`} role="status">{message}</p>

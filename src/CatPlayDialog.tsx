@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Sprite } from './Art.tsx';
 import { bondHints, cats, furniture, furnitureIds, scenes, type CatId } from './catalog.ts';
-import { affectionProgress, careWait, catName, catProgress, findItem, knownFavorites, memoryFor, type CareAction, type GameState } from './game.ts';
+import { affectionProgress, careWait, catAppearance, catName, catProgress, findItem, knownFavorites, memoryFor, type CareAction, type GameState } from './game.ts';
 import type { AreaId } from './house.ts';
 import './catPlay.css';
 
@@ -33,6 +33,7 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
   const [objectPage, setObjectPage] = useState(0);
   const [sceneArea] = useState(area);
   const cat = cats[id];
+  const appearance = catAppearance(game, id);
   const name = catName(game, id);
   const bond = affectionProgress(game, id);
   const xp = catProgress(game.attributes[id] ?? 1);
@@ -75,12 +76,12 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
       {!immersive && <button type="button" className="play-close" aria-label="Fechar brincadeira" onClick={onClose} autoFocus>×</button>}
       <div className="play-scene">
         <Suspense fallback={<p className="cat-play-loading" role="status">Montando o cantinho da brincadeira…</p>}>
-        <CatPlayScene id={id} name={name} area={sceneArea} canPlay={wait === 0} onCatch={() => onCare({ type: 'care', cat: id, activity: 'play' })} />
+        <CatPlayScene appearance={catAppearance(game, id)} name={name} area={sceneArea} canPlay={wait === 0} onCatch={() => onCare({ type: 'care', cat: id, activity: 'play' })} />
         </Suspense>
         {feedback && <span className="profile-reaction" aria-hidden="true" key={reactionKey}>{feedback.startsWith('♥') ? '♥' : '✦'}</span>}
       </div>
       <div className="play-cat">
-        <h3>{name}</h3><p>{cat.breed} · {cat.trait}</p>
+        <h3>{name}</h3><p>{cats[appearance].breed} · {cat.trait}</p>
       </div>
       <div className="play-progress">
         <blockquote className="play-advice">“{(bond.level < 3 ? bondHints[id][bond.level - 1] : cat.advice)

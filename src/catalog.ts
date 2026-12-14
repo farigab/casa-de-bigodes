@@ -33,6 +33,7 @@ type CatProfile = {
   breed: string;
   trait: string;
   attribute: string;
+  coat: string;
   advice: string;
   favorites: readonly FurnitureId[];
   color: string;
@@ -40,22 +41,22 @@ type CatProfile = {
 };
 
 export const cats = {
-  canela: { name: 'Canela', breed: 'Europeu de pelo curto', trait: 'Escaladora', attribute: 'Agilidade', color: 'sand', rarity: 'Comum',
+  canela: { name: 'Canela', breed: 'Europeu de pelo curto', trait: 'Escaladora', attribute: 'Agilidade', coat: 'Ruiva rajada', color: 'sand', rarity: 'Comum',
     advice: 'Deixe o arranhador ou a escadinha na sala. A Canela usa os dois para treinar saltos.',
     favorites: ['scratcher', 'steps'] },
-  nina: { name: 'Nina', breed: 'Siamês', trait: 'Observadora', attribute: 'Curiosidade', color: 'sage', rarity: 'Comum',
+  nina: { name: 'Nina', breed: 'Siamês', trait: 'Observadora', attribute: 'Curiosidade', coat: 'Colorpoint creme', color: 'sage', rarity: 'Comum',
     advice: 'Leve a almofada para a janela ou a toca para o canto tranquilo. A Nina explora quando se sente à vontade.',
     favorites: ['pillow', 'bed'] },
-  bento: { name: 'Bento', breed: 'Maine Coon', trait: 'Aventureiro', attribute: 'Agilidade', color: 'blue', rarity: 'Incomum',
+  bento: { name: 'Bento', breed: 'Maine Coon', trait: 'Aventureiro', attribute: 'Agilidade', coat: 'Cinza de pelo longo', color: 'blue', rarity: 'Incomum',
     advice: 'Monte um circuito com escadinha e tigela. O Bento alterna entre explorar os degraus e procurar petiscos.',
     favorites: ['steps', 'bowl'] },
-  eclipse: { name: 'Eclipse', breed: 'Bombay', trait: 'Investigador', attribute: 'Curiosidade', color: 'blue', rarity: 'Raro',
+  eclipse: { name: 'Eclipse', breed: 'Bombay', trait: 'Investigador', attribute: 'Curiosidade', coat: 'Preta sólida', color: 'blue', rarity: 'Raro',
     advice: 'Coloque o túnel e o quebra-cabeça na sala. Eclipse adora procurar saídas e farejar petiscos escondidos.',
     favorites: ['tunnel', 'puzzle'] },
-  nuvem: { name: 'Nuvem', breed: 'Ragdoll', trait: 'Sossegada', attribute: 'Calma', color: 'sand', rarity: 'Raro',
+  nuvem: { name: 'Nuvem', breed: 'Ragdoll', trait: 'Sossegada', attribute: 'Calma', coat: 'Branca com pontos cinza', color: 'sand', rarity: 'Raro',
     advice: 'Use um tapete trançado ou uma toca para montar um refúgio onde a Nuvem possa descansar.',
     favorites: ['rug', 'bed'] },
-  pingo: { name: 'Pingo', breed: 'Bobtail japonês', trait: 'Brincalhona', attribute: 'Sociabilidade', color: 'rose', rarity: 'Épico',
+  pingo: { name: 'Pingo', breed: 'Bobtail japonês', trait: 'Brincalhona', attribute: 'Sociabilidade', coat: 'Tricolor de cauda curta', color: 'rose', rarity: 'Épico',
     advice: 'Use as penas para juntar a Pingo com os outros gatos e deixe a graminha por perto para ela explorar.',
     favorites: ['toy', 'grass'] },
 } as const satisfies Record<string, CatProfile>;

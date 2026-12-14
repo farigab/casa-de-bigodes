@@ -9,8 +9,8 @@ export const CYCLE_MS = 30_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
 export const CARE_MS = 60_000;
 export const CARE_REWARD = { pet: 2, play: 3, practice: 3, explore: 1 } as const;
-export const SAVE_KEY = 'casa-de-bigodes:v6';
-export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v5', 'casa-de-bigodes:v4', 'casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
+export const SAVE_KEY = 'casa-de-bigodes:v8';
+export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v7', 'casa-de-bigodes:v6', 'casa-de-bigodes:v5', 'casa-de-bigodes:v4', 'casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
 export const BREED_COST = 120;
 export const GESTATION_MS = 5 * 60_000;
 export type Kitten = { id: string; name: string; parents: [CatId, CatId]; genes: CatGenes; bornAt: number; portrait: CatId };
@@ -18,12 +18,16 @@ export type Litter = { parents: [CatId, CatId]; dueAt: number };
 export type CafeRole = 'service' | 'discovery' | 'play' | 'calm';
 export type CafeState = { level: number; open: boolean; crew: Partial<Record<CafeRole, CatId>> };
 export const cafeRoles: CafeRole[] = ['service', 'discovery', 'play', 'calm'];
+export type OfflineTaskKind = 'garden' | 'search' | 'welcome';
+export type OfflineTask = { kind: OfflineTaskKind; startedAt: number; collectedAt: number; bankedCoins?: number };
+export const offlineTaskKinds: OfflineTaskKind[] = ['garden', 'search', 'welcome'];
+export const TASK_COLLECT_INTERVAL_MS = 10 * 60_000;
 
 export type Layout = Partial<Record<SlotId, FurnitureId>>;
 type CatPoints = Partial<Record<CatId, number>>;
 export type Recap = { elapsedMs: number; coins: number; scenes: SceneId[]; gains: CatPoints; visitors?: VisitorId[] };
 export type GameState = {
-  version: 6;
+  version: 8;
   coins: number;
   processedAt: number;
   cycle: number;
@@ -41,6 +45,8 @@ export type GameState = {
   kittens: Kitten[];
   cafe: CafeState;
   customNames: Partial<Record<CatId, string>>;
+  customLooks: Partial<Record<CatId, CatId>>;
+  tasks: Partial<Record<CatId, OfflineTask>>;
 };
 
 export type ActivityKind = 'idle' | 'rest' | 'climb' | 'play';
@@ -56,17 +62,19 @@ export type GameAction =
   | { type: 'store'; item: FurnitureId }
   | CareAction
   | { type: 'adopt'; cat: VisitorId }
-  | { type: 'adopt-first-cat'; cat: CatId; name: string }
+  | { type: 'adopt-first-cat'; cat: CatId; appearance: CatId; name: string }
   | { type: 'breed'; parents: [CatId, CatId] }
   | { type: 'cafe-unlock' }
   | { type: 'cafe-toggle' }
   | { type: 'cafe-assign'; role: CafeRole; cat: CatId | null }
   | { type: 'cafe-upgrade' }
+  | { type: 'task-assign'; cat: CatId; kind: OfflineTaskKind | null }
+  | { type: 'task-collect'; cat: CatId }
   | { type: 'dismiss-recap' };
 
 export function newGame(now: number): GameState {
   return {
-    version: 6,
+    version: 8,
     coins: 30,
     processedAt: now,
     cycle: 0,
@@ -84,26 +92,54 @@ export function newGame(now: number): GameState {
     kittens: [],
     cafe: { level: 0, open: false, crew: {} },
     customNames: {},
+    customLooks: {},
+    tasks: {},
   };
 }
 
 export function restoreGame(value: unknown): GameState | null {
   const save = value as (Partial<Omit<GameState, 'version'>> & { version?: number }) | null;
-  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4 && save.version !== 5 && save.version !== 6) || !Number.isFinite(save.processedAt)
+  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4 && save.version !== 5 && save.version !== 6 && save.version !== 7 && save.version !== 8) || !Number.isFinite(save.processedAt)
     || !Number.isFinite(save.coins) || !Number.isSafeInteger(save.cycle)
     || !Array.isArray(save.owned) || !save.layout || !save.attributes || !save.album) return null;
 
   if (save.version === 1) {
-    return { ...newGame(save.processedAt!), ...save, affection: {}, version: 6 };
+    return { ...newGame(save.processedAt!), ...save, affection: {}, tasks: {}, customLooks: {}, version: 8 };
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
-  if (save.version === 2) return { ...save, affection: {}, version: 6, litter: null, kittens: [], cafe: { level: 0, open: false, crew: {} }, customNames: {} } as GameState;
-  if (save.version === 3) return { ...save, version: 6, litter: null, kittens: [], cafe: { level: 0, open: false, crew: {} }, customNames: {} } as GameState;
-  if (save.version === 4) return { ...save, version: 6, cafe: { level: 0, open: false, crew: {} }, customNames: {} } as GameState;
-  if (save.version === 5) return { ...save, version: 6, customNames: {} } as GameState;
-  if (!save.affection || !Array.isArray(save.kittens) || !('litter' in save) || !save.cafe || !save.customNames) return null;
+  if (save.version === 2) return { ...save, affection: {}, version: 8, litter: null, kittens: [], cafe: { level: 0, open: false, crew: {} }, customNames: {}, tasks: {}, customLooks: {} } as GameState;
+  if (save.version === 3) return { ...save, version: 8, litter: null, kittens: [], cafe: { level: 0, open: false, crew: {} }, customNames: {}, tasks: {}, customLooks: {} } as GameState;
+  if (save.version === 4) return { ...save, version: 8, cafe: { level: 0, open: false, crew: {} }, customNames: {}, tasks: {}, customLooks: {} } as GameState;
+  if (save.version === 5) return { ...save, version: 8, customNames: {}, tasks: {}, customLooks: {} } as GameState;
+  if (save.version === 6) return { ...save, version: 8, tasks: {}, customLooks: {} } as GameState;
+  if (save.version === 7) return { ...save, version: 8, customLooks: {} } as GameState;
+  if (!save.affection || !Array.isArray(save.kittens) || !('litter' in save) || !save.cafe || !save.customNames || !save.tasks || !save.customLooks) return null;
   return save as GameState;
+}
+
+export function catAppearance(state: GameState, cat: CatId): CatId {
+  return state.customLooks[cat] ?? cat;
+}
+
+const taskGene: Record<OfflineTaskKind, keyof CatGenes> = { garden: 'agility', search: 'curiosity', welcome: 'sociability' };
+export const offlineTaskInfo: Record<OfflineTaskKind, { title: string; verb: string; trait: string; description: string }> = {
+  garden: { title: 'Cuidar do jardim', verb: 'Jardinagem', trait: 'Agilidade', description: 'Regar vasos e organizar o cantinho verde.' },
+  search: { title: 'Explorar a vizinhança', verb: 'Exploração', trait: 'Curiosidade', description: 'Investigar trilhas e trazer pequenas descobertas.' },
+  welcome: { title: 'Receber visitantes', verb: 'Acolhimento', trait: 'Sociabilidade', description: 'Fazer companhia a quem passa pela casa.' },
+};
+
+export function taskCoinsPerHour(state: GameState, cat: CatId, kind: OfflineTaskKind) {
+  const rarityBonus = { Comum: 0, Incomum: 1, Raro: 2, Épico: 3 }[cats[cat].rarity];
+  const levelBonus = Math.max(0, catProgress(state.attributes[cat] ?? 1).level - 1) * 2;
+  return 8 + Math.round(catGenes[cat][taskGene[kind]] * 8) + levelBonus + rarityBonus;
+}
+
+export function taskReward(state: GameState, cat: CatId, now: number) {
+  const task = state.tasks[cat];
+  if (!task) return 0;
+  const elapsed = Math.min(MAX_AWAY_MS, Math.max(0, now - task.collectedAt));
+  return (task.bankedCoins ?? 0) + Math.floor(elapsed / TASK_COLLECT_INTERVAL_MS * taskCoinsPerHour(state, cat, task.kind) / 6);
 }
 
 export function catName(state: GameState | undefined, cat: CatId) {
@@ -371,11 +407,34 @@ export function advanceGame(state: GameState, now: number, returning = false): G
 
 export function applyAction(state: GameState, action: GameAction, now = state.processedAt): GameState {
   if (action.type === 'dismiss-recap') return state.recap ? { ...state, recap: null } : state;
+  if (action.type === 'task-assign') {
+    if (!state.residents.includes(action.cat)) return state;
+    const current = state.tasks[action.cat];
+    if (action.kind === null) {
+      if (!current) return state;
+      const earned = taskReward(state, action.cat, now);
+      const tasks = { ...state.tasks };
+      delete tasks[action.cat];
+      return { ...state, coins: state.coins + earned, tasks };
+    }
+    if (!offlineTaskKinds.includes(action.kind)) return state;
+    if (current?.kind === action.kind) return state;
+    const bankedCoins = current ? taskReward(state, action.cat, now) : 0;
+    return { ...state, tasks: { ...state.tasks, [action.cat]: { kind: action.kind, startedAt: now, collectedAt: now, bankedCoins } } };
+  }
+  if (action.type === 'task-collect') {
+    if (!state.residents.includes(action.cat)) return state;
+    const amount = taskReward(state, action.cat, now);
+    const task = state.tasks[action.cat];
+    if (!task || amount < 1) return state;
+    return { ...state, coins: state.coins + amount,
+      tasks: { ...state.tasks, [action.cat]: { ...task, collectedAt: now, bankedCoins: 0 } } };
+  }
   if (action.type === 'adopt-first-cat') {
     const name = action.name.trim().slice(0, 20);
-    if (state.residents.length || !starterCats.includes(action.cat) || !name) return state;
+    if (state.residents.length || !starterCats.includes(action.cat) || !catIds.includes(action.appearance) || !name) return state;
     return { ...state, residents: [action.cat], attributes: { ...state.attributes, [action.cat]: 1 },
-      customNames: { ...state.customNames, [action.cat]: name } };
+      customNames: { ...state.customNames, [action.cat]: name }, customLooks: { ...state.customLooks, [action.cat]: action.appearance } };
   }
   if (action.type === 'adopt') {
     const { cat } = action;

@@ -4,14 +4,23 @@ Jogo idle de navegador feito com React, TypeScript e Vite.
 
 ## Rodar localmente
 
-Na pasta do projeto, com Node.js 22.12 ou posterior:
+Na pasta do projeto, com Node.js 22.12 ou posterior e Go 1.25 ou posterior:
 
 ```sh
 npm install
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Abra o endereço informado pelo Vite. No primeiro acesso, escolha entre as aparências da Canela e da Nina, dê um nome ao gato e adote-o; a casa começa com um morador. Os demais gatos podem ser encontrados na porta conforme você prepara os ambientes e faz a casa crescer. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas. Para mover um móvel, mantenha o mouse ou o dedo sobre ele até entrar no modo de decoração e arraste para um lugar destacado. Também é possível abrir **Decorar**, selecionar um objeto no inventário e escolher um ponto destacado no mapa. O mapa tem controles de zoom. Depois de um ciclo de 30 segundos, o gato pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
+Copie `backend/.env.example` para `backend/.env` e coloque a conexão PostgreSQL do Supabase em `DATABASE_URL`. Em outro terminal, inicie a API:
+
+```powershell
+npm run dev:api
+```
+
+O backend Go fica em `backend/`. Ele cuida das contas, sessões e saves; o Supabase é usado somente como PostgreSQL. Consulte [backend/README.md](backend/README.md) para configurar o login Google e produção.
+
+Abra o endereço informado pelo Vite. A tela inicial pede login ou cadastro antes da adoção. Depois, escolha um perfil de temperamento, uma raça e pelagem visual entre seis modelos, dê um nome ao gato e adote-o; essa aparência fica salva na conta e não desbloqueia visitantes raros. Os demais gatos podem ser encontrados na porta conforme você prepara os ambientes e faz a casa crescer. Na casa, use **Casa toda**, **Sala**, **Cozinha**, **Quarto** e **Quintal** para explorar o mapa 3D. Clique nos gatos e nos objetos para abrir suas fichas. Para mover um móvel, mantenha o mouse ou o dedo sobre ele até entrar no modo de decoração e arraste para um lugar destacado. Também é possível abrir **Decorar**, selecionar um objeto no inventário e escolher um ponto destacado no mapa. O mapa tem controles de zoom. Depois de um ciclo de 30 segundos, o gato pode descobrir uma cena para o álbum. Feche a aba por pelo menos um ciclo e reabra o mesmo endereço para ver o resumo da ausência.
 
 Os gatos escolhem novos destinos a cada poucos segundos: passeiam pelos quatro ambientes, investigam móveis conforme sua curiosidade e, quando são sociáveis, se aproximam uns dos outros. Todos usam a mesma base de movimento com aceleração, frenagem, curvas suaves, colisões e desvio entre gatos; personalidade e velocidade vêm de atributos individuais que podem ser herdados na reprodução. A interface respeita a preferência de movimento reduzido do dispositivo.
 
@@ -27,7 +36,7 @@ As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores 
 
 `npm test` verifica a simulação com um relógio controlado. `npm run build` verifica os tipos e gera o site em `dist/`.
 
-O progresso fica no navegador e é calculado a partir do último horário processado, com até oito horas de atividade por retorno. As regras em `src/game.ts` recebem a hora como argumento e podem ser executadas no servidor quando o Supabase for integrado.
+O modo visitante mantém o progresso no navegador. Ao entrar em uma conta, o jogo sincroniza o save com a API e pode ser continuado em outro dispositivo. O estado tem revisão para evitar sobrescrever silenciosamente um save atualizado em outro lugar.
 
 A música ambiente toca no modo **Tudo**. As faixas em `public/bgm/` são carregadas uma por vez pelo navegador, seguem em sequência e voltam à primeira no fim da lista. O build copia os MP3 para `dist/bgm/`.
 

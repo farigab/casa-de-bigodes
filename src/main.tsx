@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, cafeRoles, cafeSkill, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catName, catProgress, findItem, houseProgress, knownFavorites, memoryFor, rareVisitorReady, residentLimit, visitorReady,
-  type CafeRole, type CareAction, type GameAction, type GameState, type Recap,
+  activityFor, affectionProgress, BREED_COST, cafeRoles, cafeSkill, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, MAX_AWAY_MS,
+  type CafeRole, type CareAction, type GameAction, type GameState, type OfflineTaskKind, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
@@ -17,6 +17,8 @@ import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { CatModelPreview } from './CatModelPreview.tsx';
 import { furnitureUse, type FurnitureRequest } from './furnitureUse.ts';
+import { api } from './api.ts';
+import { useAuth } from './useAuth.ts';
 import './styles.css';
 
 const icons = {
@@ -107,7 +109,7 @@ function Album({ game }: { game: GameState }) {
         ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
         : personalize(scene.hint);
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        <div className="photo-art">{found ? <Sprite id={id === 'home' ? game.residents[0] ?? 'nina' : scene.art} /> : <span aria-hidden="true">?</span>}</div>
+        <div className="photo-art">{found ? <Sprite id={id === 'home' ? catAppearance(game, game.residents[0] ?? 'nina') : scene.art} /> : <span aria-hidden="true">?</span>}</div>
         <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward">✦ +{scene.reward} moedas</span>}</div>
@@ -208,7 +210,7 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
   return <dialog ref={ref} className="inspector" aria-labelledby="inspection-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button className="dialog-close" type="button" onClick={onClose} aria-label="Fechar ficha" autoFocus><Icon name="close" /></button>
     <div className="inspector-hero" data-tone={cat?.color ?? item?.color}>
-      {inspection.kind === 'cat' ? <CatModelPreview id={inspection.id} /> : <Sprite id={inspection.id} />}
+      {inspection.kind === 'cat' ? <CatModelPreview id={catAppearance(game, inspection.id)} /> : <Sprite id={inspection.id} />}
       {feedback && <span className="profile-reaction" key={reactionKey} aria-hidden="true">
         <Icon name={feedback.startsWith('♥') ? 'heart' : 'spark'} />
       </span>}
@@ -216,7 +218,7 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
     {cat ? (
       <div className="inspector-body">
         <div className="inspector-title">
-          <div><p>{cat.breed}</p><h2 id="inspection-title">{catName(game, inspection.id as CatId)}</h2></div><span className="trait-pill">{cat.trait}</span>
+          <div><p>{cats[catAppearance(game, inspection.id as CatId)].breed} · {cats[catAppearance(game, inspection.id as CatId)].coat}</p><h2 id="inspection-title">{catName(game, inspection.id as CatId)}</h2></div><span className="trait-pill">{cat.trait}</span>
         </div>
         <div className="rarity-pill" data-rarity={cat.rarity.toLowerCase()}>{cat.rarity}</div>
         {visitor && <VisitorNote id={visitor} game={game} onAdopt={onAdopt} />}
@@ -258,7 +260,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
   const activity = activityFor(id, game.layout, Math.max(1, game.cycle));
   return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
     {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
-    <div className="context-portrait" data-tone={cat.color}><CatModelPreview id={id} /></div>
+    <div className="context-portrait" data-tone={cats[catAppearance(game, id)].color}><CatModelPreview id={catAppearance(game, id)} /></div>
     <h2 id="inspection-title">{catName(game, id)}</h2>
     {skillGain === undefined ? <p className="cat-activity">{activity.label}.</p> : <div className="skill-result">
       <span>{cat.attribute}</span><span><strong>{number.format(game.attributes[id] ?? 1)} XP</strong> <b>+{number.format(skillGain)} nesta volta</b></span>
@@ -357,7 +359,7 @@ function RecapDialog({ recap, game, onCat, onClose }: { recap: Recap; game: Game
       {catIds.map(id => {
         const gain = recap.gains[id] ?? 0;
         return gain > 0 && <button className="recap-cat" type="button" key={id} onClick={() => onCat(id, gain)}>
-          <span className="recap-portrait" data-tone={cats[id].color}><Sprite id={id} /></span>
+          <span className="recap-portrait" data-tone={cats[catAppearance(game, id)].color}><Sprite id={catAppearance(game, id)} /></span>
           <span className="recap-cat-text"><strong>{catName(game, id)}</strong><span>{cats[id].attribute}</span></span>
           <strong>+{number.format(gain)}</strong>
         </button>;
@@ -498,39 +500,105 @@ function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog
   </dialog>;
 }
 
-function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, name: string) => void }) {
+function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, appearance: CatId, name: string) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [profile, setProfile] = useState<CatId>(starterCats[0]);
   const [appearance, setAppearance] = useState<CatId>(starterCats[0]);
   const [name, setName] = useState('');
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className="welcome-screen" aria-labelledby="welcome-title" onCancel={event => event.preventDefault()}>
     <div className="welcome-copy">
       <span className="welcome-brand">Casa de Bigodes</span>
-      <h1 id="welcome-title">Quem vai morar aqui?</h1>
-      <p>Escolha a aparência do seu primeiro gato e dê um nome a ele.</p>
+      <h1 id="welcome-title">Vamos preparar sua adoção.</h1>
+      <p>Escolha o temperamento, a raça e a pelagem do seu primeiro gato. Depois, dê um nome a ele.</p>
+      <strong className="adoption-section-title">Temperamento</strong>
+      <div className="adoption-profiles" role="group" aria-label="Escolha o temperamento inicial">
+        {starterCats.map(id => <button type="button" key={id} className={`adoption-profile${profile === id ? ' adoption-profile--selected' : ''}`}
+          aria-pressed={profile === id} onClick={() => setProfile(id)}>
+          <strong>{cats[id].trait}</strong><small>{cats[id].attribute} · perfil inicial</small>
+        </button>)}
+      </div>
+      <div className="adoption-appearance-heading"><strong>Raça e pelagem</strong><span>{cats[appearance].breed} · {cats[appearance].coat}</span></div>
       <div className="adoption-choices" role="group" aria-label="Escolha a aparência">
-        {starterCats.map(id => <button type="button" key={id} className={`adoption-choice${appearance === id ? ' adoption-choice--selected' : ''}`}
+        {catIds.map(id => <button type="button" key={id} className={`adoption-choice${appearance === id ? ' adoption-choice--selected' : ''}`}
           aria-pressed={appearance === id} onClick={() => setAppearance(id)}>
           <span className="adoption-art" data-tone={cats[id].color}><Sprite id={id} /></span>
-          <strong>{cats[id].breed}</strong><small>{cats[id].trait} · {cats[id].attribute}</small>
+          <span><strong>{cats[id].breed}</strong><small>{cats[id].coat}</small></span>
         </button>)}
       </div>
       <label className="adoption-name">Nome do gato
-        <input autoFocus maxLength={20} value={name} onChange={event => setName(event.currentTarget.value)} placeholder={`Ex.: ${cats[appearance].name}`} />
+        <input autoFocus maxLength={20} value={name} onChange={event => setName(event.currentTarget.value)} placeholder="Ex.: Amora" />
       </label>
-      <button className="button button--primary" disabled={!name.trim()} onClick={() => onEnter(appearance, name.trim())}>Adotar {name.trim() || 'gato'}</button>
-      <small>Você poderá conhecer outros gatos conforme a casa crescer.</small>
+      <button className="button button--primary" disabled={!name.trim()} onClick={() => onEnter(profile, appearance, name.trim())}>Adotar {name.trim() || 'gato'}</button>
+      <small>A pelagem é visual; os visitantes raros continuam sendo descobertos durante o jogo.</small>
     </div>
   </dialog>;
 }
 
+function AuthDialog({ open, required, auth, cloudStatus, cloudError, onClose }: {
+  open: boolean; required: boolean; auth: ReturnType<typeof useAuth>; cloudStatus: string; cloudError: string; onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  useEffect(() => {
+    if (open && !ref.current?.open) ref.current?.showModal();
+    else if (!open && ref.current?.open) ref.current.close();
+  }, [open, required]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (await auth.authenticate(mode, email, password)) {
+      setPassword('');
+      onClose();
+    }
+  }
+
+  return <dialog ref={ref} className={`auth-dialog${required ? ' auth-dialog--gate' : ''}`} aria-labelledby="auth-title"
+    onCancel={event => { event.preventDefault(); if (!required) onClose(); }}>
+    {!required && <button type="button" className="dialog-close" aria-label="Fechar" onClick={onClose}>×</button>}
+    {auth.user ? <div className="auth-copy">
+      <p className="auth-eyebrow">Sua conta</p><h2 id="auth-title">Olá, {auth.user.displayName || auth.user.email}</h2>
+      <p>{auth.user.email}</p>
+      <p className="auth-sync-state" role="status">{cloudStatus === 'saved' ? 'Progresso salvo na sua conta.'
+        : cloudStatus === 'saving' ? 'Sincronizando progresso…'
+          : cloudStatus === 'loading' ? 'Carregando progresso da conta…'
+            : cloudError || 'A sincronização precisa de atenção.'}</p>
+      {cloudStatus === 'error' && <button className="button button--outline" onClick={() => window.location.reload()}>Recarregar e buscar o save da conta</button>}
+      <button className="button button--outline" disabled={auth.busy} onClick={() => void auth.logout().then(done => { if (done) onClose(); })}>Sair da conta</button>
+    </div> : <div className="auth-copy">
+      <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
+      <p>{required ? 'Entre ou crie sua conta para depois escolher e adotar seu primeiro gato.' : 'Entre para guardar seu progresso e continuar em outros dispositivos.'}</p>
+      <p className="auth-note">Se já houver um progresso na conta, ele será carregado. O progresso local fica guardado como cópia de segurança neste navegador.</p>
+      <form className="auth-form" onSubmit={event => void submit(event)}>
+        <label>E-mail<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.currentTarget.value)} /></label>
+        <label>Senha<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 12 : 1} maxLength={128}
+          value={password} onChange={event => setPassword(event.currentTarget.value)} />{mode === 'register' && <small>Use pelo menos 12 caracteres.</small>}</label>
+        <button className="button button--primary" type="submit" disabled={auth.busy}>{auth.busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}</button>
+      </form>
+      <button className="auth-mode-switch" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); auth.setError(''); }}>
+        {mode === 'login' ? 'Ainda não tem conta? Criar conta' : 'Já tem uma conta? Entrar'}
+      </button>
+      {import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true'
+        ? <a className="button button--outline auth-google" href={api.googleStartURL}>Continuar com Google</a>
+        : <button className="button button--outline auth-google" type="button" disabled title="Configure as credenciais Google no backend">Login Google · configurar servidor</button>}
+      {auth.error && <p role="alert" className="auth-error">{auth.error}</p>}
+      {cloudError && <p role="alert" className="auth-error">{cloudError}</p>}
+    </div>}
+  </dialog>;
+}
+
 function App() {
-  const { game, now, dispatch, saveFailed, firstVisit } = useGame();
+  const auth = useAuth();
+  const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'cafe'>('house');
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
   const [zoom, setZoom] = useState(1);
+  const [taskMode, setTaskMode] = useState(false);
+  const [taskKind, setTaskKind] = useState<OfflineTaskKind>('garden');
   const [rooms, setRooms] = useState<Partial<Record<CatId, AreaId>>>({});
   const updateRoom = useCallback((id: CatId, area: AreaId) => {
     setRooms(current => current[id] === area ? current : { ...current, [id]: area });
@@ -545,7 +613,8 @@ function App() {
   const [interacting, setInteracting] = useState<CatId | null>(null);
   const [skillGain, setSkillGain] = useState<number>();
   const [levelUp, setLevelUp] = useState<number | null>(null);
-  const [welcome, setWelcome] = useState(firstVisit || game.residents.length === 0);
+  const [welcome, setWelcome] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const progress = houseProgress(game);
   const seenLevel = useRef(progress.level);
   const seenAlbum = useRef(new Set(Object.keys(game.album)));
@@ -565,6 +634,14 @@ function App() {
   const primaryCatalog = filter === 'shop' ? [...newItems, ...firstItems] : [...firstItems, ...newItems];
   const otherCatalog = catalogItems.filter(id => !primaryCatalog.includes(id));
   const nextCatalogUnlocks = catalogItems.filter(id => !game.owned.includes(id) && furniture[id].level === progress.level + 1);
+
+  useEffect(() => {
+    if (auth.status !== 'signed-in' || game.residents.length > 0) {
+      setWelcome(false);
+      return;
+    }
+    if (cloudStatus === 'saved') setWelcome(true);
+  }, [auth.status, cloudStatus, game.residents.length]);
 
   useEffect(() => {
     const level = houseProgress(game).level;
@@ -678,6 +755,12 @@ function App() {
   }
 
   function pick(choice: MapPick) {
+    if (taskMode && !panel && !welcome && !recap && choice.kind === 'cat' && game.residents.includes(choice.id)) {
+      void dispatch({ type: 'task-assign', cat: choice.id, kind: taskKind });
+      setFeedback({ at: Date.now(), text: `${catName(game, choice.id)} recebeu a tarefa: ${offlineTaskInfo[taskKind].title.toLowerCase()}.` });
+      setInspection(null);
+      return;
+    }
     if (choice.kind === 'area') navigateMap(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
     else if (choice.kind === 'move') void moveFurniture(choice.item, choice.slot);
@@ -749,8 +832,8 @@ function App() {
     }
   }
 
-  async function startHome(cat: CatId, name: string) {
-    if (!await dispatch({ type: 'adopt-first-cat', cat, name })) return;
+  async function startHome(cat: CatId, appearance: CatId, name: string) {
+    if (!await dispatch({ type: 'adopt-first-cat', cat, appearance, name })) return;
     setWelcome(false);
     try { localStorage.setItem('casa-de-bigodes:welcome-seen', '1'); } catch { /* The game can continue without this flag. */ }
   }
@@ -771,6 +854,7 @@ function App() {
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
   const dialogInspection = !welcome && !recap && !atHome ? inspection : null;
+  const authRequired = auth.status !== 'signed-in';
   const playId = interacting ?? (dialogInspection?.kind === 'cat' && game.residents.includes(dialogInspection.id) ? dialogInspection.id : null);
   const playActivity = playId ? activityFor(playId, game.layout, Math.max(1, game.cycle)) : null;
   const playArea = (playId && rooms[playId]) || (playActivity?.slot && slotById.get(playActivity.slot)?.area) || 'living';
@@ -790,25 +874,29 @@ function App() {
   }
 
   return <>
-    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}>
+    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}${authRequired ? ' app--auth-gate' : ''}`}>
       <header className="header">
         <div className="header-inner">
           {!atHome && <button className="back-home" onClick={() => changeTab('house')}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
           {screen !== 'catalog' && !decorating && <button className="brand" onClick={() => changeTab('house')}>Casa de Bigodes</button>}
           {decorating && <h1>Onde fica melhor?</h1>}
-          {(atHome || screen === 'catalog') && <div className="header-tools">
+          <div className="header-tools">
             {atHome && !decorating && !panel && <div className="header-home-note">
               <i aria-hidden="true" style={{ '--level-progress': `${progress.next ? (progress.points - progress.start) / (progress.next - progress.start) * 100 : 100}%` } as CSSProperties} />
               <span><strong>Nível {progress.level}</strong>{remaining ? ` · ${remaining} ${remaining === 1 ? 'cena' : 'cenas'} para o próximo` : ' · Nível máximo'}</span>
             </div>}
-            <div className="wallet">
+            {(atHome || screen === 'catalog') && <div className="wallet">
               {atHome && !decorating && !panel && <span className="wallet-level">Nv {progress.level} · </span>}
               <strong>{number.format(game.coins)} moedas</strong>
               {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
-            </div>
+            </div>}
             {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
             {atHome && !decorating && !panel && <SoundControl audio={audio} />}
-          </div>}
+            <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
+              title={auth.user ? `Conta · sincronização: ${cloudStatus}` : 'Entrar ou criar conta'}>
+              {auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Entrar'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -826,6 +914,7 @@ function App() {
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
+                taskMode={taskMode && !panel && !welcome && !recap} taskKind={taskKind} now={now} onTaskMode={setTaskMode} onTaskKind={setTaskKind}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
@@ -887,10 +976,39 @@ function App() {
           </details>
         </> : screen === 'cats' ? <>
           <div className="collection-heading"><h1>Quem mora aqui</h1></div>
+          <section className="offline-work" aria-labelledby="offline-work-title">
+            <div className="offline-work-heading"><div><p>Enquanto você está fora</p><h2 id="offline-work-title">Tarefas dos gatos</h2></div>
+              <span>Acúmulo limitado a 8 horas</span></div>
+            <p className="offline-work-intro">Escolha uma atividade para cada morador. O traço, o treino e a raridade do gato influenciam as moedas encontradas.</p>
+            {residents.length === 0 ? <p className="offline-work-empty">Adote seu primeiro gato para começar.</p> : <div className="offline-work-list">
+              {residents.map(id => {
+                const task = game.tasks[id];
+                const earned = taskReward(game, id, now);
+                const elapsed = task ? Math.min(MAX_AWAY_MS, Math.max(0, now - task.collectedAt)) : 0;
+                const progressPercent = elapsed / MAX_AWAY_MS * 100;
+                return <article className="offline-task-card" key={id}>
+                  <span className="offline-task-art" data-tone={cats[catAppearance(game, id)].color}><Sprite id={catAppearance(game, id)} /></span>
+                  <div className="offline-task-content"><div className="offline-task-title"><strong>{catName(game, id)}</strong><span>{cats[id].attribute} · {cats[id].rarity}</span></div>
+                    <label className="offline-task-select">Atividade
+                      <select value={task?.kind ?? ''} onChange={event => void dispatch({ type: 'task-assign', cat: id, kind: (event.currentTarget.value || null) as OfflineTaskKind | null })}>
+                        <option value="">Sem tarefa</option>
+                        {offlineTaskKinds.map(kind => <option value={kind} key={kind}>{offlineTaskInfo[kind].title} · {offlineTaskInfo[kind].trait}</option>)}
+                      </select>
+                    </label>
+                    {task ? <><div className="offline-task-status"><span>{offlineTaskInfo[task.kind].description}</span><strong>{earned} moedas</strong></div>
+                      <div className="offline-task-progress" role="progressbar" aria-label={`Tempo de tarefa de ${catName(game, id)}`} aria-valuenow={Math.round(progressPercent)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progressPercent}%` }} /></div>
+                      <div className="offline-task-footer"><small>{elapsed >= MAX_AWAY_MS ? 'Limite atingido' : `${Math.floor(elapsed / 3_600_000)}h ${Math.floor(elapsed % 3_600_000 / 60_000)}min acumulados`} · {taskCoinsPerHour(game, id, task.kind)}/h</small>
+                        <button className="button button--primary" disabled={earned < 1} onClick={() => void dispatch({ type: 'task-collect', cat: id })}>Coletar {earned}</button></div>
+                    </> : <p className="offline-task-hint">A tarefa usa {cats[id].attribute.toLowerCase()} como traço principal. O gato continua explorando a casa normalmente.</p>}
+                  </div>
+                </article>;
+              })}
+            </div>}
+          </section>
           <div className="cat-collection">{[...residents, ...game.visitors].map(id => {
             const resident = game.residents.includes(id);
             return <article className={`collection-card arch${resident ? '' : ' collection-card--visitor'}`} key={id}>
-              <div className="collection-art" data-tone={cats[id].color}><Sprite id={id} /></div>
+              <div className="collection-art" data-tone={cats[catAppearance(game, id)].color}><Sprite id={catAppearance(game, id)} /></div>
               <h2>{catName(game, id)}</h2><span className="rarity-pill" data-rarity={cats[id].rarity.toLowerCase()}>{cats[id].rarity}</span>
               <p>{resident ? catRoom(game, id, rooms[id]) : 'Esperando à porta'}</p>
               <button className={`button ${resident ? 'button--primary' : 'button--outline'}`} onClick={() => openResident(id)}
@@ -925,7 +1043,8 @@ function App() {
       onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
-    {welcome && <WelcomeDialog onEnter={(cat, name) => void startHome(cat, name)} />}
+    {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} />}
+    <AuthDialog open={accountOpen || authRequired} required={authRequired} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onClose={() => setAccountOpen(false)} />
   </>;
 }
 
