@@ -538,8 +538,8 @@ function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, appearance: CatId, n
   </dialog>;
 }
 
-function AuthDialog({ open, required, auth, cloudStatus, cloudError, onClose }: {
-  open: boolean; required: boolean; auth: ReturnType<typeof useAuth>; cloudStatus: string; cloudError: string; onClose: () => void;
+function AuthDialog({ open, required, auth, cloudStatus, cloudError, onRetryCloudSync, onClose }: {
+  open: boolean; required: boolean; auth: ReturnType<typeof useAuth>; cloudStatus: string; cloudError: string; onRetryCloudSync: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -568,7 +568,7 @@ function AuthDialog({ open, required, auth, cloudStatus, cloudError, onClose }: 
         : cloudStatus === 'saving' ? 'Sincronizando progresso…'
           : cloudStatus === 'loading' ? 'Carregando progresso da conta…'
             : cloudError || 'A sincronização precisa de atenção.'}</p>
-      {cloudStatus === 'error' && <button className="button button--outline" onClick={() => window.location.reload()}>Recarregar e buscar o save da conta</button>}
+      {cloudStatus === 'error' && <button className="button button--outline" onClick={onRetryCloudSync}>Tentar sincronizar novamente</button>}
       <button className="button button--outline" disabled={auth.busy} onClick={() => void auth.logout().then(done => { if (done) onClose(); })}>Sair da conta</button>
     </div> : <div className="auth-copy">
       <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
@@ -594,7 +594,7 @@ function AuthDialog({ open, required, auth, cloudStatus, cloudError, onClose }: 
 
 function App() {
   const auth = useAuth();
-  const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
+  const { game, now, dispatch, saveFailed, cloudStatus, cloudError, retryCloudSync } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'cafe'>('house');
   const [editing, setEditing] = useState(false);
@@ -1046,7 +1046,7 @@ function App() {
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
     {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} />}
-    <AuthDialog open={accountOpen} required={false} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onClose={() => setAccountOpen(false)} />
+    <AuthDialog open={accountOpen} required={false} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onRetryCloudSync={retryCloudSync} onClose={() => setAccountOpen(false)} />
   </>;
 }
 

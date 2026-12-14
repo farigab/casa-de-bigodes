@@ -30,6 +30,7 @@ export function useGame(user: Account | null, authLoading = false) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>(authLoading ? 'loading' : 'guest');
   const [cloudError, setCloudError] = useState('');
+  const [cloudRetry, setCloudRetry] = useState(0);
   const [now, setNow] = useState(Date.now);
   const latest = useRef(game);
   const userRef = useRef(user);
@@ -118,7 +119,7 @@ export function useGame(user: Account | null, authLoading = false) {
       }
     })();
     return () => { active = false; };
-  }, [user?.id, authLoading]);
+  }, [user?.id, authLoading, cloudRetry]);
 
   useEffect(() => {
     if (!user || !cloudReady.current || cloudBlocked.current || cloudOwner.current !== user.id) return;
@@ -174,5 +175,9 @@ export function useGame(user: Account | null, authLoading = false) {
     };
   }, [sync]);
 
-  return { game, now, saveFailed, firstVisit, cloudStatus, cloudError, dispatch: (action: GameAction) => sync(false, action) };
+  return {
+    game, now, saveFailed, firstVisit, cloudStatus, cloudError,
+    retryCloudSync: () => setCloudRetry(value => value + 1),
+    dispatch: (action: GameAction) => sync(false, action),
+  };
 }
