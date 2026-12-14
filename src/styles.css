@@ -1165,6 +1165,36 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .cafe-level { display: grid; flex: 0 0 160px; padding: 16px; border-radius: 17px; background: #edf0e4; color: #4c6544; }
 .cafe-level strong { font: 400 30px var(--serif); }
 .cafe-level small { font-size: 11px; }
+.cafe-menu-board, .cafe-service-floor { max-width: 1000px; margin: 18px auto; padding: 24px; border: 1px solid #dfd8c8; border-radius: 22px; background: #fffdf8; }
+.cafe-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.cafe-section-heading p { margin: 0 0 3px; color: #778768; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.cafe-section-heading h2 { margin: 0; font: 400 27px var(--serif); }
+.cafe-section-heading > span { color: #68715d; font-size: 13px; }
+.cafe-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cafe-menu-item { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 12px; border: 1px solid #e4dfd3; border-radius: 15px; background: #fbf8ef; }
+.cafe-menu-item--off { opacity: .65; }
+.cafe-menu-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 13px; background: #edf0e4; font-size: 22px; }
+.cafe-menu-copy { display: grid; gap: 4px; min-width: 0; }
+.cafe-menu-copy strong { color: #3f493a; font-size: 14px; }
+.cafe-menu-copy small { color: #777363; font-size: 10px; }
+.cafe-price { display: grid; gap: 3px; color: #777363; font-size: 10px; }
+.cafe-price input { width: 62px; min-height: 34px; padding: 0 6px; border: 1px solid #d6d0c1; border-radius: 9px; background: #fff; }
+.cafe-menu-switch { display: grid; justify-items: center; gap: 4px; color: #68715d; font-size: 10px; }
+.cafe-order-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.cafe-order { display: grid; gap: 12px; padding: 16px; border: 1px solid #ded8c9; border-radius: 18px; background: #fbf8ef; box-shadow: 0 6px 16px #4a3d2110; }
+.cafe-order-top { display: flex; align-items: center; gap: 10px; }
+.cafe-order-avatar { display: grid; flex: 0 0 42px; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: #e9e6d7; font-size: 21px; }
+.cafe-order-top > div { display: grid; flex: 1; gap: 3px; }
+.cafe-order-top small { color: #777363; font-size: 11px; }
+.cafe-order-top h3 { margin: 0; font: 400 20px var(--serif); }
+.cafe-order-clock { color: #506c47; font-size: 12px; font-weight: 700; }
+.cafe-order-clock--urgent { color: #aa5948; }
+.cafe-order-progress { height: 7px; overflow: hidden; border-radius: 8px; background: #e6e0d2; }
+.cafe-order-progress span { display: block; height: 100%; border-radius: inherit; background: #8ba077; transition: width .2s ease; }
+.cafe-order-step { margin: 0; color: #56664c; font-size: 13px; font-weight: 700; }
+.cafe-order-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cafe-order-actions > span { color: #777363; font-size: 10px; }
+.cafe-empty { margin: 0; padding: 24px 12px; border-radius: 14px; background: #f5f2e8; color: #777363; text-align: center; }
 .cafe-crew { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; max-width: 1000px; margin: 0 auto; }
 .cafe-role { display: grid; align-content: start; gap: 14px; padding: 20px; border: 1px solid #e4dfd3; border-radius: 18px; background: #fffdf8; }
 .cafe-role > div > span { color: #778768; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
@@ -1391,6 +1421,11 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .offline-task-footer { align-items: flex-start; flex-direction: column; }
   .offline-task-footer .button { width: 100%; }
   .cafe-crew, .rarity-guide > div { grid-template-columns: minmax(0, 1fr); }
+  .cafe-menu-grid { grid-template-columns: minmax(0, 1fr); }
+  .cafe-menu-board, .cafe-service-floor { padding: 18px; }
+  .cafe-menu-item { grid-template-columns: 38px minmax(0, 1fr) auto; }
+  .cafe-menu-switch { grid-column: 2 / -1; justify-self: start; display: flex; align-items: center; }
+  .cafe-order-actions { align-items: flex-start; flex-direction: column; }
   .cafe-management { align-items: stretch; flex-direction: column; gap: 12px; }
   .cafe-level { flex-basis: auto; }
   .cafe-unlock, .cafe-management, .cafe-upgrade, .rarity-guide { padding: 19px; }

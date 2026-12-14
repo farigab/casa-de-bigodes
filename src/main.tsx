@@ -5,7 +5,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, cafeRoles, cafeSkill, cafeWorkerName, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
+  activityFor, affectionProgress, BREED_COST, cafeMenu, cafeOrderStep, cafeOrderTip, cafeRoles, cafeSkill, cafeWorkerName, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
   type CafeRole, type CafeWorkerId, type CareAction, type GameAction, type GameState, type OfflineTaskKind, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -423,6 +423,45 @@ const cafeRoleInfo: Record<CafeRole, { title: string; stat: string; note: string
   calm: { title: 'Cantinho tranquilo', stat: 'Calma', note: 'Mantém um espaço confortável para clientes e gatos.' },
 };
 
+function CafeService({ game, now, onAction }: { game: GameState; now: number; onAction: (action: GameAction) => void }) {
+  const nextGuestIn = Math.max(0, Math.ceil((game.cafe.lastGuestAt + 30_000 - now) / 1000));
+  return <>
+    <section className="cafe-menu-board">
+      <div className="cafe-section-heading"><div><p>O que sai da cozinha</p><h2>Cardápio do dia</h2></div><span>{game.cafe.menu.filter(entry => entry.enabled).length} itens ativos</span></div>
+      <div className="cafe-menu-grid">{game.cafe.menu.map(entry => <article className={`cafe-menu-item${entry.enabled ? '' : ' cafe-menu-item--off'}`} key={entry.id}>
+        <span className="cafe-menu-icon" aria-hidden="true">{cafeMenu[entry.id].icon}</span>
+        <div className="cafe-menu-copy"><strong>{cafeMenu[entry.id].name}</strong><small>{cafeMenu[entry.id].steps.join(' → ')}</small></div>
+        <label className="cafe-price">Preço<input aria-label={`Preço: ${cafeMenu[entry.id].name}`} type="number" min={5} max={40} step={1} value={entry.price}
+          onChange={event => onAction({ type: 'cafe-menu', item: entry.id, enabled: entry.enabled, price: Number(event.currentTarget.value) })} /></label>
+        <label className="cafe-menu-switch"><input type="checkbox" checked={entry.enabled} aria-label={`${entry.enabled ? 'Retirar' : 'Incluir'} ${cafeMenu[entry.id].name} do cardápio`}
+          onChange={event => onAction({ type: 'cafe-menu', item: entry.id, enabled: event.currentTarget.checked, price: entry.price })} /><span>{entry.enabled ? 'No cardápio' : 'Pausado'}</span></label>
+      </article>)}</div>
+    </section>
+    <section className="cafe-service-floor" aria-labelledby="cafe-orders-title">
+      <div className="cafe-section-heading"><div><p>Atendimento ao vivo</p><h2 id="cafe-orders-title">Salão de clientes</h2></div>
+        <span>{game.cafe.orders.length}/3 pedidos na fila</span></div>
+      {!game.cafe.open ? <p className="cafe-empty">Abra o salão para receber clientes e preparar os pedidos.</p>
+        : game.cafe.orders.length === 0 ? <p className="cafe-empty">Aguardando o próximo cliente · chega em até {nextGuestIn}s.</p>
+          : <div className="cafe-order-list">{game.cafe.orders.map(order => {
+            const recipe = cafeMenu[order.item];
+            const complete = order.step >= recipe.steps.length;
+            const timeLeft = Math.max(0, Math.ceil((order.expiresAt - now) / 1000));
+            const progress = Math.round(order.step / recipe.steps.length * 100);
+            const menuEntry = game.cafe.menu.find(entry => entry.id === order.item);
+            return <article className="cafe-order" key={order.id}>
+              <div className="cafe-order-top"><span className="cafe-order-avatar" aria-hidden="true">{recipe.icon}</span><div><small>Pedido de {order.customer}</small><h3>{recipe.name}</h3></div>
+                <span className={`cafe-order-clock${timeLeft < 20 ? ' cafe-order-clock--urgent' : ''}`}>◷ {timeLeft}s</span></div>
+              <div className="cafe-order-progress" aria-label={`${order.step} de ${recipe.steps.length} etapas`}><span style={{ width: `${progress}%` }} /></div>
+              <p className="cafe-order-step">{complete ? 'Pedido pronto para entregar!' : `Próxima etapa: ${cafeOrderStep(order)}`}</p>
+              <div className="cafe-order-actions">{!complete ? <button className="button button--primary" onClick={() => onAction({ type: 'cafe-prep', order: order.id })}>Preparar próxima etapa</button>
+                : <button className="button button--primary" onClick={() => onAction({ type: 'cafe-serve', order: order.id })}>Entregar · +{(menuEntry?.price ?? 0) + cafeOrderTip(game)} moedas</button>}
+                <span>Etapa {Math.min(order.step + 1, recipe.steps.length)} de {recipe.steps.length}</span></div>
+            </article>;
+          })}</div>}
+    </section>
+  </>;
+}
+
 function CafePage({ game, now, onAction }: { game: GameState; now: number; onAction: (action: GameAction) => void }) {
   const rarityRequirements: Record<string, string> = {
     Comum: 'Pistas e móveis certos.', Incomum: 'Móveis de nível intermediário.',
@@ -436,15 +475,10 @@ function CafePage({ game, now, onAction }: { game: GameState; now: number; onAct
     ['Treinar agilidade, curiosidade, calma e sociabilidade até o nível 2', requirements.skills],
     [`Reunir 500 moedas · ${game.coins}/500`, requirements.coins],
   ] as const;
-  const activeRoles = cafeRoles.slice(0, game.cafe.level + 1);
-  const income = game.cafe.open ? activeRoles.reduce((sum, role) => {
-    const cat = game.cafe.crew[role];
-    return sum + (cat ? Math.floor(cafeSkill(game, role, cat) / 40) : 0);
-  }, 0) : 0;
   return <>
     <div className="cafe-hero"><span className="cafe-mark" aria-hidden="true">☕</span>
       <div><p>Um projeto para o fim da jornada</p><h1>Cat Café</h1>
-        <p>Um salão pequeno, administrado com a ajuda dos gatos que você criou e treinou.</p></div>
+        <p>Clientes humanos chegam para pedir. Ajuste o cardápio, prepare cada receita e conte com os gatos da equipe.</p></div>
     </div>
     {game.cafe.level === 0 ? <section className="cafe-unlock">
       <p className="cafe-eyebrow">Projeto fechado</p><h2>Conquiste as chaves do café</h2>
@@ -455,12 +489,13 @@ function CafePage({ game, now, onAction }: { game: GameState; now: number; onAct
         onClick={() => onAction({ type: 'cafe-unlock' })}>Abrir o café · 500 moedas</button>
     </section> : <>
       <section className="cafe-management">
-        <div className="cafe-level"><span>Nível {game.cafe.level} de 3</span><strong>{income} moedas</strong><small>a cada minuto com o salão em atividade</small></div>
-        <div><p>{game.cafe.open ? 'Salão aberto. Os turnos usam os traços e a experiência da equipe.' : 'Salão fechado. Abra quando quiser colocar a equipe para trabalhar.'}
-          {' '}Uma equipe melhor treinada rende mais moedas para a casa.</p>
+        <div className="cafe-level"><span>Nível {game.cafe.level} de 3</span><strong>{game.cafe.orders.length}/3</strong><small>pedidos aguardando</small></div>
+        <div><p>{game.cafe.open ? 'Salão aberto. Receba clientes e conclua os pedidos antes que eles percam a paciência.' : 'Salão fechado. Abra para começar a receber clientes.'}
+          {' '}Os traços da equipe ajudam no atendimento e na cozinha.</p>
           <button className={`button ${game.cafe.open ? 'button--outline' : 'button--primary'}`} onClick={() => onAction({ type: 'cafe-toggle' })}>
             {game.cafe.open ? 'Fechar o salão' : 'Abrir o salão'}</button></div>
       </section>
+      <CafeService game={game} now={now} onAction={onAction} />
       <div className="cafe-crew">{cafeRoles.map((role, index) => {
         const info = cafeRoleInfo[role];
         const cat = game.cafe.crew[role];
