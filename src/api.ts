@@ -1,7 +1,8 @@
 export type Account = { id: string; email: string; displayName: string };
 export type CloudSave = { state: unknown; revision: number; updatedAt: string };
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/$/, '');
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
+const apiBase = configuredApiBase.endsWith('/api') ? configuredApiBase : `${configuredApiBase}/api`;
 
 export class ApiError extends Error {
   status: number;
