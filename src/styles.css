@@ -930,6 +930,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-cat-illustration.is-sniffing { animation: isometric-cat-sniff .62s ease-in-out infinite alternate; }
 .world-cat-illustration.is-resting { transform: scaleY(.88); }
 .world-cat-illustration.is-sitting { transform: scaleY(.93); }
+.world-cat-illustration.is-curling { transform: scaleY(.58); transform-origin: 50% 88%; }
+.world-cat-illustration.is-lying { transform: scaleY(.54); transform-origin: 50% 88%; }
 .world-cat-illustration.is-eating { animation: isometric-cat-eat .34s ease-in-out infinite alternate; }
 @keyframes isometric-cat-walk {
   0%, 100% { transform: translateY(0) rotate(0) scaleY(1); }

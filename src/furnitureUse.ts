@@ -17,6 +17,14 @@ const usableSurfaces: Partial<Record<FurnitureId, number>> = {
   cardboard: .12, hammock: .44, crate: .56, tower: 1.61,
 };
 
+const restingPoseByItem: Partial<Record<FurnitureId, 'curl' | 'lie' | 'sit'>> = {
+  bed: 'curl', cardboard: 'curl', pillow: 'lie', rug: 'lie', hammock: 'lie', bench: 'sit', stool: 'sit',
+};
+
+export function restingPose(item: FurnitureId): 'curl' | 'lie' | 'sit' {
+  return restingPoseByItem[item] ?? 'sit';
+}
+
 const labels: Record<UseKind, { action: string; activity: string; duration: number }> = {
   rest: { action: 'Convidar para descansar', activity: 'Descansando', duration: 7 },
   climb: { action: 'Convidar para subir', activity: 'No alto', duration: 4 },

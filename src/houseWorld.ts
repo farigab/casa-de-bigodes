@@ -3,11 +3,11 @@ import { activityFor, catAppearance, catName, findItem, type GameState } from '.
 import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
-import { furnitureUse, furnitureVisits, type FurnitureRequest, type FurnitureVisit } from './furnitureUse.ts';
+import { furnitureUse, furnitureVisits, restingPose, type FurnitureRequest, type FurnitureVisit } from './furnitureUse.ts';
 import { areaIds, areas, slotById, slots, type AreaId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
-import { catActionAtlas, catActionColumn, catActionRow, catSpriteAtlas, catSpriteCell, catWalkingAtlas, catWalkingRow } from './catArt.ts';
+import { catActionAtlas, catActionColumn, catActionRow, catRestAtlas, catRestColumn, catRestRow, catSpriteAtlas, catSpriteCell, catWalkingAtlas, catWalkingRow } from './catArt.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
@@ -363,9 +363,13 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.illustration.classList.toggle('is-sniffing', kind === 'sniff');
     actor.illustration.classList.toggle('is-resting', kind === 'rest' && !seated);
     actor.illustration.classList.toggle('is-sitting', !!seated);
+    actor.illustration.classList.toggle('is-curling', using && kind === 'rest' && visit ? restingPose(visit.item) === 'curl' : false);
+    actor.illustration.classList.toggle('is-lying', using && kind === 'rest' && visit ? restingPose(visit.item) === 'lie' : false);
     actor.illustration.classList.toggle('is-eating', kind === 'eat' || kind === 'drink');
+    const restPose = using && kind === 'rest' && visit ? restingPose(visit.item) : undefined;
     const actionPose = !moving && !actor.jump
-      ? kind === 'play' ? 'paw' : kind === 'sniff' || kind === 'tunnel' && !actor.crossed ? 'sniff'
+      ? restPose === 'curl' || restPose === 'lie' ? restPose
+        : kind === 'play' ? 'paw' : kind === 'sniff' || kind === 'tunnel' && !actor.crossed ? 'sniff'
         : kind === 'eat' || kind === 'drink' ? 'eat' : undefined
       : undefined;
     const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
@@ -373,12 +377,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.art.dataset.pose = pose;
       const [column, row] = catSpriteCell[actor.appearance];
       const action = pose === 'paw' || pose === 'sniff' || pose === 'eat';
-      actor.illustration.style.backgroundImage = `url("${pose === 'walk' ? catWalkingAtlas : action ? catActionAtlas : catSpriteAtlas}")`;
-      actor.illustration.style.backgroundSize = pose === 'walk' ? '400% 600%' : action ? '300% 600%' : '300% 200%';
+      const resting = pose === 'curl' || pose === 'lie';
+      actor.illustration.style.backgroundImage = `url("${pose === 'walk' ? catWalkingAtlas : action ? catActionAtlas : resting ? catRestAtlas : catSpriteAtlas}")`;
+      actor.illustration.style.backgroundSize = pose === 'walk' ? '400% 600%' : action ? '300% 600%' : resting ? '200% 600%' : '300% 200%';
       actor.illustration.style.backgroundPosition = pose === 'walk'
         ? `0% ${(catWalkingRow[actor.appearance] / 5) * 100}%`
         : action
           ? `${catActionColumn[pose] * 50}% ${(catActionRow[actor.appearance] / 5) * 100}%`
+          : resting
+            ? `${catRestColumn[pose] * 100}% ${(catRestRow[actor.appearance] / 5) * 100}%`
           : `${column * 50}% ${row * 100}%`;
       actor.art.dataset.walkFrame = '';
     }
