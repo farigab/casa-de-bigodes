@@ -104,11 +104,11 @@ function Album({ game }: { game: GameState }) {
       const scene = scenes[id];
       const personalize = (text: string) => text.replaceAll('Canela', catName(game, 'canela')).replaceAll('Nina', catName(game, 'nina'));
       const hint = 'resident' in scene && !game.residents.includes(scene.resident)
-        ? `Procure o bilhete de ${catName(game, scene.resident)} no Caderno de gatos.`
+        ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
         : personalize(scene.hint);
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
         <div className="photo-art">{found ? <Sprite id={id === 'home' ? game.residents[0] ?? 'nina' : scene.art} /> : <span aria-hidden="true">?</span>}</div>
-        <div className="photo-copy"><h2>{found ? scene.title : 'Ainda por vir'}</h2>
+        <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward">✦ +{scene.reward} moedas</span>}</div>
       </article>;
