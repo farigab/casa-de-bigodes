@@ -144,7 +144,7 @@ export function useGame(user: Account | null, authLoading = false) {
       setCloudStatus('saving');
       cloudQueue.current = cloudQueue.current.then(async () => {
         try {
-          const saved = await api.putSave(snapshot);
+          await api.putSave(snapshot);
           if (cloudOwner.current !== user.id) return;
           cloudBlocked.current = false;
           setCloudError('');
