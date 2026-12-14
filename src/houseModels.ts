@@ -2,7 +2,6 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { areaIds, areas, houseWalls } from './house.ts';
-import { furnitureAtlas, furnitureCell } from './furnitureArt.ts';
 
 export class Models {
   private rounded = new RoundedBoxGeometry(1, 1, 1, 2, .12);
@@ -478,34 +477,6 @@ export function makeFurniture(id: FurnitureId, m: Models) {
       break;
     }
   }
-  const oldReact = react;
-  const bounds = new T.Box3().setFromObject(g);
-  const size = bounds.getSize(new T.Vector3());
-  const width = Math.max(1.05, size.x, size.z) * 1.42;
-  const height = Math.max(.78, size.y) * 1.32;
-  const [column, row] = furnitureCell[id];
-  const image = m.cropTexture(furnitureAtlas, 4, 6, column, row);
-  const spriteGeometry = m.trackGeometry(new T.PlaneGeometry(width, height));
-  const sprite = new T.Mesh(spriteGeometry, m.trackMaterial(new T.MeshBasicMaterial({
-    map: image, transparent: true, alphaTest: .08, depthWrite: false, side: T.DoubleSide, toneMapped: false,
-  })));
-  sprite.name = `FurnitureIllustration:${id}`;
-  sprite.castShadow = false;
-  sprite.receiveShadow = false;
-  sprite.userData.spriteHeight = height;
-  sprite.position.y = height / 2;
-  g.traverse(child => { if ((child as T.Mesh).isMesh) child.visible = false; });
-  g.add(sprite);
-  g.userData.sprite = sprite;
-  react = (time, active) => {
-    oldReact?.(time, active);
-    const lively = id === 'toy' || id === 'bell' || id === 'hammock' || id === 'yarn' || id === 'grass' || id === 'planter';
-    sprite.userData.bob = Math.sin(time * (active ? 8 : 1.5)) * (active ? lively ? .038 : .012 : .006);
-    sprite.userData.angle = active
-      ? Math.sin(time * (id === 'bell' ? 9 : id === 'hammock' ? 4 : 7)) * (id === 'bell' || id === 'toy' ? .11 : id === 'hammock' ? .075 : id === 'yarn' ? .16 : id === 'grass' || id === 'planter' ? .035 : .022)
-      : 0;
-    sprite.userData.side = id === 'yarn' ? Math.sin(time * 7) * (active ? .085 : 0) : 0;
-  };
   return Object.assign(g, { react });
 }
 

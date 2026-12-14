@@ -79,7 +79,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   // A balanced orthographic camera gives the rooms the familiar 2D isometric read.
   const offset = new T.Vector3(14.8, 14.8, 14.8);
   const cameraRight = new T.Vector3();
-  const spriteUp = new T.Vector3();
   const worldForward = new T.Vector3();
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
@@ -496,18 +495,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.art.style.height = `${artSize}px`;
       actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
     }
-    spriteUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    for (const [item, prop] of props) {
-      const active = !reduce.matches && activeProps.has(item);
-      prop.react?.(reduce.matches ? 0 : time, active);
-      const sprite = prop.userData.sprite as T.Mesh | undefined;
-      if (sprite) {
-        sprite.quaternion.copy(camera.quaternion);
-        sprite.rotateZ(sprite.userData.angle as number ?? 0);
-        sprite.position.copy(spriteUp).multiplyScalar((sprite.userData.spriteHeight as number) / 2 + (sprite.userData.bob as number ?? 0));
-        sprite.position.addScaledVector(cameraRight, sprite.userData.side as number ?? 0);
-      }
-    }
+    for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
     if (hoveredCat) {
       catHighlight.position.copy(hoveredCat.root.position);
       catHighlight.position.y += .025;
