@@ -1045,6 +1045,44 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .collection-card p { text-transform: capitalize; }
 .collection-card .button { min-height: 48px; margin-top: auto; }
 .cat-notes { max-width: 1000px; margin-inline: auto; }
+.rarity-pill { display: inline-flex; width: fit-content; align-items: center; padding: 5px 10px; border: 1px solid #d8d3c5; border-radius: 999px; color: #596153; background: #f1efe7; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.rarity-pill[data-rarity="incomum"] { color: #426b69; background: #eaf2ed; }
+.rarity-pill[data-rarity="raro"] { color: #665485; background: #f0ebf6; }
+.rarity-pill[data-rarity="épico"] { color: #92563d; background: #f8eadf; }
+.cafe-hero { display: flex; align-items: center; gap: 24px; max-width: 1000px; margin: 0 auto 28px; padding: 30px; border-radius: 24px; background: #e9e6d7; }
+.cafe-mark { display: grid; flex: 0 0 90px; width: 90px; height: 90px; place-items: center; border-radius: 50%; background: #f8f4e9; font-size: 42px; }
+.cafe-hero p { max-width: 650px; margin: 5px 0; color: #66705b; }
+.cafe-hero > div > p:first-child, .cafe-eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.cafe-hero h1 { margin: 0; font: 400 44px/1.1 var(--serif); }
+.cafe-unlock, .cafe-management, .cafe-upgrade, .rarity-guide { max-width: 1000px; margin: 20px auto; padding: 26px; border: 1px solid #dfd8c8; border-radius: 22px; background: #fffdf8; }
+.cafe-unlock h2, .cafe-upgrade h2, .rarity-guide h2 { margin: 0 0 8px; font: 400 27px var(--serif); }
+.cafe-unlock > p:not(.cafe-eyebrow), .cafe-management > p, .cafe-upgrade > p, .rarity-guide > p { color: #777363; line-height: 1.5; }
+.cafe-checklist { display: grid; gap: 10px; margin: 20px 0; padding: 0; list-style: none; }
+.cafe-checklist li { display: flex; gap: 10px; align-items: center; color: #787567; }
+.cafe-checklist li[data-done="true"] { color: #506c47; }
+.cafe-checklist li span { font-size: 18px; }
+.cafe-management { display: flex; align-items: center; gap: 25px; }
+.cafe-level { display: grid; flex: 0 0 160px; padding: 16px; border-radius: 17px; background: #edf0e4; color: #4c6544; }
+.cafe-level strong { font: 400 30px var(--serif); }
+.cafe-level small { font-size: 11px; }
+.cafe-crew { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; max-width: 1000px; margin: 0 auto; }
+.cafe-role { display: grid; align-content: start; gap: 14px; padding: 20px; border: 1px solid #e4dfd3; border-radius: 18px; background: #fffdf8; }
+.cafe-role > div > span { color: #778768; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.cafe-role h2 { margin: 4px 0; font: 400 23px var(--serif); }
+.cafe-role p { margin: 0; color: #777363; font-size: 13px; }
+.cafe-role label { display: grid; gap: 6px; color: #68715d; font-size: 12px; }
+.cafe-role select { min-height: 40px; padding: 0 10px; border: 1px solid #d6d0c1; border-radius: 11px; background: #fff; }
+.cafe-role .cafe-score { color: #4d6844; font-weight: 700; }
+.cafe-role--locked { border-style: dashed; background: #f8f6ef; }
+.cafe-lock-note { font-size: 12px !important; }
+.cafe-upgrade { margin-top: 18px; }
+.rarity-guide > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 15px; }
+.rarity-guide article { display: grid; gap: 7px; padding: 13px; border-radius: 13px; background: #f1efe7; }
+.rarity-guide article strong { font: 400 18px var(--serif); }
+.rarity-guide article span { color: #777363; font-size: 12px; }
+.rarity-guide article small { color: #777363; font-size: 11px; line-height: 1.35; }
+.rarity-guide article[data-rarity="raro"] { background: #f0ebf6; }
+.rarity-guide article[data-rarity="épico"] { background: #f8eadf; }
 .nursery { max-width: 1000px; margin: 34px auto 0; padding: 26px; border: 1px solid #dfd8c8; border-radius: 24px; background: #f8f4e9; }
 .nursery-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .nursery-heading p { margin: 0 0 5px; color: #778768; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
@@ -1185,6 +1223,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .home-bottom { display: flex; flex-direction: column; align-items: stretch; gap: clamp(20px, 6svh, 60px); padding: 0; }
   .home-nav { justify-content: space-between; }
   .home-nav button { flex: 1; min-width: 0; min-height: 48px; padding: 0 3px; font-size: clamp(11px, 3vw, 14px); }
+  .cafe-hero { align-items: flex-start; gap: 14px; padding: 20px; }
+  .cafe-mark { flex-basis: 56px; width: 56px; height: 56px; font-size: 28px; }
+  .cafe-hero h1 { font-size: 35px; }
+  .cafe-crew, .rarity-guide > div { grid-template-columns: minmax(0, 1fr); }
+  .cafe-management { align-items: stretch; flex-direction: column; gap: 12px; }
+  .cafe-level { flex-basis: auto; }
+  .cafe-unlock, .cafe-management, .cafe-upgrade, .rarity-guide { padding: 19px; }
   .door-prompt { width: 100%; margin: 0; min-height: 64px; padding-inline: 8px 17px; }
   .door-prompt strong { margin-left: auto; }
   .app--editing .home-layout { display: block; }

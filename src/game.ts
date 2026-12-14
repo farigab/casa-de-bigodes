@@ -1,5 +1,5 @@
 import {
-  cats, catGenes, furniture, scenes, slots, starterCats, visitorIds, visitors,
+  cats, catGenes, catIds, furniture, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
   type CatGenes,
 } from './catalog.ts';
@@ -9,18 +9,21 @@ export const CYCLE_MS = 30_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
 export const CARE_MS = 60_000;
 export const CARE_REWARD = { pet: 2, play: 3, practice: 3, explore: 1 } as const;
-export const SAVE_KEY = 'casa-de-bigodes:v4';
-export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
+export const SAVE_KEY = 'casa-de-bigodes:v5';
+export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v4', 'casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
 export const BREED_COST = 120;
 export const GESTATION_MS = 5 * 60_000;
 export type Kitten = { id: string; name: string; parents: [CatId, CatId]; genes: CatGenes; bornAt: number; portrait: CatId };
 export type Litter = { parents: [CatId, CatId]; dueAt: number };
+export type CafeRole = 'service' | 'discovery' | 'play' | 'calm';
+export type CafeState = { level: number; open: boolean; crew: Partial<Record<CafeRole, CatId>> };
+export const cafeRoles: CafeRole[] = ['service', 'discovery', 'play', 'calm'];
 
 export type Layout = Partial<Record<SlotId, FurnitureId>>;
 type CatPoints = Partial<Record<CatId, number>>;
 export type Recap = { elapsedMs: number; coins: number; scenes: SceneId[]; gains: CatPoints; visitors?: VisitorId[] };
 export type GameState = {
-  version: 4;
+  version: 5;
   coins: number;
   processedAt: number;
   cycle: number;
@@ -36,6 +39,7 @@ export type GameState = {
   lastCare: CatPoints;
   litter: Litter | null;
   kittens: Kitten[];
+  cafe: CafeState;
 };
 
 export type ActivityKind = 'idle' | 'rest' | 'climb' | 'play';
@@ -52,11 +56,15 @@ export type GameAction =
   | CareAction
   | { type: 'adopt'; cat: VisitorId }
   | { type: 'breed'; parents: [CatId, CatId] }
+  | { type: 'cafe-unlock' }
+  | { type: 'cafe-toggle' }
+  | { type: 'cafe-assign'; role: CafeRole; cat: CatId | null }
+  | { type: 'cafe-upgrade' }
   | { type: 'dismiss-recap' };
 
 export function newGame(now: number): GameState {
   return {
-    version: 4,
+    version: 5,
     coins: 30,
     processedAt: now,
     cycle: 0,
@@ -72,23 +80,25 @@ export function newGame(now: number): GameState {
     lastCare: {},
     litter: null,
     kittens: [],
+    cafe: { level: 0, open: false, crew: {} },
   };
 }
 
 export function restoreGame(value: unknown): GameState | null {
   const save = value as (Partial<Omit<GameState, 'version'>> & { version?: number }) | null;
-  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4) || !Number.isFinite(save.processedAt)
+  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4 && save.version !== 5) || !Number.isFinite(save.processedAt)
     || !Number.isFinite(save.coins) || !Number.isSafeInteger(save.cycle)
     || !Array.isArray(save.owned) || !save.layout || !save.attributes || !save.album) return null;
 
   if (save.version === 1) {
-    return { ...newGame(save.processedAt!), ...save, affection: {}, version: 4 };
+    return { ...newGame(save.processedAt!), ...save, affection: {}, version: 5 };
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
-  if (save.version === 2) return { ...save, affection: {}, version: 4, litter: null, kittens: [] } as GameState;
-  if (save.version === 3) return { ...save, version: 4, litter: null, kittens: [] } as GameState;
-  if (!save.affection || !Array.isArray(save.kittens) || !('litter' in save)) return null;
+  if (save.version === 2) return { ...save, affection: {}, version: 5, litter: null, kittens: [], cafe: { level: 0, open: false, crew: {} } } as GameState;
+  if (save.version === 3) return { ...save, version: 5, litter: null, kittens: [], cafe: { level: 0, open: false, crew: {} } } as GameState;
+  if (save.version === 4) return { ...save, version: 5, cafe: { level: 0, open: false, crew: {} } } as GameState;
+  if (!save.affection || !Array.isArray(save.kittens) || !('litter' in save) || !save.cafe) return null;
   return save as GameState;
 }
 
@@ -119,6 +129,49 @@ export function catProgress(points: number) {
 export function affectionProgress(state: GameState, cat: CatId) {
   const progress = levelFor(state.affection[cat] ?? 0, affectionThresholds);
   return { ...progress, label: affectionLabels[progress.level - 1] };
+}
+
+const roleGene: Record<CafeRole, keyof CatGenes> = { service: 'sociability', discovery: 'curiosity', play: 'playfulness', calm: 'energy' };
+export function cafeSkill(state: GameState, role: CafeRole, cat: CatId) {
+  const gene = catGenes[cat][roleGene[role]];
+  const traitFit = role === 'calm' ? 1 - gene : gene;
+  return Math.round(traitFit * 100) + catProgress(state.attributes[cat] ?? 1).level * 10;
+}
+
+export function rareVisitorReady(state: GameState, cat: VisitorId) {
+  if (cats[cat].rarity === 'Raro') return houseProgress(state).level >= 2
+    && state.residents.some(id => affectionProgress(state, id).level >= 2);
+  if (cats[cat].rarity === 'Épico') return houseProgress(state).level >= 3
+    && state.residents.filter(id => affectionProgress(state, id).level >= 3).length >= 2
+    && state.residents.some(id => catProgress(state.attributes[id] ?? 1).level >= 2);
+  return true;
+}
+
+export function cafeUnlockRequirements(state: GameState) {
+  const traits: Array<{ name: string; attribute: string }> = [
+    { name: 'Agilidade', attribute: 'Agilidade' }, { name: 'Curiosidade', attribute: 'Curiosidade' },
+    { name: 'Calma', attribute: 'Calma' }, { name: 'Sociabilidade', attribute: 'Sociabilidade' },
+  ];
+  return {
+    album: Object.keys(state.album).length >= sceneIds.length,
+    residents: state.residents.length === catIds.length,
+    bonds: state.residents.filter(id => affectionProgress(state, id).level >= 3).length >= 4,
+    skills: traits.every(({ attribute }) => state.residents.some(id => cats[id].attribute === attribute && catProgress(state.attributes[id] ?? 1).level >= 2)),
+    coins: state.coins >= 500,
+  };
+}
+
+export function cafeUpgradeReady(state: GameState) {
+  const nextLevel = state.cafe.level + 1;
+  if (nextLevel === 2) return state.coins >= 900 && (['service', 'discovery'] as CafeRole[]).every(role => {
+    const cat = state.cafe.crew[role];
+    return !!cat && catProgress(state.attributes[cat] ?? 1).level >= 2 && cafeSkill(state, role, cat) >= 65;
+  });
+  if (nextLevel === 3) return state.coins >= 1800 && (['play', 'calm'] as CafeRole[]).every(role => {
+    const cat = state.cafe.crew[role];
+    return !!cat && catProgress(state.attributes[cat] ?? 1).level >= 3 && cafeSkill(state, role, cat) >= 70;
+  });
+  return false;
 }
 
 export function knownFavorites(state: GameState, cat: CatId): readonly FurnitureId[] {
@@ -240,7 +293,8 @@ export function advanceGame(state: GameState, now: number, returning = false): G
     ? now - (elapsedMs % CYCLE_MS)
     : state.processedAt + cycles * CYCLE_MS;
   const residents = state.residents;
-  const eligible = visitorIds.filter(id => !residents.includes(id) && !pending.includes(id) && visitorReady(id, state.layout));
+  const eligible = visitorIds.filter(id => !residents.includes(id) && !pending.includes(id)
+    && visitorReady(id, state.layout) && rareVisitorReady(state, id));
   const activityPlan = residents.map(id => ({
     id,
     activities: Array.from({ length: 6 }, (_, index) => activityFor(id, state.layout, index)),
@@ -269,6 +323,14 @@ export function advanceGame(state: GameState, now: number, returning = false): G
         discovered.push(scene);
         coins += scenes[scene].reward;
       }
+    }
+
+    if (state.cafe.level > 0 && state.cafe.open && cycle % 2 === 0) {
+      const staffedRoles = cafeRoles.slice(0, state.cafe.level + 1);
+      coins += staffedRoles.reduce((sum, role) => {
+        const cat = state.cafe.crew[role];
+        return sum + (cat ? Math.floor(cafeSkill(state, role, cat) / 40) : 0);
+      }, 0);
     }
 
     for (const id of eligible) {
@@ -313,6 +375,25 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
       || state.coins < BREED_COST || state.kittens.length >= 4
       || affectionProgress(state, a).level < 3 || affectionProgress(state, b).level < 3) return state;
     return { ...state, coins: state.coins - BREED_COST, litter: { parents: [a, b], dueAt: now + GESTATION_MS } };
+  }
+  if (action.type === 'cafe-unlock') {
+    const requirements = cafeUnlockRequirements(state);
+    if (state.cafe.level > 0 || !Object.values(requirements).every(Boolean)) return state;
+    return { ...state, coins: state.coins - 500, cafe: { level: 1, open: true, crew: {} } };
+  }
+  if (action.type === 'cafe-toggle') {
+    if (state.cafe.level < 1) return state;
+    return { ...state, cafe: { ...state.cafe, open: !state.cafe.open } };
+  }
+  if (action.type === 'cafe-assign') {
+    if (state.cafe.level < 1 || (action.cat && !state.residents.includes(action.cat))) return state;
+    if (action.cat && Object.entries(state.cafe.crew).some(([role, cat]) => role !== action.role && cat === action.cat)) return state;
+    return { ...state, cafe: { ...state.cafe, crew: { ...state.cafe.crew, [action.role]: action.cat ?? undefined } } };
+  }
+  if (action.type === 'cafe-upgrade') {
+    if (state.cafe.level >= 3 || !cafeUpgradeReady(state)) return state;
+    const cost = state.cafe.level === 1 ? 900 : 1800;
+    return { ...state, coins: state.coins - cost, cafe: { ...state.cafe, level: state.cafe.level + 1 } };
   }
   if (action.type === 'care') return applyCare(state, action, now);
 

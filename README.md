@@ -21,6 +21,8 @@ Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho
 
 No **Ninho de filhotes**, dois moradores com nível 3 de afeto podem iniciar uma ninhada por 120 moedas. Após cinco minutos, nascem um ou dois filhotes com genes herdados dos pais. O ninho comporta até quatro filhotes e o progresso da gestação é salvo junto com o jogo.
 
+O **Cat Café** é uma meta de fim de jogo: exige completar o álbum, receber os seis gatos, fortalecer quatro vínculos, treinar quatro especialidades e reunir 500 moedas. No café, atribua gatos a postos de recepção, novidades, brincadeiras e descanso; traços compatíveis e XP aumentam a renda por turno. Feche o salão para pausar os ganhos. Duas expansões custam 900 e 1.800 moedas e pedem equipe treinada. Visitantes têm raridades: os raros e épicos só aparecem quando a casa, os vínculos e os níveis dos moradores atendem a requisitos adicionais.
+
 As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores e libera novos objetos. Os quatro visitantes deixam bilhetes em verso no **Caderno de gatos**. Leia as pistas e experimente combinações entre os ambientes. Quando um visitante aparecer, abra a ficha dele e use **Adotar**.
 
 `npm test` verifica a simulação com um relógio controlado. `npm run build` verifica os tipos e gera o site em `dist/`.

@@ -74,7 +74,7 @@ export function useGame() {
     };
     const interval = window.setInterval(() => {
       if (visible && !document.hidden) void sync(false);
-    }, 3_000);
+    }, 1_000);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
     window.addEventListener('storage', onStorage);
