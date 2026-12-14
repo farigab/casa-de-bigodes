@@ -500,7 +500,7 @@ function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog
   </dialog>;
 }
 
-function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, appearance: CatId, name: string) => void }) {
+function WelcomeDialog({ onEnter, onLogin }: { onEnter: (cat: CatId, appearance: CatId, name: string) => void; onLogin: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [profile, setProfile] = useState<CatId>(starterCats[0]);
   const [appearance, setAppearance] = useState<CatId>(starterCats[0]);
@@ -533,6 +533,7 @@ function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, appearance: CatId, n
         <input autoFocus maxLength={20} value={name} onChange={event => setName(event.currentTarget.value)} placeholder="Ex.: Amora" />
       </label>
       <button className="button button--primary adoption-submit" disabled={!name.trim()} onClick={() => onEnter(profile, appearance, name.trim())}>Adotar {name.trim() || 'meu gato'}</button>
+      <button type="button" className="welcome-login" onClick={onLogin}>Já tenho uma conta · Entrar</button>
       <small className="adoption-note">A aparência é visual. Outros gatos e raridades serão descobertos durante o jogo.</small>
     </div>
   </dialog>;
@@ -1045,7 +1046,7 @@ function App() {
       onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
-    {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} />}
+    {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} onLogin={() => setAccountOpen(true)} />}
     <AuthDialog open={accountOpen} required={false} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onRetryCloudSync={retryCloudSync} onClose={() => setAccountOpen(false)} />
   </>;
 }

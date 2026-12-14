@@ -1226,6 +1226,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .adoption-name { display: grid; gap: 6px; margin: 11px 0; color: var(--muted); font-size: 13px; }
 .adoption-name input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #d8d3c5; border-radius: 12px; color: var(--green); background: #fffdf8; font: inherit; }
 .adoption-submit { width: min(100%, 335px); }
+.welcome-login { display: block; margin: 12px 0 0; padding: 8px 0; border: 0; color: #536744; background: transparent; font: inherit; font-size: 13px; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .welcome-copy .button:disabled { opacity: .5; cursor: not-allowed; }
 
 .recap {
