@@ -587,12 +587,12 @@ export function makeCat(id: CatId, m: Models) {
     pingo: { base: '#f1eee6', light: '#fff9eb', dark: '#38363b', eye: '#87a950', accent: '#d9874b' },
   };
   const breeds: Record<CatId, { body: [number, number, number]; head: [number, number, number]; ears: [number, number]; legs: number; tail: number; tailLength: number; fluffy?: boolean; bobtail?: boolean }> = {
-    canela: { body: [.315, .34, .48], head: [.315, .295, .285], ears: [.23, .25], legs: 1, tail: .064, tailLength: 1 },
-    nina: { body: [.255, .30, .49], head: [.28, .26, .255], ears: [.25, .32], legs: .98, tail: .043, tailLength: 1.04 },
-    bento: { body: [.36, .39, .52], head: [.34, .315, .30], ears: [.25, .29], legs: 1.05, tail: .092, tailLength: 1.18, fluffy: true },
-    eclipse: { body: [.275, .32, .46], head: [.30, .28, .27], ears: [.225, .265], legs: .99, tail: .05, tailLength: .98 },
-    nuvem: { body: [.35, .37, .50], head: [.335, .315, .295], ears: [.22, .25], legs: .96, tail: .085, tailLength: 1.12, fluffy: true },
-    pingo: { body: [.29, .33, .41], head: [.30, .29, .275], ears: [.235, .285], legs: .86, tail: .082, tailLength: .42, bobtail: true },
+    canela: { body: [.30, .29, .40], head: [.39, .365, .34], ears: [.21, .23], legs: .78, tail: .064, tailLength: 1 },
+    nina: { body: [.27, .28, .41], head: [.365, .345, .325], ears: [.22, .28], legs: .76, tail: .043, tailLength: 1.04 },
+    bento: { body: [.34, .34, .43], head: [.41, .385, .36], ears: [.22, .25], legs: .80, tail: .092, tailLength: 1.18, fluffy: true },
+    eclipse: { body: [.29, .30, .39], head: [.38, .36, .335], ears: [.20, .235], legs: .77, tail: .05, tailLength: .98 },
+    nuvem: { body: [.33, .33, .42], head: [.405, .38, .35], ears: [.20, .23], legs: .76, tail: .085, tailLength: 1.12, fluffy: true },
+    pingo: { body: [.30, .30, .38], head: [.38, .36, .335], ears: [.21, .25], legs: .70, tail: .082, tailLength: .42, bobtail: true },
   };
   const coat = coats[id];
   const breed = breeds[id];
@@ -604,12 +604,17 @@ export function makeCat(id: CatId, m: Models) {
   orb(torso, coat.light, 0, .34, .19, .20, .22, .265); // soft bib and belly
   const neck = new T.Group(); neck.name = 'Neck'; neck.position.set(0, .52, .32); torso.add(neck);
   orb(neck, coat.light, 0, -.04, .035, .205, .205, .19);
+  // A soft collar and tiny bell give the cats the collectible-toy feel of the reference.
+  const collar = m.ring(neck, id === 'nina' || id === 'nuvem' ? '#a87952' : '#789268', .17, .035, 0, -.155, .025);
+  collar.rotation.x = Math.PI / 2;
+  const bell = orb(neck, '#e9bd62', 0, -.205, .205, .062, .072, .052);
+  bell.castShadow = false;
   const head = new T.Group(); head.name = 'Head'; head.position.set(0, .025, .20); neck.add(head);
-  head.scale.set(1.08, 1.06, 1.03);
+  head.scale.set(1.04, 1.02, 1.0);
   orb(head, coat.base, 0, 0, 0, ...breed.head);
-  orb(head, coat.light, 0, -.115, .205, .109, .07, .075);
-  orb(head, coat.light, -.068, -.105, .192, .093, .072, .075);
-  orb(head, coat.light, .068, -.105, .192, .093, .072, .075);
+  orb(head, coat.light, 0, -.115, .285, .109, .07, .075);
+  orb(head, coat.light, -.068, -.105, .272, .093, .072, .075);
+  orb(head, coat.light, .068, -.105, .272, .093, .072, .075);
   const eyes: T.Group[] = [];
   const blinkOffset = (id.charCodeAt(0) % 19) * .23;
   for (const side of [-1, 1]) {
@@ -618,35 +623,35 @@ export function makeCat(id: CatId, m: Models) {
     orb(head, id === 'eclipse' ? '#a96f79' : '#df9f98', side * .205, .235, .052, .077, .12, .022);
     const eye = new T.Group();
     eye.name = side === -1 ? 'LeftEye' : 'RightEye';
-    eye.position.set(side * .12, .049, .231);
+    eye.position.set(side * .145, .045, .292);
     head.add(eye);
     eyes.push(eye);
-    orb(eye, '#fff7e9', 0, 0, 0, .076, .086, .045);
-    orb(eye, coat.eye, 0, 0, .036, .055, .065, .022);
-    orb(eye, '#20242a', 0, .001, .053, .028, .044, .013);
-    const catchlight = orb(eye, '#ffffff', -.016, .026, .063, .014, .017, .008);
-    const glint = orb(eye, '#ffffff', .019, -.018, .063, .007, .009, .005);
+    orb(eye, '#fff7e9', 0, 0, 0, .086, .097, .045);
+    orb(eye, coat.eye, 0, 0, .036, .063, .075, .022);
+    orb(eye, '#20242a', 0, .001, .053, .032, .052, .013);
+    const catchlight = orb(eye, '#ffffff', -.019, .031, .063, .018, .021, .008);
+    const glint = orb(eye, '#ffffff', .022, -.021, .063, .008, .011, .005);
     catchlight.castShadow = glint.castShadow = false;
     catchlight.receiveShadow = glint.receiveShadow = false;
     for (let whisker = 0; whisker < 2; whisker++) {
-      const line = m.box(head, '#d6c9b5', side * .22, -.105 - whisker * .033, .251, .145, .006, .006, true);
+      const line = m.box(head, '#d6c9b5', side * .22, -.105 - whisker * .033, .30, .145, .006, .006, true);
       line.rotation.z = side * (whisker ? .10 : -.07);
     }
   }
   if (id === 'nina' || id === 'nuvem') {
     // Siamese and Ragdoll color points: mask, ears, mittens and dark tail.
-    orb(head, coat.dark, 0, -.005, .207, .19, .115, .052);
+    orb(head, coat.dark, 0, -.005, .32, .19, .115, .052);
   }
-  orb(head, '#c77d76', 0, -.061, .276, .035, .025, .022);
-  m.tube(head, coat.dark, [[0, -.082, .266], [0, -.115, .27], [-.035, -.134, .267]], .006);
-  m.tube(head, coat.dark, [[0, -.115, .27], [.035, -.134, .267]], .006);
+  orb(head, '#c77d76', 0, -.061, .345, .035, .025, .022);
+  m.tube(head, coat.dark, [[0, -.082, .322], [0, -.115, .327], [-.035, -.134, .324]], .006);
+  m.tube(head, coat.dark, [[0, -.115, .327], [.035, -.134, .324]], .006);
   // Siamese/Bombay/Bobtail markings are layered on the same base anatomy.
   if (id === 'nina') {
     for (const x of [-.20, .20]) orb(torso, coat.dark, x, .17, .20, .082, .105, .095);
   }
   if (id === 'eclipse') orb(torso, '#393740', 0, .38, .365, .17, .20, .085);
   if (id === 'canela' || id === 'bento') {
-    for (const x of [-.075, 0, .075]) orb(head, coat.dark, x, .207, .205, .018, .045, .012);
+    for (const x of [-.075, 0, .075]) orb(head, coat.dark, x, .267, .225, .018, .045, .012);
   }
   if (id === 'pingo') {
     // Japanese Bobtail's tricolor patches and compact, pom-pom tail.
