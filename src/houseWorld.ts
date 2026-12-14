@@ -7,7 +7,7 @@ import { furnitureUse, furnitureVisits, restingPose, type FurnitureRequest, type
 import { areaIds, areas, slotById, slots, type AreaId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
-import { catActionAtlas, catActionColumn, catActionRow, catRestAtlas, catRestColumn, catRestRow, catSpriteAtlas, catSpriteCell, catWalkingAtlas, catWalkingRow } from './catArt.ts';
+import { catPoseStyle, type CatPose } from './catArt.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
@@ -79,6 +79,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   // A balanced orthographic camera gives the rooms the familiar 2D isometric read.
   const offset = new T.Vector3(14.8, 14.8, 14.8);
   const cameraRight = new T.Vector3();
+  const spriteUp = new T.Vector3();
   const worldForward = new T.Vector3();
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
@@ -169,9 +170,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const illustration = document.createElement('span');
     illustration.className = 'world-cat-illustration';
     const appearance = catAppearance(game, id);
-    const [column, row] = catSpriteCell[appearance];
-    illustration.style.backgroundImage = `url("${catSpriteAtlas}")`;
-    illustration.style.backgroundPosition = `${column * 50}% ${row * 100}%`;
+    Object.assign(illustration.style, catPoseStyle(appearance, 'sit'));
     figure.append(illustration);
     art.append(figure);
     labels.append(art);
@@ -375,25 +374,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
     if (actor.art.dataset.pose !== pose) {
       actor.art.dataset.pose = pose;
-      const [column, row] = catSpriteCell[actor.appearance];
-      const action = pose === 'paw' || pose === 'sniff' || pose === 'eat';
-      const resting = pose === 'curl' || pose === 'lie';
-      actor.illustration.style.backgroundImage = `url("${pose === 'walk' ? catWalkingAtlas : action ? catActionAtlas : resting ? catRestAtlas : catSpriteAtlas}")`;
-      actor.illustration.style.backgroundSize = pose === 'walk' ? '400% 600%' : action ? '300% 600%' : resting ? '200% 600%' : '300% 200%';
-      actor.illustration.style.backgroundPosition = pose === 'walk'
-        ? `0% ${(catWalkingRow[actor.appearance] / 5) * 100}%`
-        : action
-          ? `${catActionColumn[pose] * 50}% ${(catActionRow[actor.appearance] / 5) * 100}%`
-          : resting
-            ? `${catRestColumn[pose] * 100}% ${(catRestRow[actor.appearance] / 5) * 100}%`
-          : `${column * 50}% ${row * 100}%`;
+      Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, pose as CatPose));
       actor.art.dataset.walkFrame = '';
     }
     if (pose === 'walk' && !reduce.matches) {
       const frameIndex = Math.floor(time * 8 + actor.id.length * .37) % 4;
       if (actor.art.dataset.walkFrame !== String(frameIndex)) {
         actor.art.dataset.walkFrame = String(frameIndex);
-        actor.illustration.style.backgroundPosition = `${frameIndex * (100 / 3)}% ${(catWalkingRow[actor.appearance] / 5) * 100}%`;
+        Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, 'walk', frameIndex));
       }
     }
     actor.animate(reduce.matches ? 0 : time, moving && !reduce.matches, kind === 'rest' && !seated, kind === 'play' && !reduce.matches,
@@ -508,7 +496,18 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.art.style.height = `${artSize}px`;
       actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
     }
-    for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
+    spriteUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    for (const [item, prop] of props) {
+      const active = !reduce.matches && activeProps.has(item);
+      prop.react?.(reduce.matches ? 0 : time, active);
+      const sprite = prop.userData.sprite as T.Mesh | undefined;
+      if (sprite) {
+        sprite.quaternion.copy(camera.quaternion);
+        sprite.rotateZ(sprite.userData.angle as number ?? 0);
+        sprite.position.copy(spriteUp).multiplyScalar((sprite.userData.spriteHeight as number) / 2 + (sprite.userData.bob as number ?? 0));
+        sprite.position.addScaledVector(cameraRight, sprite.userData.side as number ?? 0);
+      }
+    }
     if (hoveredCat) {
       catHighlight.position.copy(hoveredCat.root.position);
       catHighlight.position.y += .025;

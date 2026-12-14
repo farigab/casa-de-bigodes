@@ -2,6 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { areaIds, areas, houseWalls } from './house.ts';
+import { furnitureAtlas, furnitureCell } from './furnitureArt.ts';
 
 export class Models {
   private rounded = new RoundedBoxGeometry(1, 1, 1, 2, .12);
@@ -121,6 +122,11 @@ export class Models {
   trackMaterial<TMaterial extends T.Material>(material: TMaterial) {
     this.extraMaterials.push(material);
     return material;
+  }
+
+  trackGeometry<TGeometry extends T.BufferGeometry>(geometry: TGeometry) {
+    this.extra.push(geometry);
+    return geometry;
   }
 
   instanced(parent: T.Object3D, color: string, positions: Array<[number, number, number, number, number, number]>) {
@@ -472,6 +478,34 @@ export function makeFurniture(id: FurnitureId, m: Models) {
       break;
     }
   }
+  const oldReact = react;
+  const bounds = new T.Box3().setFromObject(g);
+  const size = bounds.getSize(new T.Vector3());
+  const width = Math.max(1.05, size.x, size.z) * 1.42;
+  const height = Math.max(.78, size.y) * 1.32;
+  const [column, row] = furnitureCell[id];
+  const image = m.cropTexture(furnitureAtlas, 4, 6, column, row);
+  const spriteGeometry = m.trackGeometry(new T.PlaneGeometry(width, height));
+  const sprite = new T.Mesh(spriteGeometry, m.trackMaterial(new T.MeshBasicMaterial({
+    map: image, transparent: true, alphaTest: .08, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+  })));
+  sprite.name = `FurnitureIllustration:${id}`;
+  sprite.castShadow = false;
+  sprite.receiveShadow = false;
+  sprite.userData.spriteHeight = height;
+  sprite.position.y = height / 2;
+  g.traverse(child => { if ((child as T.Mesh).isMesh) child.visible = false; });
+  g.add(sprite);
+  g.userData.sprite = sprite;
+  react = (time, active) => {
+    oldReact?.(time, active);
+    const lively = id === 'toy' || id === 'bell' || id === 'hammock' || id === 'yarn' || id === 'grass' || id === 'planter';
+    sprite.userData.bob = Math.sin(time * (active ? 8 : 1.5)) * (active ? lively ? .038 : .012 : .006);
+    sprite.userData.angle = active
+      ? Math.sin(time * (id === 'bell' ? 9 : id === 'hammock' ? 4 : 7)) * (id === 'bell' || id === 'toy' ? .11 : id === 'hammock' ? .075 : id === 'yarn' ? .16 : id === 'grass' || id === 'planter' ? .035 : .022)
+      : 0;
+    sprite.userData.side = id === 'yarn' ? Math.sin(time * 7) * (active ? .085 : 0) : 0;
+  };
   return Object.assign(g, { react });
 }
 
@@ -668,6 +702,8 @@ export function makeCat3d(id: CatId, m: Models) {
     eclipse: { base: '#26252c', light: '#48434c', dark: '#15151b', eye: '#e7c65f' },
     nuvem: { base: '#eee6da', light: '#fff7ed', dark: '#a39491', eye: '#73a4a2' },
     pingo: { base: '#f1eee6', light: '#fff9eb', dark: '#38363b', eye: '#87a950', accent: '#d9874b' },
+    moka: { base: '#bd7737', light: '#f3d6a0', dark: '#6f3927', eye: '#9cae4b' },
+    salem: { base: '#25242a', light: '#f4eee2', dark: '#15151a', eye: '#d7ae54' },
   };
   const breeds: Record<CatId, { body: [number, number, number]; head: [number, number, number]; ears: [number, number]; legs: number; tail: number; tailLength: number; fluffy?: boolean; bobtail?: boolean }> = {
     canela: { body: [.30, .29, .40], head: [.39, .365, .34], ears: [.21, .23], legs: .78, tail: .064, tailLength: 1 },
@@ -676,6 +712,8 @@ export function makeCat3d(id: CatId, m: Models) {
     eclipse: { body: [.29, .30, .39], head: [.38, .36, .335], ears: [.20, .235], legs: .77, tail: .05, tailLength: .98 },
     nuvem: { body: [.33, .33, .42], head: [.405, .38, .35], ears: [.20, .23], legs: .76, tail: .085, tailLength: 1.12, fluffy: true },
     pingo: { body: [.30, .30, .38], head: [.38, .36, .335], ears: [.21, .25], legs: .70, tail: .082, tailLength: .42, bobtail: true },
+    moka: { body: [.29, .29, .39], head: [.38, .36, .335], ears: [.21, .24], legs: .82, tail: .07, tailLength: 1.08 },
+    salem: { body: [.30, .30, .40], head: [.38, .36, .335], ears: [.20, .23], legs: .77, tail: .06, tailLength: 1 },
   };
   const coat = coats[id];
   const breed = breeds[id];
@@ -742,6 +780,18 @@ export function makeCat3d(id: CatId, m: Models) {
     orb(torso, coat.dark, .19, .50, -.18, .085, .12, .13);
     orb(head, coat.accent!, .17, .13, .145, .07, .10, .045);
     orb(head, coat.dark, -.17, .12, .14, .055, .085, .04);
+  }
+  if (id === 'moka') {
+    for (const [x, z] of [[-.18, -.18], [.17, -.11], [-.2, .01], [.19, .12], [-.12, .27], [.13, .29]]) {
+      orb(torso, coat.dark, x, .49 + (Math.abs(x) * 1.4), z, .064, .052, .037);
+      orb(torso, '#d99a51', x, .50 + (Math.abs(x) * 1.4), z + .011, .032, .026, .043);
+    }
+    for (const x of [-.14, .14]) orb(head, coat.dark, x, .15, .13, .048, .03, .028);
+  }
+  if (id === 'salem') {
+    orb(head, coat.light, 0, -.12, .28, .12, .075, .07);
+    orb(head, coat.light, -.07, -.10, .27, .08, .06, .06);
+    orb(head, coat.light, .07, -.10, .27, .08, .06, .06);
   }
   if (breed.fluffy) {
     // Layered cheek and chest ruff gives longhair breeds a different outline.

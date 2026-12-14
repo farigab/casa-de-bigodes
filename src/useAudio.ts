@@ -39,7 +39,7 @@ function loadSettings(): Settings {
 }
 
 const voicePitch: Record<CatId, number> = {
-  canela: 760, nina: 880, bento: 570, eclipse: 690, nuvem: 630, pingo: 940,
+  canela: 760, nina: 880, bento: 570, eclipse: 690, nuvem: 630, pingo: 940, moka: 1020, salem: 520,
 };
 
 function tone(context: AudioContext, output: AudioNode, frequency: number, start: number, length: number,

@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { CatId, FurnitureId } from './catalog.ts';
+import { furnitureAtlas, furnitureCell } from './furnitureArt.ts';
+import { isNewCat } from './catArt.ts';
 
 const original = {
   canela: '0% 0%', nina: '50% 0%', scratcher: '100% 0%',
@@ -26,15 +28,22 @@ export function hasPoseSheet(id: CatId) {
 }
 
 export function artFor(id: CatId | FurnitureId) {
+  const paintedFurniture = Object.hasOwn(furnitureCell, id);
+  const paintedCat = isNewCat(id as CatId);
   const fromExtra = Object.hasOwn(extra, id);
   const fromCatalog = Object.hasOwn(catalog, id);
   const fromInteractive = Object.hasOwn(interactive, id);
-  const position = fromInteractive ? interactive[id as keyof typeof interactive] : fromExtra ? extra[id as keyof typeof extra]
+  const [catColumn] = paintedCat ? (id === 'moka' ? [0, 0] : [1, 0]) : [0, 0];
+  const [furnitureColumn, furnitureRow] = paintedFurniture ? furnitureCell[id as FurnitureId] : [0, 0];
+  const position = paintedFurniture ? `${furnitureColumn * 100 / 3}% ${furnitureRow * 20}%`
+    : paintedCat ? `${catColumn * 100}% 0%`
+    : fromInteractive ? interactive[id as keyof typeof interactive] : fromExtra ? extra[id as keyof typeof extra]
     : fromCatalog ? catalog[id as keyof typeof catalog] : original[id as keyof typeof original];
-  return { fromCatalog, fromExtra, fromInteractive, style: { '--sprite-position': position } as CSSProperties };
+  return { fromCatalog, fromExtra, fromInteractive, paintedFurniture, paintedCat,
+    style: { '--sprite-position': position, ...(paintedFurniture ? { backgroundImage: `url("${furnitureAtlas}")` } : {}) } as CSSProperties };
 }
 
 export function Sprite({ id, className = '' }: { id: CatId | FurnitureId; className?: string }) {
-  const { fromCatalog, fromExtra, fromInteractive, style } = artFor(id);
-  return <span aria-hidden="true" className={`sprite ${fromCatalog ? 'sprite--catalog' : ''} ${fromExtra ? 'sprite--extra' : ''} ${fromInteractive ? 'sprite--interactive' : ''} ${className}`} style={style} />;
+  const { fromCatalog, fromExtra, fromInteractive, paintedFurniture, paintedCat, style } = artFor(id);
+  return <span aria-hidden="true" className={`sprite ${fromCatalog ? 'sprite--catalog' : ''} ${fromExtra ? 'sprite--extra' : ''} ${fromInteractive ? 'sprite--interactive' : ''} ${paintedFurniture ? 'sprite--painted-furniture' : ''} ${paintedCat ? 'sprite--painted-cat' : ''} ${className}`} style={style} />;
 }

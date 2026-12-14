@@ -257,7 +257,7 @@ export function careWait(state: GameState, cat: CatId, now: number) {
 export function activityFor(cat: CatId, layout: Layout, cycle: number): Activity {
   const toy = findItem(layout, 'toy');
   if (toy && cycle % 3 === 0) {
-    if (cat === 'canela' || cat === 'nina') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
+    if (cat === 'canela' || cat === 'nina' || cat === 'moka' || cat === 'salem') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
     if (cat === 'pingo') return { slot: toy, label: 'Perseguindo as penas', scene: 'chase', kind: 'play' };
   }
 
@@ -297,6 +297,10 @@ export function activityFor(cat: CatId, layout: Layout, cycle: number): Activity
     case 'pingo':
       return place('grass', 'Explorando a graminha', 'idle', 'grass')
         ?? place('toy', 'Perseguindo as penas', 'play', 'chase') ?? idle;
+    case 'moka':
+      return place('track', 'Caçando a bolinha', 'play') ?? place('toy', 'Perseguindo as penas', 'play', 'chase') ?? idle;
+    case 'salem':
+      return place('pillow', 'Descansando na almofada', 'rest') ?? place('yarn', 'Investigando o novelo', 'play') ?? idle;
   }
 }
 

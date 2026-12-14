@@ -59,6 +59,10 @@ export const cats = {
   pingo: { name: 'Pingo', breed: 'Bobtail japonês', trait: 'Brincalhona', attribute: 'Sociabilidade', coat: 'Tricolor de cauda curta', color: 'rose', rarity: 'Épico',
     advice: 'Use as penas para juntar a Pingo com os outros gatos e deixe a graminha por perto para ela explorar.',
     favorites: ['toy', 'grass'] },
+  moka: { name: 'Moka', breed: 'Bengal', trait: 'Caçadora', attribute: 'Agilidade', coat: 'Dourada com rosetas', color: 'sand', rarity: 'Raro',
+    advice: 'O circuito de bolinha e as penas mantêm Moka curiosa e em movimento.', favorites: ['track', 'toy'] },
+  salem: { name: 'Salem', breed: 'Pelo curto tuxedo', trait: 'Companheiro', attribute: 'Sociabilidade', coat: 'Preta e branca', color: 'blue', rarity: 'Incomum',
+    advice: 'Salem gosta de uma pausa na almofada e de investigar o novelo quando está acordado.', favorites: ['pillow', 'yarn'] },
 } as const satisfies Record<string, CatProfile>;
 
 export type CatId = keyof typeof cats;
@@ -75,6 +79,8 @@ export const catGenes = {
   eclipse: { agility: .66, curiosity: .96, playfulness: .64, sociability: .38, energy: .62 },
   nuvem: { agility: .34, curiosity: .43, playfulness: .31, sociability: .62, energy: .27 },
   pingo: { agility: .74, curiosity: .70, playfulness: .94, sociability: .91, energy: .86 },
+  moka: { agility: .94, curiosity: .82, playfulness: .90, sociability: .57, energy: .92 },
+  salem: { agility: .55, curiosity: .72, playfulness: .61, sociability: .88, energy: .52 },
 } as const satisfies Record<CatId, CatGenes>;
 
 export const bondHints = {
@@ -84,6 +90,8 @@ export const bondHints = {
   eclipse: ['Se uma passagem esconde o outro lado, ele precisa saber o que tem lá.', 'Sentir o cheiro de um petisco escondido já vira uma investigação.'],
   nuvem: ['Ela testa com a pata se o chão é macio antes de se deitar.', 'Às vezes prefere um cantinho trançado em que cabe inteira.'],
   pingo: ['Ela fica de olho em tudo que balança no ar.', 'Quando sossega, gosta de investigar folhas bem de perto.'],
+  moka: ['Ela segue qualquer coisa que role pelo chão.', 'Uma pena no alto vira um salto antes mesmo de tocar o chão.'],
+  salem: ['Ele prefere chegar devagar e cheirar antes de brincar.', 'Depois da exploração, procura um lugar macio para descansar.'],
 } as const satisfies Record<CatId, readonly [string, string]>;
 
 import type { SlotId } from './house.ts';
@@ -126,6 +134,18 @@ export const visitors = {
     'Se uma pena dançar também,',
     'venho ver onde vai pousar.',
   ], items: ['grass', 'toy'], slot: 'window' },
+  moka: { verse: [
+    'Uma bolinha correu pela pista,',
+    'e eu já comecei a caçar.',
+    'Se houver penas pelo caminho,',
+    'vai ser difícil não ficar.',
+  ], items: ['track', 'toy'] },
+  salem: { verse: [
+    'Uma almofada macia,',
+    'um canto para investigar.',
+    'Se a casa tiver um novelo,',
+    'posso brincar antes de deitar.',
+  ], items: ['pillow', 'yarn'] },
 } as const satisfies Partial<Record<CatId, { verse: readonly [string, ...string[]]; items: readonly FurnitureId[]; slot?: SlotId }>>;
 
 export type VisitorId = keyof typeof visitors;
@@ -151,6 +171,8 @@ export const scenes = {
   'memory-eclipse': { title: 'Um toque discreto', text: 'Eclipse saiu do esconderijo só para encostar o focinho na sua mão.', hint: 'Fortaleça o vínculo com Eclipse até o nível 4.', resident: 'eclipse', art: 'eclipse', reward: 12 },
   'memory-nuvem': { title: 'Espaço para dois', text: 'Nuvem abriu lugar no tapete e se aconchegou junto de você.', hint: 'Fortaleça o vínculo com Nuvem até o nível 4.', resident: 'nuvem', art: 'nuvem', reward: 12 },
   'memory-pingo': { title: 'A brincadeira continua', text: 'Pingo largou a pena aos seus pés e esperou sua vez de brincar.', hint: 'Fortaleça o vínculo com Pingo até o nível 4.', resident: 'pingo', art: 'pingo', reward: 12 },
+  'memory-moka': { title: 'Perseguição certeira', text: 'Moka acompanhou a bolinha até o fim e voltou para brincar com você.', hint: 'Fortaleça o vínculo com Moka até o nível 4.', resident: 'moka', art: 'moka', reward: 12 },
+  'memory-salem': { title: 'Um cantinho compartilhado', text: 'Salem se aninhou na almofada ao seu lado e começou a ronronar.', hint: 'Fortaleça o vínculo com Salem até o nível 4.', resident: 'salem', art: 'salem', reward: 12 },
 } as const satisfies Record<string, { title: string; text: string; hint: string; art: CatId | FurnitureId; reward: number; resident?: VisitorId }>;
 
 export type SceneId = keyof typeof scenes;

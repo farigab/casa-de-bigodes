@@ -233,6 +233,8 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .sprite--catalog { background-image: url('./assets/catalogo.webp'); background-size: 500% 200%; }
 .sprite--extra { background-image: url('./assets/objetos-extra.svg'); background-size: 300% 200%; }
 .sprite--interactive { background-image: url('./assets/catalogo-3d.png'); background-size: 400% 200%; }
+.sprite--painted-furniture { background-size: 400% 600%; }
+.sprite--painted-cat { background-image: url('./assets/cats-new-painted.png'); background-size: 200% 100%; }
 .text-button { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; border: 0; background: none; color: var(--green); font-weight: bold; }
 .text-button:hover { text-decoration: underline; }
 .text-button svg { width: 15px; height: 15px; }
