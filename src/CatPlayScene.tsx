@@ -21,6 +21,7 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
   const toyVelocity = useRef<Point>({ x: 0, y: 0 });
   const catAt = useRef<Point>({ ...startCat });
   const catVelocity = useRef<Point>({ x: 0, y: 0 });
+  const gaitPhase = useRef(0);
   const facingLeft = useRef(false);
   const lastFacingChange = useRef(0);
   const caughtCount = useRef(0);
@@ -109,6 +110,7 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
     toyVelocity.current = { x: 0, y: 0 };
     catAt.current = { ...startCat };
     catVelocity.current = { x: 0, y: 0 };
+    gaitPhase.current = 0;
     facingLeft.current = false;
     lastFacingChange.current = 0;
     dragging.current = false;
@@ -154,10 +156,25 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       const normalizedX = dx / (stageSize?.width ?? 1) * 100;
       const normalizedY = dy / (stageSize?.height ?? 1) * 100;
       const length = Math.max(.001, Math.hypot(normalizedX, normalizedY));
-      const desiredSpeed = distance > 74 ? 48 : distance > 42 ? 28 : 0;
-      const ease = 1 - Math.exp(-7 * dt);
-      catSpeed.x += (normalizedX / length * desiredSpeed - catSpeed.x) * ease;
-      catSpeed.y += (normalizedY / length * desiredSpeed - catSpeed.y) * ease;
+      // Keep velocity in screen units while steering so acceleration is independent
+      // of the stage's aspect ratio. Cats build speed gradually and brake near prey.
+      const width = stageSize?.width ?? 1;
+      const height = stageSize?.height ?? 1;
+      let vx = catSpeed.x * width / 100;
+      let vy = catSpeed.y * height / 100;
+      const targetSpeed = clamp((distance - 34) * 1.05, 0, 78);
+      const targetX = dx / length * targetSpeed;
+      const targetY = dy / length * targetSpeed;
+      let ax = targetX - vx;
+      let ay = targetY - vy;
+      const acceleration = distance < 74 ? 190 : 115;
+      const change = Math.hypot(ax, ay);
+      const maxChange = acceleration * dt;
+      if (change > maxChange) { ax *= maxChange / change; ay *= maxChange / change; }
+      vx += ax;
+      vy += ay;
+      catSpeed.x = vx / width * 100;
+      catSpeed.y = vy / height * 100;
       cat.x = clamp(cat.x + catSpeed.x * dt, 8, 92);
       cat.y = clamp(cat.y + catSpeed.y * dt, 34, 89);
       if (distance <= 42) { catSpeed.x *= Math.exp(-8 * dt); catSpeed.y *= Math.exp(-8 * dt); }
@@ -197,7 +214,11 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       if (catElement.current) catElement.current.classList.toggle('is-pawing', pawing);
       if (illustration.current) {
         const pose: CatPose = complete.current || pawing ? 'paw' : walking ? 'walk' : 'sit';
-        const gaitFrame = Math.floor(now / 115) % 4;
+        const catPixelsPerSecond = Math.hypot(catSpeed.x * (stageSize?.width ?? 1) / 100,
+          catSpeed.y * (stageSize?.height ?? 1) / 100);
+        if (walking) gaitPhase.current += dt * (2.2 + catPixelsPerSecond / 18);
+        else gaitPhase.current *= Math.exp(-8 * dt);
+        const gaitFrame = Math.floor(gaitPhase.current) % 4;
         Object.assign(illustration.current.style, catPoseStyle(appearanceRef.current, pose, gaitFrame));
         illustration.current.style.transform = facingLeft.current ? 'scaleX(-1)' : '';
       }

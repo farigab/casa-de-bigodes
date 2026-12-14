@@ -1,4 +1,14 @@
 import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import canelaModelUrl from './assets/canela_model.glb?url';
+import ninaModelUrl from './assets/nina_model.glb?url';
+import bentoModelUrl from './assets/bento_model.glb?url';
+import eclipseModelUrl from './assets/eclipse_model.glb?url';
+import nuvemModelUrl from './assets/nuvem_model.glb?url';
+import pingoModelUrl from './assets/pingo_model.glb?url';
+import mokaModelUrl from './assets/moka_model.glb?url';
+import salemModelUrl from './assets/salem_model.glb?url';
 import { activityFor, catAppearance, catName, findItem, type GameState } from './game.ts';
 import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
@@ -24,6 +34,8 @@ type Actor = ReturnType<typeof makeCat> & {
   id: CatId; appearance: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
   crossed: boolean; usingItem?: FurnitureId; usingFeature?: HouseFeatureId; randomSeed: number;
+  modelRoot?: T.Group; mixer?: T.AnimationMixer; modelActions?: { idle?: T.AnimationAction; walk?: T.AnimationAction };
+  modelPose?: string;
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
   active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
@@ -103,6 +115,13 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const physical = new Map<FurnitureId, ReturnType<typeof makeFurniture>>();
   const props = new Map<FurnitureId, ReturnType<typeof makeFurniture>>();
   const actors = new Map<CatId, Actor>();
+  const catModelUrls: Record<CatId, string> = {
+    canela: canelaModelUrl, nina: ninaModelUrl, bento: bentoModelUrl, eclipse: eclipseModelUrl,
+    nuvem: nuvemModelUrl, pingo: pingoModelUrl, moka: mokaModelUrl, salem: salemModelUrl,
+  };
+  const catModels = new Map<CatId, { scene: T.Group; clips: T.AnimationClip[] }>();
+  const loadingCatModels = new Set<CatId>();
+
   const placements = new Map<SlotId, T.Group>();
   const destinationButtons = new Map<SlotId, HTMLButtonElement>();
   const placementGroup = new T.Group();
@@ -173,6 +192,55 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     obstacles = houseObstacles(game.layout);
   }
 
+  function attachCatModel(actor: Actor) {
+    const source = catModels.get(actor.appearance);
+    if (!source || actor.modelRoot) return;
+    const instance = cloneSkinned(source.scene);
+    const bounds = new T.Box3().setFromObject(instance);
+    const size = bounds.getSize(new T.Vector3());
+    const center = bounds.getCenter(new T.Vector3());
+    const fit = .96 / Math.max(.001, size.y);
+    instance.scale.setScalar(fit);
+    instance.position.set(-center.x * fit, -bounds.min.y * fit, -center.z * fit);
+    instance.traverse(object => {
+      if (object instanceof T.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        const materials = Array.isArray(object.material) ? object.material : [object.material];
+        const preservedMaterials = materials.map(material => material.clone());
+        object.material = Array.isArray(object.material) ? preservedMaterials : preservedMaterials[0];
+      }
+    });
+    const modelRoot = new T.Group();
+    modelRoot.name = `${actor.appearance}Model`;
+    modelRoot.add(instance);
+    actor.root.add(modelRoot);
+    actor.modelRoot = modelRoot;
+    actor.art.hidden = true;
+    actor.shadow.visible = true;
+    actor.shadow.material.opacity = .18;
+    if (source.clips.length) {
+      actor.mixer = new T.AnimationMixer(instance);
+      const actions = source.clips.map(clip => ({ clip, action: actor.mixer!.clipAction(clip) }));
+      const walk = actions.find(({ clip }) => /walk|run|trot|locomotion/i.test(clip.name));
+      const idle = actions.find(({ clip }) => /idle|sit|stand|rest/i.test(clip.name)) ?? actions.find(item => item !== walk);
+      actor.modelActions = { idle: idle?.action, walk: walk?.action ?? idle?.action };
+      actor.modelActions.idle?.play();
+      actor.modelPose = 'sit';
+    }
+  }
+
+  const gltfLoader = new GLTFLoader();
+  function loadCatModel(id: CatId) {
+    if (catModels.has(id) || loadingCatModels.has(id)) return;
+    loadingCatModels.add(id);
+    void gltfLoader.loadAsync(catModelUrls[id]).then(gltf => {
+      catModels.set(id, { scene: gltf.scene, clips: gltf.animations });
+      for (const actor of actors.values()) if (actor.appearance === id) attachCatModel(actor);
+    }).catch(error => console.error(`Não foi possível carregar o modelo 3D de ${id}.`, error))
+      .finally(() => loadingCatModels.delete(id));
+  }
+
   function makeActor(id: CatId, n: number, game: GameState, genes: CatGenes = catGenes[id]): Actor {
     const cat = makeCat(catAppearance(game, id), model);
     const art = document.createElement('span');
@@ -198,9 +266,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     hitArea.castShadow = false;
     hitArea.receiveShadow = false;
     scene.add(cat.root);
-    return { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes),
+    const actor: Actor = { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes),
       velocity: { x: 0, z: 0 }, decisionAt: 0, giveUpAt: 0, crossed: false,
       randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
+    loadCatModel(appearance);
+    return actor;
   }
 
   function assignTarget(actor: Actor, target: MotionTarget) {
@@ -420,6 +490,23 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         : kind === 'eat' || kind === 'drink' ? 'eat' : undefined
       : undefined;
     const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
+    if (actor.modelRoot) {
+      const action = pose === 'walk' ? actor.modelActions?.walk : actor.modelActions?.idle;
+      if (actor.mixer && action && actor.modelPose !== pose) {
+        const previous = actor.modelPose === 'walk' ? actor.modelActions?.walk : actor.modelActions?.idle;
+        if (previous && previous !== action) previous.fadeOut(.2);
+        action.reset().fadeIn(.2).play();
+        actor.modelPose = pose;
+      }
+      if (actor.mixer && !reduce.matches) actor.mixer.update(dt);
+      if (!actor.mixer && !reduce.matches) {
+        actor.modelRoot.position.y = moving && !actor.jump ? .025 + Math.abs(Math.sin(time * 11)) * .035 : Math.sin(time * 1.7) * .008;
+        actor.modelRoot.rotation.z = moving && !actor.jump ? Math.sin(time * 11) * .035 : Math.sin(time * 1.7) * .006;
+        actor.modelRoot.rotation.x = moving && !actor.jump ? Math.sin(time * 11 + Math.PI / 2) * .025 : 0;
+        const breathe = moving ? 1 : 1 + Math.sin(time * 2.1) * .008;
+        actor.modelRoot.scale.y = breathe;
+      }
+    }
     if (actor.art.dataset.pose !== pose) {
       actor.art.dataset.pose = pose;
       Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, pose as CatPose));
@@ -536,15 +623,17 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         actor.room = room;
         onRoom(actor.id, room);
       }
-      projected.set(x, y + .8, z).project(camera);
+      projected.set(x, y + (actor.modelRoot ? 1.12 : .8), z).project(camera);
       actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
       actor.label.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -100%)`;
-      projected.set(x, y + .22, z).project(camera);
-      actor.art.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
-      const artSize = Math.max(42, Math.min(88, 54 * scale));
-      actor.art.style.width = `${artSize}px`;
-      actor.art.style.height = `${artSize}px`;
-      actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
+      if (!actor.modelRoot) {
+        projected.set(x, y + .22, z).project(camera);
+        actor.art.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
+        const artSize = Math.max(42, Math.min(88, 54 * scale));
+        actor.art.style.width = `${artSize}px`;
+        actor.art.style.height = `${artSize}px`;
+        actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
+      }
     }
     for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
     const featureReact = house.userData.featureReact as Partial<Record<HouseFeatureId, (time: number, active: boolean) => void>>;
