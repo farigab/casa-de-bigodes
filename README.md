@@ -28,7 +28,7 @@ O catálogo tem 24 objetos. Os gatos podem cochilar na rede, atravessar o túnel
 
 Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
 
-No **Ninho de filhotes**, dois moradores com nível 3 de afeto podem iniciar uma ninhada por 120 moedas. Após cinco minutos, nascem um ou dois filhotes com genes herdados dos pais. O ninho comporta até quatro filhotes e o progresso da gestação é salvo junto com o jogo.
+No **Ninho de filhotes**, dois moradores com nível 3 de afeto podem iniciar uma ninhada por 120 moedas. Após cinco minutos, nascem um ou dois filhotes com genes herdados dos pais. O ninho comporta até quatro filhotes; após 30 minutos, eles crescem e podem assumir postos no Cat Café, com afinidade baseada nos genes herdados. O progresso da gestação e do crescimento é salvo junto com o jogo.
 
 O **Cat Café** é uma meta de fim de jogo: exige completar o álbum, receber os seis gatos, fortalecer quatro vínculos, treinar quatro especialidades e reunir 500 moedas. No café, atribua gatos a postos de recepção, novidades, brincadeiras e descanso; traços compatíveis e XP aumentam a renda por turno. Feche o salão para pausar os ganhos. Duas expansões custam 900 e 1.800 moedas e pedem equipe treinada. Visitantes têm raridades: os raros e épicos só aparecem quando a casa, os vínculos e os níveis dos moradores atendem a requisitos adicionais.
 

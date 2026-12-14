@@ -5,8 +5,8 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, cafeRoles, cafeSkill, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, MAX_AWAY_MS,
-  type CafeRole, type CareAction, type GameAction, type GameState, type OfflineTaskKind, type Recap,
+  activityFor, affectionProgress, BREED_COST, cafeRoles, cafeSkill, cafeWorkerName, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
+  type CafeRole, type CafeWorkerId, type CareAction, type GameAction, type GameState, type OfflineTaskKind, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
@@ -408,10 +408,11 @@ function Nursery({ game, now, onBreed }: { game: GameState; now: number; onBreed
       {game.kittens.length > 0 && <div className="kitten-list">{game.kittens.map(kitten => <article className="kitten-card" key={kitten.id}>
       <span className="kitten-art" data-tone={cats[kitten.portrait].color}><Sprite id={kitten.portrait} /></span>
       <div><h3>{kitten.name}</h3><p>Filho de {catName(game, kitten.parents[0])} e {catName(game, kitten.parents[1])}</p>
+        <p className="kitten-stage">{kittenIsAdult(kitten, now) ? 'Cresceu e pode trabalhar no Cat Café.' : `Crescendo · ${Math.ceil((kitten.adultAt - now) / 60_000)} min para a vida adulta`}</p>
         <ul>{genes(kitten).map(gene => <li key={gene}>{gene}</li>)}</ul></div>
     </article>)}</div>}
     {game.kittens.length === 0 && !game.litter && <p className="nursery-note">Os traços dos pais se misturam para formar o perfil de cada filhote.</p>}
-    <p className="nursery-note">Os filhotes ficam registrados no ninho; ainda não podem passear pela casa.</p>
+    <p className="nursery-note">Após {KITTEN_GROWTH_MS / 60_000} minutos, os filhotes crescem e podem assumir um posto no Cat Café. Seus genes influenciam a afinidade em cada função.</p>
   </section>;
 }
 
@@ -422,7 +423,7 @@ const cafeRoleInfo: Record<CafeRole, { title: string; stat: string; note: string
   calm: { title: 'Cantinho tranquilo', stat: 'Calma', note: 'Mantém um espaço confortável para clientes e gatos.' },
 };
 
-function CafePage({ game, onAction }: { game: GameState; onAction: (action: GameAction) => void }) {
+function CafePage({ game, now, onAction }: { game: GameState; now: number; onAction: (action: GameAction) => void }) {
   const rarityRequirements: Record<string, string> = {
     Comum: 'Pistas e móveis certos.', Incomum: 'Móveis de nível intermediário.',
     Raro: 'Casa nível 2 e um vínculo nível 2.', Épico: 'Casa nível 3, dois vínculos nível 3 e um gato nível 2.',
@@ -467,13 +468,16 @@ function CafePage({ game, onAction }: { game: GameState; onAction: (action: Game
         const assignedElsewhere = Object.entries(game.cafe.crew).filter(([key]) => key !== role).map(([, id]) => id);
         return <section className={`cafe-role${open ? '' : ' cafe-role--locked'}`} key={role}>
           <div><span>{open ? `Posto ${index + 1}` : `Desbloqueia no nível ${index}`}</span><h2>{info.title}</h2><p>{info.note}</p></div>
-          <label>Gato responsável · {info.stat}<select value={cat ?? ''} onChange={event => onAction({ type: 'cafe-assign', role, cat: (event.currentTarget.value || null) as CatId | null })}>
+          <label>Gato responsável · {info.stat}<select value={cat ?? ''} onChange={event => onAction({ type: 'cafe-assign', role, cat: (event.currentTarget.value || null) as CafeWorkerId | null })}>
             <option value="">Sem responsável</option>
             {game.residents.map(id => <option key={id} value={id} disabled={assignedElsewhere.includes(id)}>
               {catName(game, id)} · nível {catProgress(game.attributes[id] ?? 1).level} · afinidade {cafeSkill(game, role, id)}
             </option>)}
+            {game.kittens.filter(kitten => kittenIsAdult(kitten, now)).map(kitten => <option key={kitten.id} value={kitten.id} disabled={assignedElsewhere.includes(kitten.id)}>
+              {kitten.name} · recém-adulto · afinidade {cafeSkill(game, role, kitten.id)}
+            </option>)}
           </select></label>
-          {cat && <p className="cafe-score">Afinidade e treino: {cafeSkill(game, role, cat)} pontos</p>}
+          {cat && <p className="cafe-score">{cafeWorkerName(game, cat)} · afinidade e treino: {cafeSkill(game, role, cat)} pontos</p>}
           {!open && <p className="cafe-lock-note">Você pode preparar a equipe antes de ampliar o salão.</p>}
         </section>;
       })}</div>
@@ -1036,7 +1040,7 @@ function App() {
           </details>}
           <Nursery game={game} now={now} onBreed={parents => void breed(parents)} />
         </> : screen === 'cafe' ? <>
-          <CafePage game={game} onAction={action => void dispatch(action)} />
+          <CafePage game={game} now={now} onAction={action => void dispatch(action)} />
         </> : <>
           <div className="collection-heading album-heading"><h1>Conquistas e lembranças</h1>
             <p>{progress.next ? `${progress.points - progress.start} de ${progress.next - progress.start} cenas guardadas neste nível`

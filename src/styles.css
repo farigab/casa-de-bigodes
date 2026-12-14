@@ -1200,6 +1200,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .kitten-art .sprite { width: 92%; height: 92%; }
 .kitten-card h3 { margin: 0 0 4px; font: 400 21px var(--serif); }
 .kitten-card p { margin: 0; color: #777363; font-size: 13px; }
+.kitten-card .kitten-stage { margin-top: 7px; color: #52684b; font-weight: 600; }
 .kitten-card ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
 .kitten-card li { padding: 4px 7px; border-radius: 20px; background: #edf0e4; color: #596b50; font-size: 11px; }
 .cat-notes > div { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(244px, 100%), 1fr)); }
