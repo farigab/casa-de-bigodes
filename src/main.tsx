@@ -15,6 +15,7 @@ import { CatPlayDialog } from './CatPlayDialog.tsx';
 import { areas, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
+import { CatModelPreview } from './CatModelPreview.tsx';
 import { furnitureUse, type FurnitureRequest } from './furnitureUse.ts';
 import './styles.css';
 
@@ -204,7 +205,7 @@ function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSe
   return <dialog ref={ref} className="inspector" aria-labelledby="inspection-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button className="dialog-close" type="button" onClick={onClose} aria-label="Fechar ficha" autoFocus><Icon name="close" /></button>
     <div className="inspector-hero" data-tone={cat?.color ?? item?.color}>
-      <Sprite id={inspection.id} />
+      {inspection.kind === 'cat' ? <CatModelPreview id={inspection.id} /> : <Sprite id={inspection.id} />}
       {feedback && <span className="profile-reaction" key={reactionKey} aria-hidden="true">
         <Icon name={feedback.startsWith('♥') ? 'heart' : 'spark'} />
       </span>}
@@ -254,7 +255,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
   const activity = activityFor(id, game.layout, Math.max(1, game.cycle));
   return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
     {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
-    <div className="context-portrait" data-tone={cat.color}><Sprite id={id} /></div>
+    <div className="context-portrait" data-tone={cat.color}><CatModelPreview id={id} /></div>
     <h2 id="inspection-title">{cat.name}</h2>
     {skillGain === undefined ? <p className="cat-activity">{activity.label}.</p> : <div className="skill-result">
       <span>{cat.attribute}</span><span><strong>{number.format(game.attributes[id] ?? 1)} XP</strong> <b>+{number.format(skillGain)} nesta volta</b></span>

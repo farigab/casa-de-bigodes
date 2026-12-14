@@ -468,6 +468,7 @@ footer svg { width: 15px; height: 15px; color: #647d54; }
   background: radial-gradient(ellipse at 50% 26%, var(--art-light), var(--art-surface));
 }
 .inspector-hero .sprite { width: min(27vh, 190px); }
+.inspector-hero .cat-model-preview { width: min(100%, 280px); height: 100%; }
 .profile-reaction {
   position: absolute;
   left: 63%;
@@ -949,6 +950,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .edit-status button:disabled { opacity: .55; }
 
 .app--inspection .home-layout { grid-template-columns: minmax(0, 1fr) var(--side-width); }
+.app--inspection .world-toolbar { position: fixed; z-index: 8; top: calc(82px + env(safe-area-inset-top)); left: var(--gutter); width: max-content; }
 .app--inspection .world-zoom { bottom: 2px; }
 .app--visitor .header, .app--welcome .header, .app--recap .header { display: none; }
 .app--visitor .world-panel, .app--recap .world-panel { opacity: .66; }
@@ -965,6 +967,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   border-radius: 24px; background: radial-gradient(ellipse at center, var(--art-light), var(--art-surface)); overflow: hidden;
 }
 .context-portrait .sprite { width: min(146px, 90%); }
+.context-portrait .cat-model-preview { width: 100%; height: 100%; }
+.cat-model-preview { display: block; width: 100%; height: 100%; }
+.cat-model-preview--hidden { display: none; }
+.cat-model-fallback { display: grid; width: 100%; height: 100%; place-items: center; color: var(--muted); font: 400 16px var(--serif); }
 .context-close {
   position: absolute; top: 28px; right: 21px; display: grid; place-items: center; width: 44px; height: 44px;
   border: 0; border-radius: 50%; background: var(--soft-green);
@@ -1249,7 +1255,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--inspection .world-panel { margin-top: 0; padding-top: 44px; }
   .app--visitor .world-panel { padding-top: 0; }
   .app--inspection .world-stage { height: clamp(220px, 35svh, 300px); }
-  .app--inspection .world-toolbar { left: var(--gutter); right: var(--gutter); }
+  .app--inspection .world-toolbar { top: calc(82px + env(safe-area-inset-top)); right: auto; left: var(--gutter); }
   .app--inspection .world-zoom { right: var(--gutter); }
   .home-context { max-width: min(100%, 430px); max-height: none; margin: 0 auto 14px; padding: 24px; }
   .home-context--visitor, .home-context--skills { padding: 35px 22px 22px; }
