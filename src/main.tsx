@@ -79,6 +79,14 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
       <div className="sound-modes" role="group" aria-label="Modo de som">
         {modes.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => audio.setMode(id)}>{label}</button>)}
       </div>
+      <div className="sound-now-playing" aria-live="polite">
+        <div>
+          <small>{music ? 'TOCANDO AGORA' : 'FAIXA SELECIONADA'}</small>
+          <strong>{audio.currentTrack.title}</strong>
+          <span>Faixa {audio.currentTrack.index + 1} de {audio.currentTrack.total}</span>
+        </div>
+        <button type="button" onClick={audio.skipTrack} aria-label="Pular para a próxima música">Próxima <span aria-hidden="true">›</span></button>
+      </div>
       <label className="sound-volume">
         <span><strong>Música</strong><span aria-hidden="true">{Math.round(musicVolume * 100)}%</span></span>
         <input type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
@@ -539,8 +547,8 @@ function WelcomeDialog({ onEnter, onLogin }: { onEnter: (cat: CatId, appearance:
   </dialog>;
 }
 
-function AuthDialog({ open, required, auth, cloudStatus, cloudError, onRetryCloudSync, onClose }: {
-  open: boolean; required: boolean; auth: ReturnType<typeof useAuth>; cloudStatus: string; cloudError: string; onRetryCloudSync: () => void; onClose: () => void;
+function AuthDialog({ open, required, auth, cloudError, onClose }: {
+  open: boolean; required: boolean; auth: ReturnType<typeof useAuth>; cloudError: string; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -565,11 +573,6 @@ function AuthDialog({ open, required, auth, cloudStatus, cloudError, onRetryClou
     {auth.user ? <div className="auth-copy">
       <p className="auth-eyebrow">Sua conta</p><h2 id="auth-title">Olá, {auth.user.displayName || auth.user.email}</h2>
       <p>{auth.user.email}</p>
-      <p className="auth-sync-state" role="status">{cloudStatus === 'saved' ? 'Progresso salvo na sua conta.'
-        : cloudStatus === 'saving' ? 'Sincronizando progresso…'
-          : cloudStatus === 'loading' ? 'Carregando progresso da conta…'
-            : cloudError || 'A sincronização precisa de atenção.'}</p>
-      {cloudStatus === 'error' && <button className="button button--outline" onClick={onRetryCloudSync}>Tentar sincronizar novamente</button>}
       <button className="button button--outline" disabled={auth.busy} onClick={() => void auth.logout().then(done => { if (done) onClose(); })}>Sair da conta</button>
     </div> : <div className="auth-copy">
       <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
@@ -1047,7 +1050,7 @@ function App() {
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
     {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} onLogin={() => setAccountOpen(true)} />}
-    <AuthDialog open={accountOpen} required={false} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onRetryCloudSync={retryCloudSync} onClose={() => setAccountOpen(false)} />
+    <AuthDialog open={accountOpen} required={false} auth={auth} cloudError={cloudError} onClose={() => setAccountOpen(false)} />
   </>;
 }
 

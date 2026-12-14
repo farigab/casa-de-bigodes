@@ -10,11 +10,11 @@ export type CatVoice = 'meow' | 'purr' | 'chirp';
 
 const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
 const backgroundTracks = [
-  '/bgm/abdipr-cozy-room-piano-jazz-lo-fi-259193.mp3',
-  '/bgm/alex-morgan-bedroom-pop-chill-daydream-573872.mp3',
-  '/bgm/atlasaudio-soft-613335.mp3',
-  '/bgm/alex-morgan-no-copyright-music-578487.mp3',
-  '/bgm/monume-no-copyright-music-636283.mp3'
+  { src: '/bgm/abdipr-cozy-room-piano-jazz-lo-fi-259193.mp3', title: 'Cozy Room · Piano Jazz Lo-Fi' },
+  { src: '/bgm/alex-morgan-bedroom-pop-chill-daydream-573872.mp3', title: 'Bedroom Pop · Chill Daydream' },
+  { src: '/bgm/atlasaudio-soft-613335.mp3', title: 'Soft' },
+  { src: '/bgm/alex-morgan-no-copyright-music-578487.mp3', title: 'Alex Morgan · No Copyright Music' },
+  { src: '/bgm/monume-no-copyright-music-636283.mp3', title: 'Monume · No Copyright Music' },
 ];
 
 function loadSettings(): Settings {
@@ -108,7 +108,7 @@ function purr(context: AudioContext, output: AudioNode, start: number, pitch: nu
   voice.stop(start + 1.08);
 }
 
-function makeEngine() {
+function makeEngine(onTrackChange: (index: number) => void) {
   const context = new AudioContext();
   const master = context.createGain();
   const effects = context.createGain();
@@ -120,18 +120,24 @@ function makeEngine() {
   let musicEnabled = false;
   const backgroundMusic = new Audio();
   backgroundMusic.preload = 'none';
-  backgroundMusic.src = backgroundTracks[trackIndex];
+  backgroundMusic.src = backgroundTracks[trackIndex].src;
 
-  function nextTrack() {
+  function nextTrack(enabled = musicEnabled, volume = backgroundMusic.volume) {
     trackIndex = (trackIndex + 1) % backgroundTracks.length;
-    backgroundMusic.src = backgroundTracks[trackIndex];
+    backgroundMusic.src = backgroundTracks[trackIndex].src;
+    backgroundMusic.volume = volume;
+    musicEnabled = enabled;
+    onTrackChange(trackIndex);
     if (musicEnabled) void backgroundMusic.play().catch(() => {});
   }
 
-  backgroundMusic.addEventListener('ended', nextTrack);
+  const advanceWhenEnded = () => nextTrack();
+  backgroundMusic.addEventListener('ended', advanceWhenEnded);
 
   return {
     context,
+    nextTrack,
+    currentTrack() { return { ...backgroundTracks[trackIndex], index: trackIndex, total: backgroundTracks.length }; },
     configure(settings: Settings) {
       master.gain.setTargetAtTime(.72, context.currentTime, .06);
       effects.gain.setTargetAtTime(settings.effects ? settings.catVolume * .45 : .0001, context.currentTime, .04);
@@ -159,7 +165,7 @@ function makeEngine() {
       } else meow(context, effects, now, pitch);
     },
     dispose() {
-      backgroundMusic.removeEventListener('ended', nextTrack);
+      backgroundMusic.removeEventListener('ended', advanceWhenEnded);
       backgroundMusic.pause();
     },
   };
@@ -167,6 +173,7 @@ function makeEngine() {
 
 export function useAudio() {
   const [settings, setSettings] = useState(loadSettings);
+  const [trackIndex, setTrackIndex] = useState(0);
   const engine = useRef<ReturnType<typeof makeEngine> | null>(null);
 
   useEffect(() => {
@@ -191,9 +198,13 @@ export function useAudio() {
   useEffect(() => () => engine.current?.dispose(), []);
 
   function activate() {
-    if (!engine.current) engine.current = makeEngine();
+    if (!engine.current) engine.current = makeEngine(setTrackIndex);
     if (engine.current.context.state === 'suspended') void engine.current.context.resume();
     return engine.current;
+  }
+
+  function skipTrack() {
+    activate().nextTrack(settings.music, settings.musicVolume * .55);
   }
 
   function setMode(mode: SoundMode) {
@@ -222,5 +233,8 @@ export function useAudio() {
     if (settings.effects) activate().playCat(cat, voice);
   }
 
-  return { settings, setMode, setMusicVolume, setCatVolume, play, playCat };
+  return {
+    settings, setMode, setMusicVolume, setCatVolume, play, playCat, skipTrack,
+    currentTrack: { ...backgroundTracks[trackIndex], index: trackIndex, total: backgroundTracks.length },
+  };
 }
