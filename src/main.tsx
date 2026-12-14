@@ -569,8 +569,8 @@ function AuthDialog({ open, required, auth, cloudStatus, cloudError, onClose }: 
       <button className="button button--outline" disabled={auth.busy} onClick={() => void auth.logout().then(done => { if (done) onClose(); })}>Sair da conta</button>
     </div> : <div className="auth-copy">
       <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
-      <p>{required ? 'Entre ou crie sua conta para depois escolher e adotar seu primeiro gato.' : 'Entre para guardar seu progresso e continuar em outros dispositivos.'}</p>
-      <p className="auth-note">Se já houver um progresso na conta, ele será carregado. O progresso local fica guardado como cópia de segurança neste navegador.</p>
+      <p>{required ? 'Entre ou crie sua conta para depois escolher e adotar seu primeiro gato.' : 'Você está jogando como visitante. Crie uma conta quando quiser começar a salvar seu progresso e continuar em outros dispositivos.'}</p>
+      {!required && <p className="auth-note">Ao criar sua conta, o progresso desta sessão começa a ser sincronizado.</p>}
       <form className="auth-form" onSubmit={event => void submit(event)}>
         <label>E-mail<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.currentTarget.value)} /></label>
         <label>Senha<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 12 : 1} maxLength={128}
@@ -636,11 +636,11 @@ function App() {
   const nextCatalogUnlocks = catalogItems.filter(id => !game.owned.includes(id) && furniture[id].level === progress.level + 1);
 
   useEffect(() => {
-    if (auth.status !== 'signed-in' || game.residents.length > 0) {
+    if (game.residents.length > 0) {
       setWelcome(false);
       return;
     }
-    if (cloudStatus === 'saved') setWelcome(true);
+    if (auth.status === 'guest' || (auth.status === 'signed-in' && cloudStatus === 'saved')) setWelcome(true);
   }, [auth.status, cloudStatus, game.residents.length]);
 
   useEffect(() => {
@@ -854,7 +854,6 @@ function App() {
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
   const dialogInspection = !welcome && !recap && !atHome ? inspection : null;
-  const authRequired = auth.status !== 'signed-in';
   const playId = interacting ?? (dialogInspection?.kind === 'cat' && game.residents.includes(dialogInspection.id) ? dialogInspection.id : null);
   const playActivity = playId ? activityFor(playId, game.layout, Math.max(1, game.cycle)) : null;
   const playArea = (playId && rooms[playId]) || (playActivity?.slot && slotById.get(playActivity.slot)?.area) || 'living';
@@ -874,7 +873,7 @@ function App() {
   }
 
   return <>
-    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}${authRequired ? ' app--auth-gate' : ''}`}>
+    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}>
       <header className="header">
         <div className="header-inner">
           {!atHome && <button className="back-home" onClick={() => changeTab('house')}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
@@ -893,8 +892,8 @@ function App() {
             {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
             {atHome && !decorating && !panel && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
-              title={auth.user ? `Conta · sincronização: ${cloudStatus}` : 'Entrar ou criar conta'}>
-              {auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Entrar'}
+              title={auth.user ? `Conta · sincronização: ${cloudStatus}` : 'Criar conta para salvar o progresso'}>
+              {auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}
             </button>
           </div>
         </div>
@@ -1044,7 +1043,7 @@ function App() {
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
     {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} />}
-    <AuthDialog open={accountOpen || authRequired} required={authRequired} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onClose={() => setAccountOpen(false)} />
+    <AuthDialog open={accountOpen} required={false} auth={auth} cloudStatus={cloudStatus} cloudError={cloudError} onClose={() => setAccountOpen(false)} />
   </>;
 }
 

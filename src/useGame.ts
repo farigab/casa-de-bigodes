@@ -86,12 +86,8 @@ export function useGame(user: Account | null, authLoading = false) {
         if (!active) return;
         const restored = restoreGame(remote.state);
         if (!restored) throw new Error('O progresso da conta está em um formato inválido.');
-        // Keep a local safety copy before replacing the browser state with the account save.
         try {
-          const local = localStorage.getItem(SAVE_KEY);
-          if (local) localStorage.setItem(`${SAVE_KEY}:before-cloud`, local);
           localStorage.setItem(SAVE_KEY, JSON.stringify(restored));
-          localStorage.setItem(`${SAVE_KEY}:cloud-owner`, user.id);
         } catch { setSaveFailed(true); }
         latest.current = restored;
         setGame(restored);
@@ -103,21 +99,11 @@ export function useGame(user: Account | null, authLoading = false) {
         if (!active) return;
         if (reason instanceof ApiError && reason.status === 404) {
           try {
-            let initial = latest.current;
-            let owner: string | null = null;
-            try { owner = localStorage.getItem(`${SAVE_KEY}:cloud-owner`); } catch { /* Local storage is optional. */ }
-            if (owner && owner !== user.id) {
-              initial = newGame(Date.now());
-              latest.current = initial;
-              setGame(initial);
-              setSaveFailed(false);
-              try { localStorage.setItem(SAVE_KEY, JSON.stringify(initial)); } catch { setSaveFailed(true); }
-            }
+            const initial = latest.current;
             const result = await api.putSave(initial, 0);
             if (!active) return;
             cloudRevision.current = result.revision;
             cloudReady.current = true;
-            try { localStorage.setItem(`${SAVE_KEY}:cloud-owner`, user.id); } catch { /* Local storage is optional. */ }
             setCloudStatus('saved');
             return;
           } catch (uploadError) {
