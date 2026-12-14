@@ -926,6 +926,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-cat-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat; background-size: 300% 200%; transform-origin: 50% 90%; }
 .world-cat-illustration.is-walking { animation: isometric-cat-walk .5s ease-in-out infinite; will-change: transform; }
 .world-cat-illustration.is-playing { animation: isometric-cat-play .42s ease-in-out infinite alternate; }
+.world-cat-illustration.is-pawing { animation: isometric-cat-paw .48s ease-in-out infinite alternate; }
+.world-cat-illustration.is-sniffing { animation: isometric-cat-sniff .62s ease-in-out infinite alternate; }
 .world-cat-illustration.is-resting { transform: scaleY(.88); }
 .world-cat-illustration.is-sitting { transform: scaleY(.93); }
 .world-cat-illustration.is-eating { animation: isometric-cat-eat .34s ease-in-out infinite alternate; }
@@ -936,6 +938,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   75% { transform: translateY(-1px) rotate(.7deg) scaleY(1.008); }
 }
 @keyframes isometric-cat-play { to { transform: translateY(-5px) rotate(-4deg) scale(1.03); } }
+@keyframes isometric-cat-paw { to { transform: translateY(-1px) rotate(-1deg) scale(1.01); } }
+@keyframes isometric-cat-sniff { to { transform: translateY(1px) rotate(1deg) scaleY(.98); } }
 @keyframes isometric-cat-eat { to { transform: rotate(3deg) translateY(1px); } }
 .world-destinations { position: absolute; inset: 0; pointer-events: none; }
 .world-destinations button { position: absolute; top: 0; left: 0; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 50%; background: transparent; }

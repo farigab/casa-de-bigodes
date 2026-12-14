@@ -12,6 +12,11 @@ const useByItem = {
   hammock: 'rest', mat: 'sniff', track: 'play', feeder: 'eat', tower: 'climb', bell: 'play',
 } as const satisfies Record<FurnitureId, UseKind>;
 
+const usableSurfaces: Partial<Record<FurnitureId, number>> = {
+  scratcher: 1.5, pillow: .25, bed: .12, steps: .73, rug: .04, bench: .66, stool: .68,
+  cardboard: .12, hammock: .44, crate: .56, tower: 1.61,
+};
+
 const labels: Record<UseKind, { action: string; activity: string; duration: number }> = {
   rest: { action: 'Convidar para descansar', activity: 'Descansando', duration: 7 },
   climb: { action: 'Convidar para subir', activity: 'No alto', duration: 4 },
@@ -36,18 +41,18 @@ export type FurnitureVisit = {
 };
 
 export function furnitureVisits(item: FurnitureId, slot: Slot, obstacles: readonly Obstacle[]): FurnitureVisit[] {
-  const [width, depth, height] = dimensions[item];
+  const interactionGap = .42;
+  const [width, depth] = dimensions[item];
   const focus = { x: slot.x, z: slot.z };
   const sides = [
-    { x: slot.x, z: slot.z + depth / 2 + .25 },
-    { x: slot.x, z: slot.z - depth / 2 - .25 },
-    { x: slot.x + width / 2 + .25, z: slot.z },
-    { x: slot.x - width / 2 - .25, z: slot.z },
+    { x: slot.x, z: slot.z + depth / 2 + interactionGap },
+    { x: slot.x, z: slot.z - depth / 2 - interactionGap },
+    { x: slot.x + width / 2 + interactionGap, z: slot.z },
+    { x: slot.x - width / 2 - interactionGap, z: slot.z },
   ];
-  const kind = useByItem[item];
-  const landing = kind === 'climb' || kind === 'rest'
-    ? { x: slot.x + (item === 'steps' ? .42 : 0), z: slot.z + (item === 'bench' ? .12 : 0), y: height }
-    : undefined;
+  const surfaceY = usableSurfaces[item];
+  const landing = surfaceY === undefined ? undefined
+    : { x: slot.x + (item === 'steps' ? .42 : 0), z: slot.z + (item === 'bench' ? .12 : 0), y: surfaceY };
   const candidates = item === 'tunnel' && sides.slice(2).every(side => passable(side, obstacles))
     ? [{ ground: sides[2], exit: sides[3] }, { ground: sides[3], exit: sides[2] }]
     : (item === 'bed' || item === 'cardboard'

@@ -5,9 +5,9 @@ import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, type FurnitureRequest, type FurnitureVisit } from './furnitureUse.ts';
 import { areaIds, areas, slotById, slots, type AreaId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
-import { houseObstacles, nearestFloor, passable, walkingRoute } from './houseNavigation.ts';
+import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
-import { catSpriteAtlas, catSpriteCell, catWalkingAtlas, catWalkingRow } from './catArt.ts';
+import { catActionAtlas, catActionColumn, catActionRow, catSpriteAtlas, catSpriteCell, catWalkingAtlas, catWalkingRow } from './catArt.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
@@ -267,8 +267,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.velocity.x = 0;
     actor.velocity.z = 0;
     actor.jump = { from: actor.root.position.clone(), to: destination, elapsed: 0,
-      duration: through ? 1.05 : .39 + Math.abs(destination.y - actor.root.position.y) * .20,
-      arc: through ? 0 : .27 + Math.max(0, destination.y - actor.root.position.y) * .17 };
+      duration: through ? 1.05 : .42 + Math.abs(destination.y - actor.root.position.y) * .30,
+      arc: through ? 0 : .32 + Math.abs(destination.y - actor.root.position.y) * .60 };
     actor.root.rotation.y = Math.atan2(destination.x - actor.root.position.x, destination.z - actor.root.position.z);
   }
 
@@ -359,18 +359,27 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.label.classList.toggle('is-using', !!using);
     actor.illustration.classList.toggle('is-walking', moving);
     actor.illustration.classList.toggle('is-playing', kind === 'play');
+    actor.illustration.classList.toggle('is-pawing', kind === 'play');
+    actor.illustration.classList.toggle('is-sniffing', kind === 'sniff');
     actor.illustration.classList.toggle('is-resting', kind === 'rest' && !seated);
     actor.illustration.classList.toggle('is-sitting', !!seated);
     actor.illustration.classList.toggle('is-eating', kind === 'eat' || kind === 'drink');
-    const pose = moving || !!actor.jump || kind === 'play' || kind === 'climb' || kind === 'tunnel' ? 'walk' : 'sit';
+    const actionPose = !moving && !actor.jump
+      ? kind === 'play' ? 'paw' : kind === 'sniff' || kind === 'tunnel' && !actor.crossed ? 'sniff'
+        : kind === 'eat' || kind === 'drink' ? 'eat' : undefined
+      : undefined;
+    const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
     if (actor.art.dataset.pose !== pose) {
       actor.art.dataset.pose = pose;
       const [column, row] = catSpriteCell[actor.appearance];
-      actor.illustration.style.backgroundImage = `url("${pose === 'walk' ? catWalkingAtlas : catSpriteAtlas}")`;
-      actor.illustration.style.backgroundSize = pose === 'walk' ? '400% 600%' : '300% 200%';
+      const action = pose === 'paw' || pose === 'sniff' || pose === 'eat';
+      actor.illustration.style.backgroundImage = `url("${pose === 'walk' ? catWalkingAtlas : action ? catActionAtlas : catSpriteAtlas}")`;
+      actor.illustration.style.backgroundSize = pose === 'walk' ? '400% 600%' : action ? '300% 600%' : '300% 200%';
       actor.illustration.style.backgroundPosition = pose === 'walk'
         ? `0% ${(catWalkingRow[actor.appearance] / 5) * 100}%`
-        : `${column * 50}% ${row * 100}%`;
+        : action
+          ? `${catActionColumn[pose] * 50}% ${(catActionRow[actor.appearance] / 5) * 100}%`
+          : `${column * 50}% ${row * 100}%`;
       actor.art.dataset.walkFrame = '';
     }
     if (pose === 'walk' && !reduce.matches) {
@@ -391,6 +400,46 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       }
     } else if (!actor.jump && (time >= actor.giveUpAt || (!actor.needsRoute && !actor.path.length))) {
       roam(actor, options!.game);
+    }
+  }
+
+  function resolveCatContacts() {
+    const group = Array.from(actors.values());
+    const minimum = catBodyRadius * 2;
+    for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
+      const a = group[i];
+      const b = group[j];
+      if (a.jump || b.jump || a.perch || b.perch || Math.abs(a.root.position.y - b.root.position.y) > .28) continue;
+      const dx = a.root.position.x - b.root.position.x;
+      const dz = a.root.position.z - b.root.position.z;
+      const gap = Math.hypot(dx, dz);
+      if (gap >= minimum) continue;
+      const nx = gap > .001 ? dx / gap : (i % 2 ? 1 : -1);
+      const nz = gap > .001 ? dz / gap : 0;
+      const push = (minimum - gap) * .5;
+      const nextA = { x: a.root.position.x + nx * push, z: a.root.position.z + nz * push };
+      const nextB = { x: b.root.position.x - nx * push, z: b.root.position.z - nz * push };
+      const canMoveA = passable(nextA, obstacles) && walkableSegment(a.root.position, nextA, obstacles);
+      const canMoveB = passable(nextB, obstacles) && walkableSegment(b.root.position, nextB, obstacles);
+      if (canMoveA && canMoveB) {
+        a.root.position.set(nextA.x, a.root.position.y, nextA.z);
+        b.root.position.set(nextB.x, b.root.position.y, nextB.z);
+      } else if (canMoveA) {
+        const full = { x: a.root.position.x + nx * push * 2, z: a.root.position.z + nz * push * 2 };
+        const target = passable(full, obstacles) && walkableSegment(a.root.position, full, obstacles) ? full : nextA;
+        a.root.position.set(target.x, a.root.position.y, target.z);
+      } else if (canMoveB) {
+        const full = { x: b.root.position.x - nx * push * 2, z: b.root.position.z - nz * push * 2 };
+        const target = passable(full, obstacles) && walkableSegment(b.root.position, full, obstacles) ? full : nextB;
+        b.root.position.set(target.x, b.root.position.y, target.z);
+      }
+      const closing = (a.velocity.x - b.velocity.x) * nx + (a.velocity.z - b.velocity.z) * nz;
+      if (closing < 0) {
+        a.velocity.x -= closing * nx * .5;
+        a.velocity.z -= closing * nz * .5;
+        b.velocity.x += closing * nx * .5;
+        b.velocity.z += closing * nz * .5;
+      }
     }
   }
 
@@ -433,6 +482,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     for (const actor of actors.values()) {
       updateActor(actor, dt, time);
       if (actor.usingItem) activeProps.add(actor.usingItem);
+    }
+    resolveCatContacts();
+    for (const actor of actors.values()) {
       const { x, y, z } = actor.root.position;
       const room = z < 0 ? (x < 0 ? 'kitchen' : 'bedroom') : (x < 0 ? 'living' : 'garden');
       if (room !== actor.room) {

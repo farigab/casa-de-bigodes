@@ -220,7 +220,20 @@ export function makeFurniture(id: FurnitureId, m: Models) {
       const plume = m.orb(lure, '#eeb26e', .21, -.15, 0, .08, .18, .036);
       plume.rotation.z = .48;
       m.orb(lure, '#dd7c54', .27, -.16, .03, .045, .12, .026).rotation.z = -.29;
-      react = (time, active) => { lure.rotation.z = active ? Math.sin(time * 8) * .44 : 0; };
+      let angle = 0;
+      let angularVelocity = 0;
+      let lastTime = 0;
+      let wasActive = false;
+      react = (time, active) => {
+        const dt = lastTime ? Math.min(.05, Math.max(0, time - lastTime)) : .016;
+        lastTime = time;
+        if (active && !wasActive) angularVelocity += .95;
+        if (active) angularVelocity += Math.sin(time * 13) * .8 * dt;
+        angularVelocity += (-angle * 16 - angularVelocity * 4.2) * dt;
+        angle = Math.max(-.62, Math.min(.62, angle + angularVelocity * dt));
+        lure.rotation.z = angle;
+        wasActive = active;
+      };
       break;
     }
     case 'bowl':
@@ -331,9 +344,25 @@ export function makeFurniture(id: FurnitureId, m: Models) {
         m.ring(ball, i % 2 ? '#e79198' : '#cd6c7e', radius, .020, 0, y, 0).rotation.set(1.32, 0, .42);
       }
       m.tube(g, '#c97081', [[-.38, .03, .31], [-.25, .02, .24], [-.08, .06, .29], [.04, .12, .20]], .022);
+      let x = 0;
+      let velocity = 0;
+      let lastTime = 0;
+      let nextPaw = 0;
+      let wasActive = false;
       react = (time, active) => {
-        ball.position.x = active ? Math.sin(time * 4) * .17 : 0;
-        ball.rotation.z = -ball.position.x * 3.5;
+        const dt = lastTime ? Math.min(.05, Math.max(0, time - lastTime)) : .016;
+        lastTime = time;
+        if (active && !wasActive) velocity += .9;
+        if (active && time >= nextPaw) {
+          velocity += x > .02 ? -.78 : x < -.02 ? .78 : (Math.sin(time * 9) < 0 ? -.78 : .78);
+          nextPaw = time + .72;
+        }
+        x += velocity * dt;
+        if (Math.abs(x) > .18) { x = Math.sign(x) * .18; velocity *= -.42; }
+        velocity *= Math.exp(-(active ? 1.8 : 3.4) * dt);
+        ball.position.x = x;
+        ball.rotation.z -= velocity * dt / .30;
+        wasActive = active;
       };
       break;
     }
@@ -373,9 +402,20 @@ export function makeFurniture(id: FurnitureId, m: Models) {
       m.ring(g, '#eab2a0', .61, .061, 0, .151, 0).rotation.x = Math.PI / 2;
       m.ring(g, '#f0c4a9', .32, .037, 0, .181, 0).rotation.x = Math.PI / 2;
       const ball = m.orb(g, '#f6c75c', .46, .23, 0, .098, .098, .098);
+      let angle = 0;
+      let angularVelocity = 0;
+      let lastTime = 0;
+      let nextPaw = 0;
+      let wasActive = false;
       react = (time, active) => {
-        const angle = active ? time * 4 : 0;
+        const dt = lastTime ? Math.min(.05, Math.max(0, time - lastTime)) : .016;
+        lastTime = time;
+        if (active && !wasActive) angularVelocity += 2.5;
+        if (active && time >= nextPaw) { angularVelocity += 1.8; nextPaw = time + .68; }
+        angularVelocity *= Math.exp(-(active ? .65 : 2.4) * dt);
+        angle += angularVelocity * dt;
         ball.position.set(Math.cos(angle) * .46, .23, Math.sin(angle) * .46);
+        wasActive = active;
       };
       break;
     }
@@ -414,7 +454,21 @@ export function makeFurniture(id: FurnitureId, m: Models) {
       m.orb(chime, '#daa74c', 0, -.34, 0, .16, .154, .16);
       m.disc(chime, '#b7823a', 0, -.45, 0, .177, .065);
       m.orb(chime, '#f5d48a', 0, -.51, 0, .044, .05, .044);
-      react = (time, active) => { chime.rotation.z = active ? Math.sin(time * 8) * .41 : 0; };
+      let angle = 0;
+      let angularVelocity = 0;
+      let lastTime = 0;
+      let nextTap = 0;
+      let wasActive = false;
+      react = (time, active) => {
+        const dt = lastTime ? Math.min(.05, Math.max(0, time - lastTime)) : .016;
+        lastTime = time;
+        if (active && !wasActive) angularVelocity += .9;
+        if (active && time >= nextTap) { angularVelocity += .42; nextTap = time + .55; }
+        angularVelocity += (-angle * 18 - angularVelocity * 3.2) * dt;
+        angle = Math.max(-.52, Math.min(.52, angle + angularVelocity * dt));
+        chime.rotation.z = angle;
+        wasActive = active;
+      };
       break;
     }
   }

@@ -5,7 +5,7 @@ const columns = 32;
 const rows = 28;
 const step = .5;
 const origin = { x: -7.75, z: -6.75 };
-const bodyRadius = .22;
+export const catBodyRadius = .22;
 
 export function houseObstacles(layout: Layout): Obstacle[] {
   const obstacles = [...houseWalls];
@@ -20,8 +20,8 @@ export function houseObstacles(layout: Layout): Obstacle[] {
 
 export function passable(point: Point, obstacles: readonly Obstacle[]): boolean {
   return Math.abs(point.x) <= 7.74 && Math.abs(point.z) <= 6.74 && !obstacles.some(wall =>
-    Math.abs(point.x - wall.x) < wall.halfWidth + bodyRadius &&
-    Math.abs(point.z - wall.z) < wall.halfDepth + bodyRadius);
+    Math.abs(point.x - wall.x) < wall.halfWidth + catBodyRadius &&
+    Math.abs(point.z - wall.z) < wall.halfDepth + catBodyRadius);
 }
 
 function cellPoint(cell: number): Point {
@@ -39,8 +39,8 @@ export function walkableSegment(a: Point, b: Point, obstacles: readonly Obstacle
   return !obstacles.some(obstacle => {
     const x = a.x - obstacle.x;
     const z = a.z - obstacle.z;
-    const width = obstacle.halfWidth + bodyRadius;
-    const depth = obstacle.halfDepth + bodyRadius;
+    const width = obstacle.halfWidth + catBodyRadius;
+    const depth = obstacle.halfDepth + catBodyRadius;
     if ((!dx && Math.abs(x) >= width) || (!dz && Math.abs(z) >= depth)) return false;
     const xStart = dx ? (-width - x) / dx : -Infinity;
     const xEnd = dx ? (width - x) / dx : Infinity;
