@@ -845,7 +845,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .header h1 { font: 400 clamp(23px, 2.4vw, 31px)/1.12 var(--serif); }
 .brand { color: var(--green); font: 400 clamp(19px, 1.6vw, 23px) var(--serif); letter-spacing: 0; }
 .header-tools { margin-left: auto; gap: 10px; }
-.back-home, .wallet, .sound-toggle, .header-home-note {
+.back-home, .wallet, .sound-toggle, .wake-lock-toggle, .header-home-note {
   min-height: 44px; border: 0; border-radius: 999px; color: var(--green); background: var(--paper);
 }
 .back-home { display: inline-flex; align-items: center; gap: 5px; padding: 0 20px; font-size: 14px; }
@@ -853,6 +853,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .wallet-level { display: none; font-weight: 700; }
 .sound-toggle { justify-content: center; width: 44px; padding: 0; }
 .sound-toggle span { font-size: 21px; }
+.wake-lock-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 15px; font-size: 13px; font-weight: 700; }
+.wake-lock-toggle svg { width: 17px; height: 17px; }
+.wake-lock-toggle.is-active { color: var(--paper); background: var(--green); }
+.wake-lock-toggle:disabled { opacity: .55; cursor: not-allowed; }
 .sound-toggle[aria-expanded="true"] { color: var(--paper); background: var(--green); }
 .sound-menu {
   position: absolute; top: calc(100% + 12px); right: 0; z-index: 8; display: grid; gap: 16px;
@@ -1371,7 +1375,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .header-home-note { display: none; }
   .wallet { min-height: 37px; padding-inline: 12px; font-size: 14px; }
   .wallet-level { display: inline; }
-  .sound-toggle { width: 36px; min-height: 36px; }
+  .sound-toggle, .wake-lock-toggle { width: 36px; min-height: 36px; padding: 0; }
+  .wake-lock-toggle span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
   .back-home { justify-content: center; width: 44px; padding: 0; }
   .back-home span:first-child { font-size: 24px; }
   .back-home span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }

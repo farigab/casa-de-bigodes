@@ -101,6 +101,70 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   </div>;
 }
 
+function WakeLockControl() {
+  const [enabled, setEnabled] = useState(false);
+  const [active, setActive] = useState(false);
+  const lock = useRef<WakeLockSentinel | null>(null);
+  const requesting = useRef(false);
+  const enabledRef = useRef(false);
+  const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+
+  const requestLock = useCallback(async (shouldEnable = true) => {
+    if (!shouldEnable || !supported || document.visibilityState !== 'visible' || lock.current || requesting.current) return;
+    requesting.current = true;
+    try {
+      const sentinel = await navigator.wakeLock.request('screen');
+      requesting.current = false;
+      if (!enabledRef.current) { await sentinel.release(); return; }
+      lock.current = sentinel;
+      setActive(true);
+      sentinel.addEventListener('release', () => {
+        if (lock.current === sentinel) lock.current = null;
+        setActive(false);
+      }, { once: true });
+    } catch {
+      requesting.current = false;
+      setActive(false);
+    }
+  }, [supported]);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+    if (enabled) void requestLock();
+    else {
+      void lock.current?.release();
+      lock.current = null;
+      setActive(false);
+    }
+  }, [enabled, requestLock]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void requestLock();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      void lock.current?.release();
+      lock.current = null;
+    };
+  }, [requestLock]);
+
+  const label = !supported ? 'Seu navegador não oferece bloqueio de tela'
+    : enabled ? (active ? 'Manter tela ligada (ativo)' : 'Manter tela ligada') : 'Manter tela ligada';
+  return <button type="button" className={`wake-lock-toggle${enabled && active ? ' is-active' : ''}`}
+    aria-label={label} aria-pressed={enabled} disabled={!supported}
+    title={!supported ? label : enabled && !active ? 'Aguardando a página ficar visível para ativar' : label}
+    onClick={() => {
+      enabledRef.current = !enabled;
+      if (!enabled) void requestLock(true);
+      setEnabled(value => !value);
+    }}>
+    <Icon name="lock" />
+    <span>Tela ligada</span>
+  </button>;
+}
+
 const number = new Intl.NumberFormat('pt-BR');
 type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId };
 
@@ -942,6 +1006,7 @@ function App() {
               {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
             </div>}
             {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
+            <WakeLockControl />
             {atHome && !decorating && !panel && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
