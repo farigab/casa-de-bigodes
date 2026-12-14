@@ -509,13 +509,15 @@ function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, appearance: CatId, n
   return <dialog ref={ref} className="welcome-screen" aria-labelledby="welcome-title" onCancel={event => event.preventDefault()}>
     <div className="welcome-copy">
       <span className="welcome-brand">Casa de Bigodes</span>
-      <h1 id="welcome-title">Vamos preparar sua adoção.</h1>
-      <p>Escolha o temperamento, a raça e a pelagem do seu primeiro gato. Depois, dê um nome a ele.</p>
-      <strong className="adoption-section-title">Temperamento</strong>
+      <span className="adoption-kicker">Sua primeira adoção <span>1 de 1</span></span>
+      <h1 id="welcome-title">Quem vai ser seu primeiro gato?</h1>
+      <p>Escolha a personalidade, a aparência e um nome para começar a história de vocês.</p>
+      <strong className="adoption-section-title">Personalidade inicial</strong>
       <div className="adoption-profiles" role="group" aria-label="Escolha o temperamento inicial">
         {starterCats.map(id => <button type="button" key={id} className={`adoption-profile${profile === id ? ' adoption-profile--selected' : ''}`}
           aria-pressed={profile === id} onClick={() => setProfile(id)}>
-          <strong>{cats[id].trait}</strong><small>{cats[id].attribute} · perfil inicial</small>
+          <span className="adoption-profile-copy"><strong>{cats[id].trait}</strong><small>{cats[id].attribute}</small></span>
+          <span className="adoption-check" aria-hidden="true">✓</span>
         </button>)}
       </div>
       <div className="adoption-appearance-heading"><strong>Raça e pelagem</strong><span>{cats[appearance].breed} · {cats[appearance].coat}</span></div>
@@ -523,14 +525,15 @@ function WelcomeDialog({ onEnter }: { onEnter: (cat: CatId, appearance: CatId, n
         {catIds.map(id => <button type="button" key={id} className={`adoption-choice${appearance === id ? ' adoption-choice--selected' : ''}`}
           aria-pressed={appearance === id} onClick={() => setAppearance(id)}>
           <span className="adoption-art" data-tone={cats[id].color}><Sprite id={id} /></span>
-          <span><strong>{cats[id].breed}</strong><small>{cats[id].coat}</small></span>
+          <span className="adoption-choice-copy"><strong>{cats[id].breed}</strong><small>{cats[id].coat}</small></span>
+          <span className="adoption-check" aria-hidden="true">✓</span>
         </button>)}
       </div>
       <label className="adoption-name">Nome do gato
         <input autoFocus maxLength={20} value={name} onChange={event => setName(event.currentTarget.value)} placeholder="Ex.: Amora" />
       </label>
-      <button className="button button--primary" disabled={!name.trim()} onClick={() => onEnter(profile, appearance, name.trim())}>Adotar {name.trim() || 'gato'}</button>
-      <small>A pelagem é visual; os visitantes raros continuam sendo descobertos durante o jogo.</small>
+      <button className="button button--primary adoption-submit" disabled={!name.trim()} onClick={() => onEnter(profile, appearance, name.trim())}>Adotar {name.trim() || 'meu gato'}</button>
+      <small className="adoption-note">A aparência é visual. Outros gatos e raridades serão descobertos durante o jogo.</small>
     </div>
   </dialog>;
 }
