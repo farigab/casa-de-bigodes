@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import canelaModelUrl from './assets/canela_model.glb?url';
 import ninaModelUrl from './assets/nina_model.glb?url';
 import bentoModelUrl from './assets/bento_model.glb?url';
 import eclipseModelUrl from './assets/eclipse_model.glb?url';
 import nuvemModelUrl from './assets/nuvem_model.glb?url';
-import pingoModelUrl from './assets/pingo_model.glb?url';
+import pingoModelUrl from './assets/pingo_model_optimized.glb?url';
 import mokaModelUrl from './assets/moka_model.glb?url';
 import salemModelUrl from './assets/salem_model.glb?url';
 import { activityFor, catAppearance, catName, findItem, type GameState } from './game.ts';
@@ -230,7 +231,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
   }
 
-  const gltfLoader = new GLTFLoader();
+  const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   function loadCatModel(id: CatId) {
     if (catModels.has(id) || loadingCatModels.has(id)) return;
     loadingCatModels.add(id);
