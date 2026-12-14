@@ -39,6 +39,9 @@ export function useGame(user: Account | null, authLoading = false) {
   const cloudRevision = useRef(0);
   const cloudBlocked = useRef(false);
   const cloudQueue = useRef<Promise<void>>(Promise.resolve());
+  const cloudTaskQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const cloudSaveTimer = useRef<number | null>(null);
+  const skipCloudSave = useRef<GameState | null>(null);
   userRef.current = user;
 
   const sync = useCallback(async (returning: boolean, action?: GameAction) => {
@@ -135,8 +138,13 @@ export function useGame(user: Account | null, authLoading = false) {
 
   useEffect(() => {
     if (!user || !cloudReady.current || cloudBlocked.current || cloudOwner.current !== user.id) return;
+    if (skipCloudSave.current === game) {
+      skipCloudSave.current = null;
+      return;
+    }
     const snapshot = game;
-    const timer = window.setTimeout(() => {
+    cloudSaveTimer.current = window.setTimeout(() => {
+      cloudSaveTimer.current = null;
       setCloudStatus('saving');
       cloudQueue.current = cloudQueue.current.then(async () => {
         try {
@@ -153,7 +161,10 @@ export function useGame(user: Account | null, authLoading = false) {
         }
       });
     }, 700);
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (cloudSaveTimer.current !== null) window.clearTimeout(cloudSaveTimer.current);
+      cloudSaveTimer.current = null;
+    };
   }, [game, user?.id]);
 
   useEffect(() => {
@@ -187,9 +198,52 @@ export function useGame(user: Account | null, authLoading = false) {
     };
   }, [sync]);
 
+  const dispatch = async (action: GameAction) => {
+    if ((action.type === 'task-assign' || action.type === 'task-collect') && userRef.current) {
+      const runTask = async () => {
+        if (!userRef.current || !cloudReady.current || cloudBlocked.current) return null;
+        if (cloudSaveTimer.current !== null) {
+          window.clearTimeout(cloudSaveTimer.current);
+          cloudSaveTimer.current = null;
+        }
+        await cloudQueue.current;
+        const before = latest.current;
+        setCloudStatus('saving');
+        try {
+          const result = await api.updateTask(action.type === 'task-collect' ? 'collect' : 'assign', action.cat,
+            action.type === 'task-assign' ? action.kind : null);
+          if (cloudOwner.current !== userRef.current?.id) return null;
+          const hydrated = { ...before, tasks: result.tasks, coins: before.coins + result.coinsAwarded };
+          cloudRevision.current = result.revision;
+          cloudBlocked.current = false;
+          setCloudError('');
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(hydrated));
+            setSaveFailed(false);
+          } catch { setSaveFailed(true); }
+          latest.current = hydrated;
+          skipCloudSave.current = hydrated;
+          setGame(hydrated);
+          setNow(Date.now());
+          setCloudStatus('saved');
+          return { before, after: hydrated };
+        } catch (reason) {
+          cloudBlocked.current = true;
+          setCloudError(reason instanceof Error ? reason.message : 'Não foi possível registrar a tarefa.');
+          setCloudStatus('error');
+          return null;
+        }
+      };
+      const pending = cloudTaskQueue.current.then(runTask);
+      cloudTaskQueue.current = pending.then(() => undefined, () => undefined);
+      return pending;
+    }
+    return sync(false, action);
+  };
+
   return {
     game, now, saveFailed, firstVisit, cloudStatus, cloudError,
     retryCloudSync: () => setCloudRetry(value => value + 1),
-    dispatch: (action: GameAction) => sync(false, action),
+    dispatch,
   };
 }

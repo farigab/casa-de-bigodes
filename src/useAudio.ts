@@ -13,6 +13,8 @@ const backgroundTracks = [
   '/bgm/abdipr-cozy-room-piano-jazz-lo-fi-259193.mp3',
   '/bgm/alex-morgan-bedroom-pop-chill-daydream-573872.mp3',
   '/bgm/atlasaudio-soft-613335.mp3',
+  '/bgm/alex-morgan-no-copyright-music-578487.mp3',
+  '/bgm/monume-no-copyright-music-636283.mp3'
 ];
 
 function loadSettings(): Settings {
