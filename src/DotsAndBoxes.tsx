@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type DotsRoom } from './api.ts';
 import type { Account } from './api.ts';
 import './dotsAndBoxes.css';
+import dotsArt from './assets/dots-and-boxes-watercolor.jpg';
 
 export function DotsAndBoxes({ user }: { user: Account | null }) {
   const [room, setRoom] = useState<DotsRoom | null>(null);
@@ -54,16 +55,24 @@ export function DotsAndBoxes({ user }: { user: Account | null }) {
   </div> : null;
 
   return <section className="dots-game" aria-labelledby="dots-title">
-    <header className="dots-heading"><div><p className="dots-eyebrow">JOGO ONLINE · 2 JOGADORES</p><h2 id="dots-title">Dots and Boxes</h2><p>Desenhe linhas entre os pontos. Feche quadrados para marcar pontos e jogar de novo.</p></div>
+    <header className="dots-heading"><div><p className="dots-eyebrow">✦ JOGO ONLINE · 2 JOGADORES</p><h2 id="dots-title">Dots and Boxes</h2><p>Trace linhas, feche quadrados e marque pontos. Um jogo tranquilo para desafiar alguém de quem você gosta.</p></div>
       {room && <button className="dots-secondary" onClick={() => { setRoom(null); setMessage('Crie uma sala e compartilhe o código com outra pessoa.'); }}>Sair da sala</button>}</header>
-    {!user ? <div className="dots-panel"><p>Entre na sua conta para criar ou entrar em uma partida online.</p></div> : !room ? <div className="dots-panel dots-lobby">
-      <button type="button" className="dots-primary" disabled={busy} onClick={() => void action(() => api.createDotsRoom())}>Criar sala</button>
-      <span>ou</span><form onSubmit={event => { event.preventDefault(); if (code.trim()) void action(() => api.joinDotsRoom(code.trim())); }}>
-      <label htmlFor="dots-code">Código da sala</label><div><input id="dots-code" maxLength={6} value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} placeholder="ABCDEF" />
-        <button className="dots-primary" disabled={busy || code.trim().length !== 6}>Entrar</button></div></form>
+    {!room ? <div className="dots-lobby-layout">
+      <img className="dots-art" src={dotsArt} alt="Dois gatos jogam pontos e quadrados à mesa, em uma casa iluminada." />
+      <div className="dots-lobby-column">
+        {!user ? <div className="dots-panel dots-account-note"><p>Entre na sua conta para criar uma sala ou aceitar um convite.</p></div> : <div className="dots-panel dots-lobby">
+          <button type="button" className="dots-primary" disabled={busy} onClick={() => void action(() => api.createDotsRoom())}>Criar sala</button>
+          <span className="dots-or">ou entre com um código</span>
+          <form onSubmit={event => { event.preventDefault(); if (code.trim()) void action(() => api.joinDotsRoom(code.trim())); }}>
+            <label htmlFor="dots-code">Código da sala</label><div><input id="dots-code" maxLength={6} value={code} onChange={event => setCode(event.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} placeholder="ABCDEF" />
+              <button className="dots-primary" disabled={busy || code.trim().length !== 6}>Entrar</button></div>
+          </form>
+        </div>}
+        <p className="dots-status" role="status">{message}</p>
+      </div>
     </div> : <div className="dots-match"><div className="dots-match-head"><div><span>CÓDIGO DA SALA</span><strong>{room.code}</strong></div><p role="status">{room.status === 'waiting' ? 'Aguardando oponente…' : room.status === 'finished' ? scores[room.player] === scores[1-room.player] ? 'Empate!' : scores[room.player] > scores[1-room.player] ? 'Você venceu!' : 'Seu oponente venceu!' : room.turn === room.player ? 'Sua vez' : 'Vez do oponente'}</p></div>
-      {board}<div className="dots-score"><span className={room.player === 0 ? 'is-turn' : ''}>Você <b>{scores[room.player]}</b></span><span className={room.player !== 0 ? 'is-turn' : ''}>Oponente <b>{scores[1-room.player]}</b></span></div>
+      {board}<div className="dots-score"><span className={room.status === 'playing' && room.turn === room.player ? 'is-turn' : ''}>Você <b>{scores[room.player]}</b></span><span className={room.status === 'playing' && room.turn !== room.player ? 'is-turn dots-score--terracotta' : ''}>Oponente <b>{scores[1-room.player]}</b></span></div>
+      <p className="dots-status" role="status">{message}</p>
     </div>}
-    <p className="dots-status" role="status">{message}</p>
   </section>;
 }
