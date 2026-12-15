@@ -172,6 +172,20 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .world-time img { display: block; flex: none; }
 .world-time strong { font-weight: 700; }
 .world-time time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mei-assistant {
+  position: relative; display: block; width: 72px; height: 72px; flex: 0 0 72px; overflow: visible;
+}
+.mei-assistant-sprite {
+  position: absolute; inset: 0; display: block;
+  background-image: url('./assets/mei-assistant.png'); background-repeat: no-repeat; background-size: 400% 400%;
+  background-position: 0% var(--mei-row, 0%);
+  animation: mei-assistant-frames var(--mei-speed, 2s) steps(3, end) infinite;
+}
+.mei-assistant--idle { --mei-row: 0%; --mei-speed: 2.2s; }
+.mei-assistant--roll { --mei-row: 33.333%; --mei-speed: 1.5s; }
+.mei-assistant--jump { --mei-row: 66.667%; --mei-speed: 1s; }
+.mei-assistant--sniff { --mei-row: 100%; --mei-speed: 1.8s; }
+@keyframes mei-assistant-frames { to { background-position-x: 100%; } }
 .world-stage {
   border-color: #b6c5a6;
   background:
@@ -210,9 +224,8 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
   background: linear-gradient(145deg, #f2e8d6 0%, #e7e7d2 46%, #dce8ce 100%);
 }
 .world-canvas, .world-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.world-canvas canvas { display: block; cursor: grab; }
-.world-canvas canvas.is-panning { cursor: grabbing; }
-.world-stage--editing .world-canvas canvas { cursor: grab; }
+.world-canvas canvas { display: block; cursor: default; touch-action: pan-y; }
+.world-stage--editing .world-canvas canvas { cursor: grab; touch-action: none; }
 .world-stage--editing .world-canvas canvas:active { cursor: grabbing; }
 .world-zoom { position: absolute; z-index: 1; right: 12px; bottom: 12px; display: flex; gap: 1px; overflow: hidden; border: 1px solid #c5cdb4; border-radius: 10px; background: #e5e9d9; }
 .world-zoom button { width: 40px; height: 40px; border: 0; background: #fffaf0; color: var(--green); font-size: 23px; line-height: 1; }
@@ -904,7 +917,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   --runner-width: min(70px, calc((100vw - 30px) / 8));
   position: relative; z-index: 9; height: clamp(46px, 16vw, 76px); overflow: hidden; pointer-events: none;
 }
-.wake-lock-chase-party { position: absolute; top: 0; left: 0; display: flex; height: 100%; align-items: center; gap: 3px; }
+.wake-lock-chase-party { position: absolute; top: 0; left: 0; display: flex; height: 100%; align-items: center; gap: clamp(8px, 1vw, 18px); }
 .wake-lock-cat-unit {
   position: relative; display: block; width: var(--runner-width); height: auto; aspect-ratio: 1;
   flex: 0 0 var(--runner-width); overflow: visible;
@@ -1067,7 +1080,11 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   position: absolute; z-index: 2; inset: 0 auto auto 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
   width: max-content; max-width: 100%; padding: 0; border: 0; color: var(--muted); background: transparent;
 }
-.world-toolbar-tools { display: flex; align-items: center; flex: none; margin-left: 2px; }
+.world-toolbar-tools { position: relative; display: flex; align-items: center; flex: none; margin-left: 2px; }
+.world-toolbar-mei {
+  position: absolute; left: 50%; bottom: calc(100% + 1px); display: grid; width: 72px; height: 72px;
+  place-items: center; transform: translateX(-50%); pointer-events: none;
+}
 .world-decorate {
   display: inline-flex;
   align-items: center;
@@ -1546,6 +1563,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 
 @media (max-width: 760px) {
   :root { --gutter: 16px; }
+  .mei-assistant { width: 58px; height: 58px; }
   .header-inner { position: relative; min-height: 64px; padding-block: 12px; gap: 6px; flex-wrap: wrap; }
   .header-tools { gap: 5px; flex-wrap: wrap; justify-content: end; }
   .account-button { min-height: 40px; padding-inline: 12px; font-size: 13px; }
@@ -1713,6 +1731,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .recap-cat-text { display: block; }
   .recap-cat-text span { text-transform: lowercase; }
   .recap-cat-text span::before { content: " · "; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mei-assistant-sprite { animation: none; background-position-x: 0%; }
 }
 
 @media (max-width: 760px) and (max-height: 800px) {
@@ -2094,4 +2116,17 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .recap .recap-portrait { display: grid; width: 60px; height: 50px; }
   .recap .recap-portrait .sprite { width: 57px; }
   .recap-cat { min-height: 66px; padding: 7px 12px 7px 9px; }
+}
+
+@media (min-width: 761px) {
+  .app--exploring .main--home { --intro-width: clamp(300px, 18vw, 340px); }
+  .app--exploring .main--home .world-stage:not(.world-stage--plan) { height: clamp(420px, 72svh, 820px); }
+  .app--exploring .main--home .world-toolbar {
+    display: grid; grid-template-columns: 1fr auto 1fr; width: calc(100vw - var(--gutter) - var(--gutter)); max-width: none;
+    margin: 0 0 8px calc(0px - var(--intro-width) - 16px);
+  }
+  .app--exploring .main--home .world-toolbar .world-areas { grid-column: 2; grid-row: 1; justify-self: center; }
+  .app--exploring .main--home .world-toolbar-tools {
+    grid-column: 2; grid-row: 1; justify-self: end; margin: 0; transform: translateX(calc(100% + 10px));
+  }
 }

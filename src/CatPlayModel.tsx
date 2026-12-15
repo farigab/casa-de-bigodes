@@ -4,7 +4,7 @@ import { applyWatercolor } from './watercolorMaterial.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import type { CatId } from './catalog.ts';
+import { cats, type CatId } from './catalog.ts';
 import canelaModelUrl from './assets/canela_model.glb?url';
 import ninaModelUrl from './assets/nina_model.glb?url';
 import bentoModelUrl from './assets/bento_model.glb?url';
@@ -152,5 +152,5 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
     };
   }, [id]);
 
-  return <span className={`cat-play-model cat-play-model--${pose}`} ref={host} role="img" aria-label={`Modelo 3D de ${id}`} />;
+  return <span className={`cat-play-model cat-play-model--${pose}`} ref={host} role="img" aria-label={`Modelo 3D de ${cats[id].name}`} />;
 }

@@ -135,16 +135,17 @@ export function restoreGame(value: unknown): GameState | null {
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
-  if (save.version === 2) return stripRemovedFeatures({ ...save, affection: {}, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 3) return stripRemovedFeatures({ ...save, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 4) return stripRemovedFeatures({ ...save, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 5) return stripRemovedFeatures({ ...save, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 6) return stripRemovedFeatures({ ...save, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
-  if (save.version === 7) return stripRemovedFeatures({ ...save, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
+  const residents = save.residents.filter(id => catIds.includes(id));
+  if (save.version === 2) return stripRemovedFeatures({ ...save, residents, affection: {}, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 3) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 4) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 5) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 6) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
+  if (save.version === 7) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
   if (!save.affection || !save.cafe || !save.customNames || !save.customLooks) return null;
   const cafe = upgradeCafe(save.cafe, save.processedAt!);
   if (save.property !== undefined && !propertyIds.includes(save.property)) return null;
-  return stripRemovedFeatures({ ...save, version: 10, cafe }) as GameState;
+  return stripRemovedFeatures({ ...save, residents, version: 10, cafe }) as GameState;
 }
 
 export function catAppearance(state: GameState, cat: CatId): CatId {

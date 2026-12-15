@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
@@ -13,6 +13,7 @@ type Props = {
   preview?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: HouseRequest | null;
   now?: number;
+  assistant?: ReactNode;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
   onFeatureVisit?: (id: HouseFeatureId) => void;
@@ -34,7 +35,7 @@ export function HouseClock({ now }: { now: number }) {
   </div>;
 }
 
-export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, now, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
+export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
   const property = currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
@@ -111,6 +112,7 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
       </div>
       {!preview && !editing && onDecorate && <div className="world-toolbar-tools">
+        {assistant && <span className="world-toolbar-mei">{assistant}</span>}
         <button type="button" className="world-decorate" onClick={onDecorate}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 18v2m14-2v2M3 16v-4a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
