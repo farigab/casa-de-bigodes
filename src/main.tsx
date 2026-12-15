@@ -1079,7 +1079,8 @@ function App() {
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={showClockInHeader ? undefined : now}
-                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit} />
+                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit}
+                onDecorate={toggleEditing} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
               skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={openPlay}
@@ -1087,7 +1088,12 @@ function App() {
           </div>
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
-            <p className="edit-hint">Escolha um móvel abaixo e toque num espaço destacado para colocá-lo. Arraste até o círculo destacado. O dourado indica uma troca que você pode confirmar ou cancelar.</p>
+            <header className="edit-dock-heading">
+              <div><h2>Decorar a casa</h2><p>Escolha um objeto e toque no lugar onde quer colocá-lo.</p></div>
+              <button type="button" className="button button--quiet edit-catalog-button" onClick={() => changeTab('catalog')}>
+                <Icon name="box" /><span>Explorar catálogo</span>
+              </button>
+            </header>
             <DecorationInventory items={dockItems} game={game} selected={selected} showUnlocks={nextCatalogUnlocks.length > 0}
               onItem={chooseDecoration} onCatalog={() => changeTab('catalog')} />
             {purchaseItem && pendingPurchase && <div className="edit-status">
@@ -1109,7 +1115,6 @@ function App() {
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
               <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
-              <button type="button" onClick={toggleEditing}><Icon name="sofa" />Decorar</button>
               <button type="button" onClick={() => changeTab('catalog')}><Icon name="box" />Catálogo</button>
               <button type="button" onClick={() => changeTab('cats')}><Icon name="paw" />Gatos</button>
               <MoreDestinations onSelect={changeTab} />

@@ -1029,9 +1029,28 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-destinations button { position: absolute; top: 0; left: 0; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .world-destinations button:focus-visible { background: #fff1b080; outline-offset: 0; }
 .world-toolbar {
-  position: absolute; z-index: 2; inset: 0 auto auto 0; display: block;
+  position: absolute; z-index: 2; inset: 0 auto auto 0; display: grid; justify-items: center; gap: 7px;
   width: max-content; max-width: 100%; padding: 0; border: 0; color: var(--muted); background: transparent;
 }
+.world-toolbar-tools { display: flex; justify-content: center; width: 100%; }
+.world-decorate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #c9b982;
+  border-radius: 999px;
+  color: #293e34;
+  background: #fbf5df;
+  box-shadow: inset 0 0 0 2px #fff9e9, 0 3px 9px #39412b18;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.world-decorate svg { width: 17px; height: 17px; }
+.world-decorate:hover { background: #fff9e9; transform: translateY(-1px); }
 .world-toolbar .world-areas {
   flex-wrap: wrap; width: auto; margin: 0; padding: 4px;
   border-radius: 20px; background: var(--paper);
@@ -1076,10 +1095,14 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .app--editing .world-stage--plan { height: auto; }
 .app--editing .world-zoom { top: 50%; transform: translateY(calc(var(--edit-map-height) / 2 - 100%)); }
 .edit-dock {
-  width: min(100%, 925px); margin: 14px auto 0; overflow: hidden; padding: 12px;
+  width: min(100%, 1080px); margin: 14px auto 0; overflow: hidden; padding: 14px;
   border-radius: 28px; background: var(--paper);
 }
-.edit-hint { margin: 0 0 10px; color: #596b5c; font-size: 13px; line-height: 1.45; }
+.edit-dock-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 12px; }
+.edit-dock-heading h2 { color: #293c32; font: 400 23px/1.1 var(--serif); }
+.edit-dock-heading p { margin-top: 4px; color: #596b5c; font-size: 12px; line-height: 1.4; }
+.edit-catalog-button { flex: 0 0 auto; min-height: 42px; }
+.edit-catalog-button svg { width: 16px; height: 16px; }
 .edit-inventory-row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
 .edit-inventory-row[data-paged="true"] { gap: 8px; }
 .edit-inventory-pages { grid-column: 2; display: grid; min-width: 0; }
@@ -1536,7 +1559,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--exploring .world-zoom { position: static; justify-self: end; }
   .main--home .world-zoom button { width: 40px; height: 40px; }
   .home-bottom { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 0; }
-  .home-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-radius: 28px; padding: 5px; }
+  .home-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 28px; padding: 5px; }
   .home-nav button { min-width: 0; min-height: 52px; padding: 4px 0; font-size: clamp(11px, 3.2vw, 14px); border-radius: 23px; flex-direction: column; gap: 3px; }
   .home-nav svg { display: block; width: 20px; height: 20px; }
   .cafe-hero { align-items: flex-start; gap: 14px; padding: 20px; }
@@ -1900,6 +1923,46 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .edit-dock { border-top: 2px solid var(--gold-line); }
 
+@media (max-width: 380px) {
+  .edit-dock-heading { align-items: stretch; flex-direction: column; }
+  .edit-catalog-button { align-self: flex-start; }
+}
+
+.recap {
+  border: 1px solid #cdbd98;
+  background-color: #fcf6e7;
+  background-image:
+    radial-gradient(ellipse at 16% 8%, #fffdf2 0, transparent 45%),
+    radial-gradient(ellipse at 86% 78%, #e7ead6 0, transparent 38%),
+    linear-gradient(145deg, #fcf6e7, #f7f0de);
+  box-shadow: inset 0 0 0 4px #fff9e880, 0 18px 48px #27372830;
+}
+.recap h2 { color: #293e34; text-wrap: balance; }
+.recap .recap-time { color: #687166; }
+.recap-values { align-content: start; }
+.recap-cat {
+  min-height: 74px;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid #d9d8c5;
+  border-radius: 19px 15px 21px 16px;
+  background:
+    radial-gradient(ellipse at 10% 15%, #fffdf080 0, transparent 55%),
+    linear-gradient(135deg, #edf0e1, #e8ecd9);
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+.recap-cat:hover { border-color: #9eae88; background-color: #f0f3e6; transform: translateY(-1px); }
+.recap-portrait {
+  width: 70px;
+  height: 58px;
+  border-radius: 15px 11px 16px 12px;
+  box-shadow: inset 0 0 0 1px #fff9e480;
+}
+.recap-portrait .sprite { width: 66px; }
+.recap-cat-text strong { color: #35483b; }
+.recap-cat-text span { color: #65705f; }
+.recap-cat > strong { color: #405541; }
+.recap .button--primary { min-height: 54px; }
+
 @media (max-width: 760px) {
   .app:not(.app--minigames) .main--collection { padding: 14px; border-radius: 15px; }
   .app--exploring .home-summary { width: 100%; padding: 0; }
@@ -1908,4 +1971,14 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .home-achievement .achievement-art, .home-achievement .property-vignette, .home-achievement-art { width: 100%; height: auto; aspect-ratio: 1.25; }
   .home-achievement-copy h2 { font-size: 19px; }
   .home-achievement-copy p { font-size: 12px; }
+}
+
+@media (max-width: 760px) {
+  .recap { padding: 38px 20px max(24px, env(safe-area-inset-bottom)); }
+  .recap .recap-time { display: block; margin: 12px 0 18px; }
+  .recap .recap-coins { margin: 16px 0; }
+  .recap-coins strong { font-size: 54px; }
+  .recap .recap-portrait { display: grid; width: 60px; height: 50px; }
+  .recap .recap-portrait .sprite { width: 57px; }
+  .recap-cat { min-height: 66px; padding: 7px 12px 7px 9px; }
 }
