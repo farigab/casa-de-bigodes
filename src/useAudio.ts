@@ -11,13 +11,8 @@ export type CatVoice = 'meow' | 'purr' | 'chirp';
 
 const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
 const backgroundTracks = [
-  { src: '/bgm/abdipr-cozy-room-piano-jazz-lo-fi-259193.mp3', title: 'Cozy Room · Piano Jazz Lo-Fi' },
-  { src: '/bgm/alex-morgan-bedroom-pop-chill-daydream-573872.mp3', title: 'Bedroom Pop · Chill Daydream' },
-  { src: '/bgm/atlasaudio-soft-613335.mp3', title: 'Soft' },
-  { src: '/bgm/alex-morgan-no-copyright-music-578487.mp3', title: 'Alex Morgan · No Copyright Music' },
-  { src: '/bgm/monume-no-copyright-music-636283.mp3', title: 'Monume · No Copyright Music' },
-  { src: '/bgm/atlasaudio-piano-emotional-647567.mp3', title: 'Piano Emotional' },
-  { src: '/bgm/clavier-music-calm-christmas-piano-262888.mp3', title: 'Calm Christmas Piano' },
+  { src: '/bgm/Sunlight_on_the_Rug.mp4', title: 'Sunlight on the Rug' },
+  { src: '/bgm/Dew_on_the_Porch.mp4', title: 'Dew on the Porch' },
 ];
 
 function loadSettings(): Settings {

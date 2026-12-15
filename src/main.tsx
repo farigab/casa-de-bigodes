@@ -44,6 +44,8 @@ const icons = {
   door: <><path d="M5 21h14M7 21V5l10-2v18M13 12h1" /></>,
   more: <path d="M5 12h.1m6.9 0h.1m6.9 0h.1" strokeWidth="3.5" />,
   sofa: <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 18v2m14-2v2M3 16v-4a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
+  map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" /><circle cx="6" cy="10" r="1.2" /></>,
+  game: <><path d="M7 8h10a4 4 0 0 1 3.8 5l-1 3.4a2.5 2.5 0 0 1-4.1 1.1L13.8 15h-3.6l-1.9 2.5a2.5 2.5 0 0 1-4.1-1.1l-1-3.4A4 4 0 0 1 7 8Z" /><path d="M7 10v4m-2-2h4m8-1h.1m2 2h.1" /></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
 };
 
@@ -78,27 +80,21 @@ function useDisclosure() {
   return { open, control, trigger, toggle: () => setOpen(value => !value) };
 }
 
-function MoreDestinations({ onSelect }: { onSelect: (tab: 'properties' | 'album' | 'minigames') => void }) {
-  const { open, control, trigger, toggle } = useDisclosure();
-  return <div className="home-more" ref={control}>
-    <button type="button" className="more-toggle" ref={trigger} aria-controls="more-destinations" aria-expanded={open} onClick={toggle}>
-      <Icon name="more" />Mais
-    </button>
-    <div id="more-destinations" className="more-destinations">
-      <button type="button" aria-label="Mapas e propriedades" onClick={() => onSelect('properties')}>Mapas</button>
-      <button type="button" onClick={() => onSelect('album')}>Álbum</button>
-      <button type="button" onClick={() => onSelect('minigames')}>Jogos</button>
-    </div>
-  </div>;
-}
-
 function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   const { open, control, trigger, toggle } = useDisclosure();
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { music, effects, musicVolume, catVolume } = audio.settings;
   const mode = effects ? (music ? 'all' : 'cats') : music ? null : 'silent';
   const modes: { id: SoundMode; label: string }[] = [
     { id: 'all', label: 'Tudo' }, { id: 'cats', label: 'Só gatos' }, { id: 'silent', label: 'Silêncio' },
   ];
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (music) void video.play().catch(() => {});
+    else video.pause();
+  }, [music, audio.currentTrack.src, open]);
 
   return <div className="sound-control" ref={control}>
     <button type="button" ref={trigger} className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-controls="house-sound"
@@ -118,6 +114,16 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
         </div>
         <button type="button" onClick={audio.skipTrack} aria-label="Pular para a próxima música">Próxima <span aria-hidden="true">›</span></button>
       </div>
+      <video
+        ref={videoRef}
+        key={audio.currentTrack.src}
+        className="sound-video"
+        src={audio.currentTrack.src}
+        muted
+        loop
+        playsInline
+        aria-label={`Vídeo da faixa ${audio.currentTrack.title}`}
+      />
       <label className="sound-volume">
         <span><strong>Música</strong><span aria-hidden="true">{Math.round(musicVolume * 100)}%</span></span>
         <input type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
@@ -1196,6 +1202,9 @@ function App() {
             {!inScene && !decorating && <div className="home-summary">
               {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
                 : <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')} />}
+              <button type="button" className="home-residents-link" onClick={() => changeTab('cats')}>
+                <Icon name="paw" /><span>Quem mora aqui</span><small>{game.residents.length} gatos</small>
+              </button>
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
@@ -1237,9 +1246,9 @@ function App() {
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
               <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
-              <button type="button" onClick={() => changeTab('catalog')}><Icon name="box" />Catálogo</button>
-              <button type="button" onClick={() => changeTab('cats')}><Icon name="paw" />Gatos</button>
-              <MoreDestinations onSelect={changeTab} />
+              <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
+              <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
+              <button type="button" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
             </nav>
           </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}

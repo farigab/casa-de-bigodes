@@ -40,7 +40,7 @@ As cenas inéditas sobem o nível da casa, que amplia a capacidade de moradores 
 
 O modo visitante mantém o progresso no navegador. Ao entrar em uma conta, o jogo sincroniza o save com a API e pode ser continuado em outro dispositivo. O estado tem revisão para evitar sobrescrever silenciosamente um save atualizado em outro lugar.
 
-A música ambiente toca no modo **Tudo**. As faixas em `public/bgm/` são carregadas uma por vez pelo navegador, seguem em sequência e voltam à primeira no fim da lista. O build copia os MP3 para `dist/bgm/`.
+A música ambiente toca no modo **Tudo**. As faixas em vídeo de `public/bgm/` são carregadas uma por vez pelo navegador, seguem em sequência e voltam à primeira no fim da lista. O reprodutor mostra o vídeo da faixa atual sem duplicar o áudio. O build copia os arquivos para `dist/bgm/`.
 
 Os gatos miam de vez em quando enquanto a casa está aberta e respondem com miados, trinados ou ronrons quando são adotados, recebem carinho ou brincam. Em **Som da casa**, escolha **Só gatos** ou ajuste o volume de **Gatos**; os sons são sintetizados no navegador e não precisam de arquivos extras.
 
