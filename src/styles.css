@@ -896,7 +896,6 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .account-button { max-width: min(220px, 28vw); min-height: 44px; overflow: hidden; padding: 0 17px; border: 1px solid #cdd7bd; border-radius: 999px; color: var(--green); background: var(--paper); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .account-button:hover:not(:disabled) { background: var(--soft-green); }
 .account-button:disabled { opacity: .65; }
-.app--editing .wallet { background: transparent; padding-inline: 0; }
 .button--primary { color: var(--paper); background: var(--green); box-shadow: none; }
 .button--primary:hover { color: var(--paper); background: #424c36; box-shadow: none; transform: none; }
 .button--outline { border: 2px solid var(--green); color: var(--green); background: transparent; }
@@ -973,10 +972,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-zoom { inset: auto 0 auto auto; gap: 6px; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .world-zoom button { width: 48px; height: 48px; border-radius: 100%; background: var(--paper); font-size: 21px; }
 .app--exploring .world-panel { position: static; }
-.app--exploring .header .world-time { margin: 0; }
-.app--exploring .world-toolbar { position: static; margin: 0 auto 8px; }
+:is(.app--exploring, .app--editing) .header .world-time { margin: 0; }
+:is(.app--exploring, .app--editing) .world-toolbar { position: static; margin: 0 auto 8px; }
 @media (min-width: 761px) {
-  .app--exploring .header-inner { min-height: 64px; }
+  :is(.app--exploring, .app--editing) .header-inner { min-height: 64px; }
 }
 .app--exploring .world-zoom { bottom: 30px; }
 .home-bottom {
@@ -1003,7 +1002,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   --edit-map-height: clamp(250px, min(66svh, calc(100svh - 336px)), 705px);
   grid-template-columns: minmax(0, 1fr); align-items: stretch;
 }
-.app--editing .world-panel { display: grid; align-items: center; }
+.app--editing .world-panel { display: grid; align-content: center; }
 .app--editing .world-stage { height: var(--edit-map-height); }
 .app--editing .world-stage--plan { height: auto; }
 .app--editing .world-zoom { top: 50%; transform: translateY(calc(var(--edit-map-height) / 2 - 100%)); }
@@ -1427,7 +1426,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--exploring .header-inner, .app--editing .header-inner, .app--inspection .header-inner {
     display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px 5px;
   }
-  .app--editing .header-inner { grid-template-columns: 1fr auto auto; }
+  .app--editing .header-inner { grid-template-columns: auto 1fr auto auto; }
   .app--house .header-tools { display: contents; }
   .app--house:not(.app--editing) .account-button { grid-column: -2 / -1; grid-row: 1; }
   .app--house:not(.app--editing) .wake-lock-toggle { grid-column: 2; grid-row: 1; }
@@ -1453,9 +1452,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
     align-self: stretch; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto;
     align-items: center; gap: 10px; margin: 0 0 14px;
   }
-  .app--exploring .world-toolbar { margin: 0; justify-self: center; }
-  .app--exploring .world-areas { flex-wrap: nowrap; border-radius: 24px; }
-  .app--exploring .world-areas button { white-space: nowrap; }
+  :is(.app--exploring, .app--editing) .world-toolbar { justify-self: center; }
+  .app--exploring .world-toolbar { margin-bottom: 0; }
+  :is(.app--exploring, .app--editing) .world-areas { flex-wrap: nowrap; border-radius: 24px; }
+  :is(.app--exploring, .app--editing) .world-areas button { white-space: nowrap; }
   .app--exploring .world-stage {
     grid-row: 2; width: calc(100% + 2 * var(--gutter)); height: 100%;
     min-height: min(72vw, 38svh); margin-inline: calc(-1 * var(--gutter));
@@ -1482,10 +1482,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .door-prompt { width: 100%; margin: 0; min-height: 64px; padding-inline: 8px 17px; }
   .door-prompt strong { margin-left: auto; }
   .app--editing .home-layout { display: block; }
-  .app--editing .world-panel { padding-block: 56px 30px; }
+  .app--editing .world-panel { padding-bottom: 30px; }
   .app--editing .world-stage { height: clamp(265px, 47svh, 440px); }
   .app--editing .world-stage--plan { height: auto; }
-  .app--editing .world-toolbar, .app--inspection .world-toolbar { width: auto; left: var(--gutter); right: var(--gutter); }
+  .app--inspection .world-toolbar { width: auto; left: var(--gutter); right: var(--gutter); }
   .app--editing .world-zoom { top: auto; right: var(--gutter); bottom: 0; transform: none; }
   .edit-dock { margin-top: auto; }
   .edit-dock .inventory { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -1613,7 +1613,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 @media (max-width: 345px) {
   .header-home-note i { display: none; }
   .app--exploring .wallet { gap: 4px; }
-  .app--exploring .world-time { padding-inline: 3px 8px; gap: 4px; }
+  :is(.app--exploring, .app--editing) .world-time { padding-inline: 3px 8px; gap: 4px; }
 }
 
 @media (max-width: 700px) {

@@ -942,6 +942,7 @@ function App() {
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
   const inScene = welcome || !!recap || !!panel;
   const exploring = atHome && !inScene && !decorating;
+  const showClockInHeader = exploring || decorating;
   const residents = [...game.residents].sort((a, b) => Number(b === 'nina') - Number(a === 'nina'));
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
@@ -982,11 +983,11 @@ function App() {
       style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
         <div className="header-inner">
-          {exploring && <HouseClock now={now} />}
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {
             if (decorating) toggleEditing();
             changeTab('house');
           }}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
+          {showClockInHeader && <HouseClock now={now} />}
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
               {atHome && !decorating && !panel && <div className="header-home-note">
@@ -1024,7 +1025,7 @@ function App() {
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
-                now={exploring ? undefined : now}
+                now={showClockInHeader ? undefined : now}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
