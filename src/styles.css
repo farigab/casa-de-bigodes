@@ -2056,6 +2056,17 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   color: #455744;
   transition: color 150ms ease, background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
+.home-nav .nav-games { margin-left: 8px; }
+.home-nav .nav-games::before {
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 1px;
+  height: 22px;
+  content: "";
+  background: #cbbd98;
+  transform: translateY(-50%);
+}
 .home-nav button:hover:not([aria-current]):not([aria-expanded="true"]) {
   color: #304637;
   background: #e9eddf;
@@ -2098,6 +2109,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 @media (max-width: 760px) {
   .home-nav { gap: 2px; padding: 5px; border-radius: 19px 23px 18px 21px; }
   .home-nav button { min-height: 54px; padding-inline: 0; }
+  .home-nav .nav-games { margin-left: 0; }
+  .home-nav .nav-games::before { left: -3px; height: 26px; }
   .home-nav svg { width: 20px; height: 20px; }
 }
 

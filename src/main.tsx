@@ -1256,7 +1256,7 @@ function App() {
               <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
               <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
               <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
-              <button type="button" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
+              <button type="button" className="nav-games" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
             </nav>
           </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}
