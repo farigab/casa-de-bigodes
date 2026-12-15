@@ -244,6 +244,42 @@ export function rareVisitorReady(state: GameState, cat: VisitorId) {
   return true;
 }
 
+export type VisitorUnlockStep = { label: string; done: boolean };
+export function visitorUnlockSteps(state: GameState, cat: VisitorId): VisitorUnlockStep[] {
+  const rule = visitors[cat];
+  const steps: VisitorUnlockStep[] = rule.items.map((item, index) => {
+    const requiredSlot = index === 0 && 'slot' in rule ? rule.slot : undefined;
+    const placedSlot = requiredSlot
+      ? slots.find(slot => slot.feature === slotById.get(requiredSlot)?.feature && state.layout[slot.id] === item)
+      : slots.find(slot => state.layout[slot.id] === item);
+    const place = requiredSlot ? ` no ${slotById.get(requiredSlot)?.name ?? 'lugar indicado'}` : '';
+    return { label: `${furniture[item].name}${place}`, done: !!placedSlot };
+  });
+  if (cats[cat].rarity === 'Raro') {
+    steps.push({ label: 'Casa no nível 2', done: houseProgress(state).level >= 2 });
+    steps.push({ label: 'Um vínculo à vontade', done: state.residents.some(id => affectionProgress(state, id).level >= 2) });
+  } else if (cats[cat].rarity === 'Épico') {
+    steps.push({ label: 'Casa no nível 3', done: houseProgress(state).level >= 3 });
+    steps.push({ label: 'Dois laços de confiança', done: state.residents.filter(id => affectionProgress(state, id).level >= 3).length >= 2 });
+    steps.push({ label: 'Um talento de gato no nível 2', done: state.residents.some(id => catProgress(state.attributes[id] ?? 1).level >= 2) });
+  }
+  return steps;
+}
+
+export function gameAchievements(state: GameState) {
+  const bonded = state.residents.filter(id => affectionProgress(state, id).level >= 2).length;
+  const masteredTraits = ['Agilidade', 'Curiosidade', 'Calma', 'Sociabilidade']
+    .filter(attribute => state.residents.some(id => cats[id].attribute === attribute && catProgress(state.attributes[id] ?? 1).level >= 2)).length;
+  const make = (id: string, title: string, story: string, progress: number, goal: number) => ({ id, title, story, progress: Math.min(progress, goal), goal, complete: progress >= goal });
+  return [
+    make('first-purr', 'O primeiro ronrom', 'Um cafuné e uma confiança que começa a nascer.', Number(state.album.bond !== undefined), 1),
+    make('album', 'Pequenas histórias, casa inteira', 'Cada cantinho guarda uma lembrança nova.', Object.keys(state.album).length, sceneIds.length),
+    make('bonds', 'Laços que florescem', 'A confiança cresce no tempo partilhado.', bonded, Math.min(4, catIds.length)),
+    make('visitors', 'Porta sempre aberta', 'Cada bilhete pode virar um novo lugar à mesa.', state.residents.length, catIds.length),
+    make('talents', 'Talentos em harmonia', 'Quatro jeitos de cuidar fazem a casa cantar.', masteredTraits, 4),
+  ];
+}
+
 export function cafeUnlockRequirements(state: GameState) {
   const traits: Array<{ name: string; attribute: string }> = [
     { name: 'Agilidade', attribute: 'Agilidade' }, { name: 'Curiosidade', attribute: 'Curiosidade' },

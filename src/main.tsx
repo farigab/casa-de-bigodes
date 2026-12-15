@@ -5,7 +5,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, CARE_REWARD, careWait, catAppearance, catName, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
+  activityFor, affectionProgress, BREED_COST, CARE_REWARD, careWait, catAppearance, catName, findItem, gameAchievements, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, residentLimit, taskCoinsPerHour, taskReward, visitorUnlockSteps, KITTEN_GROWTH_MS, MAX_AWAY_MS,
   type CareAction, type GameState, type OfflineTaskKind, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -192,11 +192,27 @@ function Album({ game }: { game: GameState }) {
   });
   const visible = Math.max(3, houseProgress(game).next ?? entries.length);
   return <>
+    <AchievementShelf game={game} />
     <div className="album-grid">{cards.slice(0, visible)}</div>
     {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
       <div className="album-grid">{cards.slice(visible)}</div>
     </details>}
   </>;
+}
+
+function AchievementShelf({ game }: { game: GameState }) {
+  const achievements = gameAchievements(game);
+  const completed = achievements.filter(item => item.complete).length;
+  return <section className="achievement-shelf" aria-label="Conquistas da casa">
+    <div className="achievement-heading"><div><span>Pequenos grandes feitos</span><h2>Conquistas</h2></div>
+      <strong>{completed} de {achievements.length} floresceram</strong></div>
+    <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id}>
+      <span className="achievement-mark" aria-hidden="true">{item.complete ? '✦' : '·'}</span>
+      <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
+        <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
+        <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
+    </article>)}</div>
+  </section>;
 }
 
 
@@ -360,10 +376,19 @@ function VisitorNote({ id, game, onAdopt }: { id: VisitorId; game: GameState; on
   return <figure className="visitor-note">
     <figcaption><Icon name="spark" /> Bilhete na soleira</figcaption>
     <blockquote>{visitors[id].verse.map(line => <span key={line}>{line}</span>)}</blockquote>
-    {visitorReady(id, game.layout) && (rareVisitorReady(game, id)
-      ? <p role="status">Há pegadas frescas junto à porta.</p>
-      : <p>Este visitante raro ainda espera que a casa e os vínculos amadureçam.</p>)}
+    <VisitorProgress id={id} game={game} />
   </figure>;
+}
+
+function VisitorProgress({ id, game }: { id: VisitorId; game: GameState }) {
+  const steps = visitorUnlockSteps(game, id);
+  const ready = steps.every(step => step.done);
+  const visits = game.lureProgress[id] ?? 0;
+  return <div className="visitor-progress">
+    <strong>{ready ? 'A trilha está pronta' : 'O que falta para chegar'}</strong>
+    <ul>{steps.map((step, index) => <li key={`${id}-${index}`} data-done={step.done}><span aria-hidden="true">{step.done ? '✓' : '○'}</span>{step.label}</li>)}</ul>
+    {ready && <p role="status">{visits ? `Pegadas no caminho: ${visits} de 3 voltas. A visita está cada vez mais perto.` : 'Deixe a casa viver mais um pouquinho; as pegadas podem surgir nas próximas voltas.'}</p>}
+  </div>;
 }
 
 
@@ -1033,10 +1058,17 @@ function App() {
             </article>;
           })}</div>
           {otherCats.length > 0 && <details className="more-content cat-notes"><summary>Bilhetes dos visitantes</summary>
-            <div>{otherCats.map(id => <button key={id} className="visitor-card" onClick={() => inspect({ kind: 'cat', id })}>
-              <span className="portrait" data-tone={cats[id].color}><Sprite id={id} /></span>
-              <span><strong>{catName(game, id)}</strong><span>{visitors[id].verse[0]}</span></span><Icon name="arrow" />
-            </button>)}</div>
+            <div className="visitor-card-grid">{otherCats.map(id => {
+              const steps = visitorUnlockSteps(game, id);
+              const done = steps.filter(step => step.done).length;
+              const next = steps.find(step => !step.done);
+              return <button key={id} className="visitor-card" onClick={() => inspect({ kind: 'cat', id })}>
+                <span className="portrait" data-tone={cats[id].color}><Sprite id={id} /></span>
+                <span className="visitor-card-copy"><strong>{catName(game, id)}</strong><span className="visitor-rarity">{cats[id].rarity} · {done}/{steps.length} pistas cumpridas</span>
+                  <span className="visitor-next-step">{next ? `Próxima pista: ${next.label}` : `Pegadas: ${game.lureProgress[id] ?? 0}/3 voltas`}</span>
+                  <span className="visitor-verse">“{visitors[id].verse[0]}”</span></span><Icon name="arrow" />
+              </button>;
+            })}</div>
           </details>}
           <Nursery game={game} now={now} onBreed={parents => void breed(parents)} />
         </> : screen === 'minigames' ? <>
