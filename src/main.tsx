@@ -25,6 +25,7 @@ import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { TankMiniGame } from './TankMiniGame.tsx';
 import albumArtAtlas from './assets/album-watercolor.png';
+import propertyArtAtlas from './assets/property-vignettes.png';
 
 const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
@@ -228,7 +229,6 @@ function Album({ game }: { game: GameState }) {
   });
   const visible = Math.max(3, houseProgress(game).next ?? entries.length);
   return <>
-    <PropertyAlbum game={game} />
     <AchievementShelf game={game} />
     <div className="collection-heading"><h2>Álbum de convivência</h2>
       <p>{entries.length} de {albumIds.length} cenas guardadas</p>
@@ -240,29 +240,49 @@ function Album({ game }: { game: GameState }) {
   </>;
 }
 
+function PropertyVignette({ index, compact = false }: { index: number; compact?: boolean }) {
+  const column = compact ? (index % 2 ? 83.56 : 16.44) : index % 2 * 100;
+  return <span className="property-vignette" aria-hidden="true" style={{
+    backgroundImage: `url("${propertyArtAtlas}")`,
+    aspectRatio: compact ? '1.53' : undefined,
+    backgroundSize: compact ? '392.16% 400%' : undefined,
+    backgroundPosition: `${column}% ${Math.floor(index / 2) * (100 / 3)}%`,
+  }} />;
+}
+
 function PropertyAlbum({ game }: { game: GameState }) {
   const current = currentProperty(game);
   const total = propertyIds.reduce((sum, id) => sum + countPropertyMemories(game, id), 0);
   return <section className="property-album" aria-labelledby="property-album-title">
-    <div className="collection-heading"><h2 id="property-album-title">Álbum de lugares</h2>
-      <p>{total} de {propertyIds.length * propertyMemoryFeatures.length} atrações exploradas</p>
+    <div className="property-album-heading"><h3 id="property-album-title">Álbum de lugares</h3>
+      <span>{total} de {propertyIds.length * propertyMemoryFeatures.length} atrações exploradas</span>
     </div>
-    {propertyIds.map(id => {
+    <div className="achievement-grid">{propertyIds.map((id, index) => {
       const property = properties[id];
+      const visited = countPropertyMemories(game, id);
       const hint = id === current ? 'Toque na atração no mapa para um gato explorar.'
         : ownsProperty(game, id) ? 'Volte a morar nesta propriedade para explorar.'
           : `Adquira esta propriedade a partir do nível ${property.level}.`;
-      return <details className="more-content" key={id} open={id === current || undefined}>
-        <summary>{property.name} · {countPropertyMemories(game, id)}/{propertyMemoryFeatures.length}</summary>
-        <ul className="property-memories">{propertyMemoryFeatures.map(feature => {
-          const found = game.propertyMemories?.[id]?.[feature] !== undefined;
-          return <li key={feature}>
-            <strong>{property[feature]}</strong>
-            <span>{found ? 'Lembrança guardada' : hint}</span>
-          </li>;
-        })}</ul>
-      </details>;
-    })}
+      const complete = visited === propertyMemoryFeatures.length;
+      return <article className={`achievement-card${complete ? ' is-complete' : ''}`} key={id}>
+        <PropertyVignette index={index} />
+        <div className="achievement-copy">
+          <h4>{property.name}</h4>
+          <ul className="property-memories">{propertyMemoryFeatures.map(feature => {
+            const found = game.propertyMemories?.[id]?.[feature] !== undefined;
+            return <li key={feature} data-found={found}>
+              <span aria-hidden="true">{found ? '✓' : '○'}</span>
+              {property[feature]}<span className="memory-status">{found ? ' · Explorada' : ' · A explorar'}</span>
+            </li>;
+          })}</ul>
+          <div className="achievement-meter" role="progressbar" aria-label={`Atrações exploradas em ${property.name}`}
+            aria-valuenow={visited} aria-valuemin={0} aria-valuemax={propertyMemoryFeatures.length}>
+            <i style={{ width: `${visited / propertyMemoryFeatures.length * 100}%` }} />
+          </div>
+          <small>{complete ? 'Exploração completa' : hint}</small>
+        </div>
+      </article>;
+    })}</div>
   </section>;
 }
 
@@ -273,11 +293,14 @@ function AchievementShelf({ game }: { game: GameState }) {
     <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <strong>{completed} de {achievements.length} floresceram</strong></summary>
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
-      <span className="achievement-art" aria-hidden="true">{item.complete ? null : '?'}</span>
+      {item.complete && item.id === 'home-explorer' ? <PropertyVignette index={0} compact />
+        : item.complete && item.id === 'map-explorer' ? <PropertyVignette index={7} compact />
+          : <span className="achievement-art" aria-hidden="true">{item.complete ? null : '?'}</span>}
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
         <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
     </article>)}</div>
+    <PropertyAlbum game={game} />
   </details>;
 }
 
