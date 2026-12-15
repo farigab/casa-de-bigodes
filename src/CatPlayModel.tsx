@@ -19,13 +19,25 @@ const modelUrls: Record<CatId, string> = {
 };
 
 type Pose = 'sit' | 'walk' | 'paw';
+type Facing = 'front' | 'left' | 'right';
 
-export function CatPlayModel({ id, pose, facingLeft }: { id: CatId; pose: Pose; facingLeft: boolean }) {
+const modelFacing: Record<CatId, { front: number; leftTurn: number }> = {
+  canela: { front: 0, leftTurn: -1 },
+  nina: { front: Math.PI / 2, leftTurn: -1 },
+  bento: { front: Math.PI / 2, leftTurn: -1 },
+  eclipse: { front: 0, leftTurn: 1 },
+  nuvem: { front: Math.PI / 2, leftTurn: -1 },
+  pingo: { front: 0, leftTurn: 1 },
+  moka: { front: 0, leftTurn: 1 },
+  salem: { front: 0, leftTurn: 1 },
+};
+
+export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; facing: Facing }) {
   const host = useRef<HTMLSpanElement>(null);
   const poseRef = useRef(pose);
-  const facingRef = useRef(facingLeft);
+  const facingRef = useRef(facing);
   useEffect(() => { poseRef.current = pose; }, [pose]);
-  useEffect(() => { facingRef.current = facingLeft; }, [facingLeft]);
+  useEffect(() => { facingRef.current = facing; }, [facing]);
 
   useEffect(() => {
     const element = host.current;
@@ -49,9 +61,6 @@ export function CatPlayModel({ id, pose, facingLeft }: { id: CatId; pose: Pose; 
     let disposed = false;
     let model: T.Object3D | undefined;
     const facingRoot = new T.Group();
-    // These cat assets are authored side-on (forward is local -X).
-    // Turn them toward the scene camera before mirroring for left/right movement.
-    facingRoot.rotation.y = Math.PI / 2;
     scene.add(facingRoot);
     let mixer: T.AnimationMixer | undefined;
     let idle: T.AnimationAction | undefined;
@@ -114,7 +123,9 @@ export function CatPlayModel({ id, pose, facingLeft }: { id: CatId; pose: Pose; 
         }
         mixer.update(dt);
       }
-      facingRoot.scale.x = facingRef.current ? -1 : 1;
+      const calibration = modelFacing[id];
+      facingRoot.rotation.y = facingRef.current === 'front' ? calibration.front
+        : calibration.front + calibration.leftTurn * (facingRef.current === 'left' ? 1 : -1) * Math.PI / 2;
       renderer.render(scene, camera);
     };
     frame = requestAnimationFrame(animate);
