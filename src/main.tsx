@@ -5,8 +5,8 @@ import {
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, CARE_REWARD, careWait, catAppearance, catName, findItem, gameAchievements, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, residentLimit, taskCoinsPerHour, taskReward, visitorUnlockSteps, KITTEN_GROWTH_MS, MAX_AWAY_MS,
-  type CareAction, type GameState, type OfflineTaskKind, type Recap,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
+  type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
@@ -482,43 +482,6 @@ function RecapDialog({ recap, game, onCat, onClose }: { recap: Recap; game: Game
   </dialog>;
 }
 
-function Nursery({ game, now, onBreed }: { game: GameState; now: number; onBreed: (parents: [CatId, CatId]) => void }) {
-  const eligible = game.residents.filter(id => affectionProgress(game, id).level >= 3);
-  const [first, setFirst] = useState<CatId | ''>(eligible[0] ?? '');
-  const [second, setSecond] = useState<CatId | ''>(eligible.find(id => id !== first) ?? '');
-  const remaining = game.litter ? Math.max(0, Math.ceil((game.litter.dueAt - now) / 60_000)) : 0;
-  const genes = (kitten: GameState['kittens'][number]) => [
-    `Agilidade ${Math.round(kitten.genes.agility * 100)}%`, `Curiosidade ${Math.round(kitten.genes.curiosity * 100)}%`,
-    `Brincadeira ${Math.round(kitten.genes.playfulness * 100)}%`, `Sociabilidade ${Math.round(kitten.genes.sociability * 100)}%`,
-  ];
-  return <section className="nursery" aria-labelledby="nursery-title">
-    <div className="nursery-heading"><div><p>Um novo capítulo</p><h2 id="nursery-title">Ninho de filhotes</h2></div>
-      <span>{game.kittens.length}/4 filhotes</span></div>
-    {game.litter ? <p className="nursery-status" role="status">A ninhada de {catName(game, game.litter.parents[0])} e {catName(game, game.litter.parents[1])} está a caminho. Cerca de {remaining} min.</p>
-      : <div className="nursery-controls">
-        <label>Primeiro gato<select value={first} onChange={event => setFirst(event.currentTarget.value as CatId)}>
-          {game.residents.map(id => <option key={id} value={id} disabled={id === second}>{catName(game, id)} · afeto {affectionProgress(game, id).level}</option>)}
-        </select></label>
-        <label>Segundo gato<select value={second} onChange={event => setSecond(event.currentTarget.value as CatId)}>
-          {game.residents.map(id => <option key={id} value={id} disabled={id === first}>{catName(game, id)} · afeto {affectionProgress(game, id).level}</option>)}
-        </select></label>
-        <button className="button button--primary" disabled={!first || !second || first === second || affectionProgress(game, first).level < 3
-          || affectionProgress(game, second).level < 3 || game.coins < BREED_COST || game.kittens.length >= 4}
-          onClick={() => first && second && onBreed([first, second])}>Preparar ninho · {BREED_COST} moedas</button>
-        {eligible.length < 2 && <p>Dois gatos precisam chegar ao nível 3 de afeto para formar uma família.</p>}
-        {game.kittens.length >= 4 && <p>O ninho está cheio. Cada família pode acolher até quatro filhotes.</p>}
-      </div>}
-      {game.kittens.length > 0 && <div className="kitten-list">{game.kittens.map(kitten => <article className="kitten-card" key={kitten.id}>
-      <span className="kitten-art" data-tone={cats[kitten.portrait].color}><Sprite id={kitten.portrait} /></span>
-      <div><h3>{kitten.name}</h3><p>Filho de {catName(game, kitten.parents[0])} e {catName(game, kitten.parents[1])}</p>
-        <p className="kitten-stage">{kittenIsAdult(kitten, now) ? 'Já chegou à vida adulta.' : `Crescendo · ${Math.ceil((kitten.adultAt - now) / 60_000)} min para a vida adulta`}</p>
-        <ul>{genes(kitten).map(gene => <li key={gene}>{gene}</li>)}</ul></div>
-    </article>)}</div>}
-    {game.kittens.length === 0 && !game.litter && <p className="nursery-note">Os traços dos pais se misturam para formar o perfil de cada filhote.</p>}
-    <p className="nursery-note">Após {KITTEN_GROWTH_MS / 60_000} minutos, os filhotes chegam à vida adulta e passam a explorar a casa junto com os moradores.</p>
-  </section>;
-}
-
 function MiniGamesPage({ playSound }: { playSound: ReturnType<typeof useAudio>['playArcade'] }) { return <TankMiniGame playSound={playSound} />; }
 
 function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
@@ -631,8 +594,6 @@ function App() {
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
   const [zoom, setZoom] = useState(1);
-  const [taskMode, setTaskMode] = useState(false);
-  const [taskKind, setTaskKind] = useState<OfflineTaskKind>('garden');
   const [rooms, setRooms] = useState<Partial<Record<CatId, AreaId>>>({});
   const updateRoom = useCallback((id: CatId, area: AreaId) => {
     setRooms(current => current[id] === area ? current : { ...current, [id]: area });
@@ -789,12 +750,6 @@ function App() {
   }
 
   function pick(choice: MapPick) {
-    if (taskMode && !panel && !welcome && !recap && choice.kind === 'cat' && game.residents.includes(choice.id)) {
-      void dispatch({ type: 'task-assign', cat: choice.id, kind: taskKind });
-      setFeedback({ at: Date.now(), text: `${catName(game, choice.id)} recebeu a tarefa: ${offlineTaskInfo[taskKind].title.toLowerCase()}.` });
-      setInspection(null);
-      return;
-    }
     if (choice.kind === 'feature') {
       setFurnitureRequest({ feature: choice.id, nonce: Date.now() });
       setInspection(null);
@@ -880,13 +835,6 @@ function App() {
     try { localStorage.setItem('casa-de-bigodes:welcome-seen', '1'); } catch { /* The game can continue without this flag. */ }
   }
 
-  async function breed(parents: [CatId, CatId]) {
-    if (await dispatch({ type: 'breed', parents })) {
-      audio.play('adopt');
-      setFeedback({ at: Date.now(), text: `O ninho de ${catName(game, parents[0])} e ${catName(game, parents[1])} está pronto.` });
-    }
-  }
-
   const screen = recap ? 'house' : tab;
   const atHome = screen === 'house';
   const decorating = atHome && editing && !recap;
@@ -957,7 +905,7 @@ function App() {
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
-                taskMode={taskMode && !panel && !welcome && !recap} taskKind={taskKind} now={now} onTaskMode={setTaskMode} onTaskKind={setTaskKind}
+                now={now}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
@@ -1002,7 +950,6 @@ function App() {
           const result = await dispatch({ type: buying ? 'buy-property' : 'move-home', id });
           if (!result) return false;
           setRooms({});
-          setTaskMode(false);
           setFeedback(null);
           navigateMap('all');
           changeTab('house');
@@ -1031,35 +978,6 @@ function App() {
           </details>
         </> : screen === 'cats' ? <>
           <div className="collection-heading"><h1>Quem mora aqui</h1></div>
-          <section className="offline-work" aria-labelledby="offline-work-title">
-            <div className="offline-work-heading"><div><p>Enquanto você está fora</p><h2 id="offline-work-title">Tarefas dos gatos</h2></div>
-              <span>Acúmulo limitado a 8 horas</span></div>
-            <p className="offline-work-intro">Escolha uma atividade para cada morador. O traço, o treino e a raridade do gato influenciam as moedas encontradas.</p>
-            {residents.length === 0 ? <p className="offline-work-empty">Adote seu primeiro gato para começar.</p> : <div className="offline-work-list">
-              {residents.map(id => {
-                const task = game.tasks[id];
-                const earned = taskReward(game, id, now);
-                const elapsed = task ? Math.min(MAX_AWAY_MS, Math.max(0, now - task.collectedAt)) : 0;
-                const progressPercent = elapsed / MAX_AWAY_MS * 100;
-                return <article className="offline-task-card" key={id}>
-                  <span className="offline-task-art" data-tone={cats[catAppearance(game, id)].color}><Sprite id={catAppearance(game, id)} /></span>
-                  <div className="offline-task-content"><div className="offline-task-title"><strong>{catName(game, id)}</strong><span>{cats[id].attribute} · {cats[id].rarity}</span></div>
-                    <label className="offline-task-select">Atividade
-                      <select value={task?.kind ?? ''} onChange={event => void dispatch({ type: 'task-assign', cat: id, kind: (event.currentTarget.value || null) as OfflineTaskKind | null })}>
-                        <option value="">Sem tarefa</option>
-                        {offlineTaskKinds.map(kind => <option value={kind} key={kind}>{offlineTaskInfo[kind].title} · {offlineTaskInfo[kind].trait}</option>)}
-                      </select>
-                    </label>
-                    {task ? <><div className="offline-task-status"><span>{offlineTaskInfo[task.kind].description}</span><strong><span className="coin" aria-hidden="true"><Icon name="paw" /></span> {earned} moedas</strong></div>
-                      <div className="offline-task-progress" role="progressbar" aria-label={`Tempo de tarefa de ${catName(game, id)}`} aria-valuenow={Math.round(progressPercent)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progressPercent}%` }} /></div>
-                      <div className="offline-task-footer"><small>{elapsed >= MAX_AWAY_MS ? 'Limite atingido' : `${Math.floor(elapsed / 3_600_000)}h ${Math.floor(elapsed % 3_600_000 / 60_000)}min acumulados`} · {taskCoinsPerHour(game, id, task.kind)}/h</small>
-                        <button className="button button--primary" disabled={earned < 1} onClick={() => void dispatch({ type: 'task-collect', cat: id })}>Coletar {earned}</button></div>
-                    </> : <p className="offline-task-hint">A tarefa usa {cats[id].attribute.toLowerCase()} como traço principal. O gato continua explorando a casa normalmente.</p>}
-                  </div>
-                </article>;
-              })}
-            </div>}
-          </section>
           <div className="cat-collection">{[...residents, ...game.visitors].map(id => {
             const resident = game.residents.includes(id);
             return <article className={`collection-card arch${resident ? '' : ' collection-card--visitor'}`} key={id}>
@@ -1083,7 +1001,6 @@ function App() {
               </button>;
             })}</div>
           </details>}
-          <Nursery game={game} now={now} onBreed={parents => void breed(parents)} />
         </> : screen === 'minigames' ? <>
           <MiniGamesPage playSound={audio.playArcade} />
         </> : <>

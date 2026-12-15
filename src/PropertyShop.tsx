@@ -54,8 +54,8 @@ export function PropertyShop({ game, onMove }: {
       <div className="estate-view">
         <div className="estate-map" aria-label={`Prévia de ${place.name}`}>
           <HouseMap key={id} game={preview} view={view} zoom={zoom} preview editing={false}
-            selected={null} request={null} taskMode={false} taskKind="garden" now={game.processedAt}
-            onTaskMode={noop} onTaskKind={noop} onZoom={setZoom} onPick={noop} onView={focus} onRoom={noop} />
+            selected={null} request={null} now={game.processedAt}
+            onZoom={setZoom} onPick={noop} onView={focus} onRoom={noop} />
         </div>
         <div className="estate-info" aria-live="polite">
           <h2>{place.name}</h2>

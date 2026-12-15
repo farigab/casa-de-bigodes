@@ -44,7 +44,6 @@ export function useGame(user: Account | null, authLoading = false) {
   const cloudOwner = useRef<string | null>(null);
   const cloudBlocked = useRef(false);
   const cloudQueue = useRef<Promise<void>>(Promise.resolve());
-  const cloudTaskQueue = useRef<Promise<unknown>>(Promise.resolve());
   const cloudSaveTimer = useRef<number | null>(null);
   const skipCloudSave = useRef<GameState | null>(null);
   userRef.current = user;
@@ -94,18 +93,7 @@ export function useGame(user: Account | null, authLoading = false) {
         if (!active) return;
         const restored = restoreGame(remote.state);
         if (!restored) throw new Error('O progresso da conta está em um formato inválido.');
-        // A tarefa é gravada localmente antes do envio em nuvem (que é adiado
-        // alguns milissegundos). Se a página for recarregada nesse intervalo,
-        // mantenha a tarefa mais recente em vez de apagá-la com o save antigo.
-        const local = readSave();
-        const tasks = { ...restored.tasks };
-        for (const [cat, localTask] of Object.entries(local?.tasks ?? {})) {
-          const remoteTask = tasks[cat as keyof typeof tasks];
-          if (localTask && (!remoteTask || localTask.startedAt > remoteTask.startedAt)) {
-            tasks[cat as keyof typeof tasks] = localTask;
-          }
-        }
-        const hydrated = { ...restored, tasks };
+        const hydrated = restored;
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(hydrated));
         } catch { setSaveFailed(true); }
@@ -207,57 +195,6 @@ export function useGame(user: Account | null, authLoading = false) {
   }, [sync]);
 
   const dispatch = async (action: GameAction) => {
-    if ((action.type === 'buy-property' || action.type === 'move-home') && userRef.current) {
-      // A task response replaces the local snapshot. Finish it before moving.
-      const owner = userRef.current.id;
-      const move = cloudTaskQueue.current.then(async () => {
-        if (cloudOwner.current !== owner || !cloudReady.current || cloudBlocked.current) return null;
-        return sync(false, action);
-      });
-      cloudTaskQueue.current = move.then(() => undefined, () => undefined);
-      return move;
-    }
-    if ((action.type === 'task-assign' || action.type === 'task-collect') && userRef.current) {
-      const runTask = async () => {
-        if (!userRef.current || !cloudReady.current || cloudBlocked.current) return null;
-        const pendingSave = cloudSaveTimer.current !== null;
-        if (pendingSave) {
-          window.clearTimeout(cloudSaveTimer.current!);
-          cloudSaveTimer.current = null;
-        }
-        await cloudQueue.current;
-        const before = latest.current;
-        setCloudStatus('saving');
-        try {
-          if (pendingSave) await api.putSave(before);
-          const result = await api.updateTask(action.type === 'task-collect' ? 'collect' : 'assign', action.cat,
-            action.type === 'task-assign' ? action.kind : null);
-          if (cloudOwner.current !== userRef.current?.id) return null;
-          const current = latest.current;
-          const hydrated = { ...current, tasks: result.tasks, coins: current.coins + result.coinsAwarded };
-          cloudBlocked.current = false;
-          setCloudError('');
-          try {
-            localStorage.setItem(SAVE_KEY, JSON.stringify(hydrated));
-            setSaveFailed(false);
-          } catch { setSaveFailed(true); }
-          latest.current = hydrated;
-          skipCloudSave.current = current === before ? hydrated : null;
-          setGame(hydrated);
-          setNow(Date.now());
-          setCloudStatus('saved');
-          return { before, after: hydrated };
-        } catch (reason) {
-          cloudBlocked.current = true;
-          setCloudError(reason instanceof Error ? reason.message : 'Não foi possível registrar a tarefa.');
-          setCloudStatus('error');
-          return null;
-        }
-      };
-      const pending = cloudTaskQueue.current.then(runTask);
-      cloudTaskQueue.current = pending.then(() => undefined, () => undefined);
-      return pending;
-    }
     return sync(false, action);
   };
 

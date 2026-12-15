@@ -1,5 +1,3 @@
-import type { OfflineTask } from './game.ts';
-
 export type Account = { id: string; email: string; displayName: string };
 export type CloudSave = { state: unknown; revision: number; updatedAt: string };
 
@@ -48,9 +46,5 @@ export const api = {
   async getSave() { return request<CloudSave>('/game/save'); },
   async putSave(state: unknown) {
     return request<CloudSave>('/game/save', { method: 'PUT', body: JSON.stringify({ state }) });
-  },
-  async updateTask(action: 'assign' | 'collect', cat: string, kind: string | null) {
-    return request<{ tasks: Record<string, OfflineTask>; coinsAwarded: number; revision: number; updatedAt: string }>(
-      '/game/task', { method: 'POST', body: JSON.stringify({ action, cat, kind }) });
   },
 };
