@@ -5,7 +5,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, cafeMenu, cafeOrderStep, cafeOrderTip, cafeRoles, cafeSkill, cafeWorkerName, cafeUnlockRequirements, cafeUpgradeReady, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
+  activityFor, affectionProgress, BREED_COST, cafeMenu, cafeOrderStep, cafeOrderTip, cafeRoles, cafeSkill, cafeWorkerName, cafeUnlockRequirements, cafeUpgradeReady, CAFE_SUPPLY_COST, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
   type CafeRole, type CafeWorkerId, type CareAction, type GameAction, type GameState, type OfflineTaskKind, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -184,7 +184,7 @@ function Album({ game }: { game: GameState }) {
         <div className="photo-art">{found ? <Sprite id={id === 'home' ? catAppearance(game, game.residents[0] ?? 'nina') : scene.art} /> : <span aria-hidden="true">?</span>}</div>
         <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
-          {found && scene.reward > 0 && <span className="photo-reward">✦ +{scene.reward} moedas</span>}</div>
+          {found && scene.reward > 0 && <span className="photo-reward"><span className="coin"><Icon name="paw" /></span> +{scene.reward} moedas</span>}</div>
       </article>;
   });
   const visible = Math.max(3, houseProgress(game).next ?? entries.length);
@@ -426,7 +426,7 @@ function RecapDialog({ recap, game, onCat, onClose }: { recap: Recap; game: Game
   return <dialog ref={ref} className="recap" aria-labelledby="recap-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <h2 id="recap-title">Enquanto você estava fora</h2>
     <p className="recap-time">{time} de casa tranquila.</p>
-    <p className="recap-coins"><strong>+{number.format(recap.coins)}</strong> moedas</p>
+    <p className="recap-coins"><span className="coin"><Icon name="paw" /></span><strong>+{number.format(recap.coins)}</strong> moedas</p>
     <div className="recap-values">
       {catIds.map(id => {
         const gain = recap.gains[id] ?? 0;
@@ -518,7 +518,7 @@ function CafeService({ game, now, onAction }: { game: GameState; now: number; on
               <div className="cafe-order-progress" aria-label={`${order.step} de ${recipe.steps.length} etapas`}><span style={{ width: `${progress}%` }} /></div>
               <p className="cafe-order-step">{complete ? 'Pedido pronto para entregar!' : `Próxima etapa: ${cafeOrderStep(order)}`}</p>
               <div className="cafe-order-actions">{!complete ? <button className="button button--primary" onClick={() => onAction({ type: 'cafe-prep', order: order.id })}>Preparar próxima etapa</button>
-                : <button className="button button--primary" onClick={() => onAction({ type: 'cafe-serve', order: order.id })}>Entregar · +{(menuEntry?.price ?? 0) + cafeOrderTip(game)} moedas</button>}
+                : <button className="button button--primary" onClick={() => onAction({ type: 'cafe-serve', order: order.id })}>Entregar · +{Math.max(0, (menuEntry?.price ?? 0) + cafeOrderTip(game) - CAFE_SUPPLY_COST[order.item])} moedas líquidas</button>}
                 <span>Etapa {Math.min(order.step + 1, recipe.steps.length)} de {recipe.steps.length}</span></div>
             </article>;
           })}</div>}
@@ -1002,6 +1002,7 @@ function App() {
             </div>}
             {(atHome || screen === 'catalog') && <div className="wallet">
               {atHome && !decorating && !panel && <span className="wallet-level">Nv {progress.level} · </span>}
+              <span className="coin" aria-hidden="true"><Icon name="paw" /></span>
               <strong>{number.format(game.coins)} moedas</strong>
               {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
             </div>}
@@ -1112,7 +1113,7 @@ function App() {
                         {offlineTaskKinds.map(kind => <option value={kind} key={kind}>{offlineTaskInfo[kind].title} · {offlineTaskInfo[kind].trait}</option>)}
                       </select>
                     </label>
-                    {task ? <><div className="offline-task-status"><span>{offlineTaskInfo[task.kind].description}</span><strong>{earned} moedas</strong></div>
+                    {task ? <><div className="offline-task-status"><span>{offlineTaskInfo[task.kind].description}</span><strong><span className="coin" aria-hidden="true"><Icon name="paw" /></span> {earned} moedas</strong></div>
                       <div className="offline-task-progress" role="progressbar" aria-label={`Tempo de tarefa de ${catName(game, id)}`} aria-valuenow={Math.round(progressPercent)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progressPercent}%` }} /></div>
                       <div className="offline-task-footer"><small>{elapsed >= MAX_AWAY_MS ? 'Limite atingido' : `${Math.floor(elapsed / 3_600_000)}h ${Math.floor(elapsed % 3_600_000 / 60_000)}min acumulados`} · {taskCoinsPerHour(game, id, task.kind)}/h</small>
                         <button className="button button--primary" disabled={earned < 1} onClick={() => void dispatch({ type: 'task-collect', cat: id })}>Coletar {earned}</button></div>

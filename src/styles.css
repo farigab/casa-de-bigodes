@@ -849,7 +849,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   min-height: 44px; border: 0; border-radius: 999px; color: var(--green); background: var(--paper);
 }
 .back-home { display: inline-flex; align-items: center; gap: 5px; padding: 0 20px; font-size: 14px; }
-.wallet { display: flex; gap: 3px; padding: 0 18px; font-size: 16px; }
+.wallet { display: flex; align-items: center; gap: 7px; padding: 0 18px; font-size: 16px; }
 .wallet-level { display: none; font-weight: 700; }
 .sound-toggle { justify-content: center; width: 44px; padding: 0; }
 .sound-toggle span { font-size: 21px; }
@@ -1251,7 +1251,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .photo-art > span:not(.sprite) { font: 400 76px var(--serif); color: var(--muted); }
 .photo-copy { align-self: end; padding: 8px 10px 12px; text-align: center; }
 .photo-copy h2 { font: 400 25px var(--serif); }
-.photo-reward { display: inline-block; margin-top: 9px; color: #68794f; font-size: 12px; font-weight: 700; }
+.photo-reward { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; color: #68794f; font-size: 12px; font-weight: 700; }
+.photo-reward .coin, .offline-task-status .coin { width: 18px; height: 18px; vertical-align: middle; }
+.photo-reward .coin svg, .offline-task-status .coin svg { width: 12px; height: 12px; }
 
 .app--welcome .home-layout { grid-template-columns: minmax(270px, .37fr) minmax(0, 1fr); }
 .app--welcome .world-panel { grid-column: 2; }
@@ -1303,7 +1305,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .recap h2 { font: 400 clamp(30px, 2.65vw, 38px)/1.17 var(--serif); }
 .recap .recap-time { margin: 19px 0 22px; font-size: 16px; }
-.recap .recap-coins { margin: 0 0 18px; color: var(--green); font-size: 18px; }
+.recap .recap-coins { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0 0 18px; color: var(--green); font-size: 18px; }
 .recap-coins strong { font: 400 62px/1 var(--serif); }
 .recap-values { gap: 14px; padding: 0; background: none; }
 .recap-cat {

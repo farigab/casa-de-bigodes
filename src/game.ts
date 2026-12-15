@@ -17,6 +17,7 @@ export const KITTEN_GROWTH_MS = 30 * 60_000;
 export const CAFE_ORDER_PATIENCE_MS = 90_000;
 export const CAFE_GUEST_INTERVAL_MS = 30_000;
 export const CAFE_ORDER_LIMIT = 3;
+export const CAFE_SUPPLY_COST = { latte: 7, tea: 4, cake: 8, 'fish-cookie': 6 } as const;
 export type Kitten = { id: string; name: string; parents: [CatId, CatId]; genes: CatGenes; bornAt: number; adultAt: number; portrait: CatId };
 export type Litter = { parents: [CatId, CatId]; dueAt: number };
 export type CafeRole = 'service' | 'discovery' | 'play' | 'calm';
@@ -166,7 +167,7 @@ export const offlineTaskInfo: Record<OfflineTaskKind, { title: string; verb: str
 export function taskCoinsPerHour(state: GameState, cat: CatId, kind: OfflineTaskKind) {
   const rarityBonus = { Comum: 0, Incomum: 1, Raro: 2, Épico: 3 }[cats[cat].rarity];
   const levelBonus = Math.max(0, catProgress(state.attributes[cat] ?? 1).level - 1) * 2;
-  return 8 + Math.round(catGenes[cat][taskGene[kind]] * 8) + levelBonus + rarityBonus;
+  return 4 + Math.round(catGenes[cat][taskGene[kind]] * 4) + Math.floor(levelBonus / 2) + rarityBonus;
 }
 
 export function taskReward(state: GameState, cat: CatId, now: number) {
@@ -411,7 +412,7 @@ export function advanceGame(state: GameState, now: number, returning = false): G
       const level = catProgress(current).level;
       const favorite = (cats[id].favorites as readonly FurnitureId[]).some(item => item === state.layout[slot]);
       // Keep the home income steady, but give coins every other cycle.
-      if (cycle % 2 === 0) coins += 1 + (favorite ? Math.floor((level - 1) / 2) : 0);
+      if (cycle % 2 === 0) coins += 1;
       gains[id] = (gains[id] ?? 0) + 1;
       attributes[id] = current + 1;
       if (scene && album[scene] === undefined) {
@@ -547,7 +548,8 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
     if (!state.cafe.open || !order || order.expiresAt <= now || order.step < cafeMenu[order.item].steps.length) return state;
     const entry = state.cafe.menu.find(candidate => candidate.id === order.item);
     if (!entry) return state;
-    return { ...state, coins: state.coins + entry.price + cafeOrderTip(state),
+    const supplyCost = CAFE_SUPPLY_COST[order.item];
+    return { ...state, coins: state.coins + Math.max(0, entry.price + cafeOrderTip(state) - supplyCost),
       cafe: { ...state.cafe, orders: state.cafe.orders.filter(candidate => candidate.id !== order.id) } };
   }
   if (action.type === 'cafe-upgrade') {
