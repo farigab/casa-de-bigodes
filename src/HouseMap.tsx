@@ -105,6 +105,11 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
 
   return <>
     <div className="world-toolbar">
+      <div className="world-areas" role="group" aria-label="Áreas da casa">
+        <button type="button" aria-pressed={view === 'all'} onClick={() => onView('all')}>Casa toda</button>
+        {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
+          onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
+      </div>
       {!preview && !editing && onDecorate && <div className="world-toolbar-tools">
         <button type="button" className="world-decorate" onClick={onDecorate}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -113,11 +118,6 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
           Decorar a casa
         </button>
       </div>}
-      <div className="world-areas" role="group" aria-label="Áreas da casa">
-        <button type="button" aria-pressed={view === 'all'} onClick={() => onView('all')}>Casa toda</button>
-        {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
-          onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
-      </div>
       {!preview && now !== undefined && <HouseClock now={now} />}
     </div>
     <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>

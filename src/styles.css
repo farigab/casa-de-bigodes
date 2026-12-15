@@ -1029,10 +1029,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-destinations button { position: absolute; top: 0; left: 0; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .world-destinations button:focus-visible { background: #fff1b080; outline-offset: 0; }
 .world-toolbar {
-  position: absolute; z-index: 2; inset: 0 auto auto 0; display: grid; justify-items: center; gap: 7px;
+  position: absolute; z-index: 2; inset: 0 auto auto 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
   width: max-content; max-width: 100%; padding: 0; border: 0; color: var(--muted); background: transparent;
 }
-.world-toolbar-tools { display: flex; justify-content: center; width: 100%; }
+.world-toolbar-tools { display: flex; align-items: center; flex: none; margin-left: 2px; }
 .world-decorate {
   display: inline-flex;
   align-items: center;
@@ -1541,6 +1541,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .home-summary > p { margin-top: 6px; font-size: 14px; }
   .main--home .world-panel { margin-inline: calc(-1 * var(--gutter)); display: grid; align-content: center; }
   .main--home .world-toolbar .world-areas { gap: 2px; width: 100%; }
+  .main--home .world-toolbar { width: 100%; justify-content: center; }
+  .main--home .world-toolbar-tools { margin-left: auto; }
   .main--home .world-toolbar .world-areas button { flex: auto; min-height: 38px; padding: 0 4px; gap: 4px; font-size: 12px; justify-content: center; }
   .main--home .world-toolbar .world-areas i { width: 6px; height: 6px; }
   .app--exploring .world-panel {
@@ -1549,7 +1551,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   }
   :is(.app--exploring, .app--editing) .world-toolbar { justify-self: center; }
   .app--exploring .world-toolbar { margin-bottom: 0; }
-  :is(.app--exploring, .app--editing) .world-areas { flex-wrap: nowrap; border-radius: 24px; }
+  .app--exploring .world-toolbar { width: 100%; }
+  .app--exploring .world-toolbar-tools { margin-left: auto; }
+  :is(.app--exploring, .app--editing) .world-areas { flex-wrap: wrap; border-radius: 24px; }
+  .app--exploring .world-areas { width: 100%; }
   :is(.app--exploring, .app--editing) .world-areas button { white-space: nowrap; }
   .app--exploring .world-stage {
     grid-row: 2; width: calc(100% + 2 * var(--gutter)); height: 100%;
