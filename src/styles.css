@@ -827,18 +827,28 @@ footer { color: #778078; }
 :root {
   color: #2d3324;
   background: #dbe3ca;
-  --canvas: #dbe3ca;
-  --paper: #faf8f2;
-  --line: #cdd7bd;
+  --canvas: #e4e7d3;
+  --paper: #fdf7e9;
+  --line: #d4c7a6;
   --muted: #515e47;
-  --green: #2d3324;
-  --soft-green: #ebf0df;
-  --accent: #6e8948;
+  --green: #293b30;
+  --soft-green: #eaecda;
+  --accent: #667e49;
+  --paper-light: #fffaf0;
+  --paper-shadow: #49462d1a;
+  --gold-line: #b6a171;
   --serif: Georgia, "Times New Roman", serif;
   --gutter: clamp(24px, 2.8vw, 56px);
 }
 body { color: var(--green); background: var(--canvas); font-family: Karla, "Segoe UI", sans-serif; }
 .app { min-height: 100svh; }
+.app:not(.app--house) {
+  background:
+    radial-gradient(ellipse at 48% 0%, #fff7de 0%, #f8edd980 38%, transparent 72%),
+    radial-gradient(ellipse at 91% 85%, #bfd3bc90, transparent 54%),
+    radial-gradient(ellipse at 0% 72%, #d8c0a568, transparent 48%),
+    var(--canvas);
+}
 .app--house { display: flex; flex-direction: column; }
 .header { position: relative; z-index: 5; border: 0; background: transparent; box-shadow: none; }
 .header-inner {
@@ -1645,3 +1655,23 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .swap-dialog h2 { font: 400 32px var(--serif); }
 .swap-dialog p { margin: 14px 0 22px; }
 .swap-dialog > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* Paper surfaces shared by the house, collections, shop and dialogs. */
+:is(.collection-card:not(.collection-card--visitor), .achievement-card:not(.is-complete), .furniture-card:not(.furniture-card--selected), .edit-dock, .estate-info, .auth-dialog, .inspector, .recap, .swap-dialog) {
+  background-image: linear-gradient(145deg, #fffaf0a6, transparent 58%, #e4d5af26);
+}
+:is(.collection-card:not(.collection-card--visitor), .cat-card, .visitor-card, .achievement-card:not(.is-complete), .auth-dialog) {
+  border-color: var(--line);
+  box-shadow: 0 6px 20px var(--paper-shadow);
+}
+:is(.edit-dock, .inspector, .recap, .swap-dialog) {
+  box-shadow: inset 0 0 0 1px var(--line), 0 8px 25px var(--paper-shadow);
+}
+:is(.back-home, .account-button, .world-toolbar .world-areas, .world-zoom button) {
+  box-shadow: inset 0 0 0 1px #b6a17155, 0 2px 5px var(--paper-shadow);
+}
+.home-nav {
+  background: linear-gradient(140deg, #405443, var(--green) 82%);
+  box-shadow: inset 0 0 0 1px var(--gold-line), 0 5px 16px #2434252e;
+}
+.button--primary { box-shadow: inset 0 0 0 1px #c4b47a66; }

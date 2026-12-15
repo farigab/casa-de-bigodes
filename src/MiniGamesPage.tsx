@@ -4,10 +4,10 @@ import type { ArcadeEffect } from './useAudio.ts';
 import './arcadeLibrary.css';
 
 const games = [
-  { id: 'meow-city', title: 'Meow City', genre: 'Ação', mark: '◆', description: 'Defenda a águia, atravesse as linhas de ratos e conclua as duas fases.' },
-  { id: 'garden', title: 'Horta Secreta', genre: 'Quebra-cabeça', mark: '✿', description: 'Organize os canteiros e abra caminho para a colheita.' },
-  { id: 'rooftops', title: 'Salto no Telhado', genre: 'Plataforma', mark: '▲', description: 'Pule de telhado em telhado enquanto a cidade dorme.' },
-  { id: 'fishing', title: 'Pescaria Lunar', genre: 'Precisão', mark: '☾', description: 'Acerte o momento da fisgada sob a luz da lua.' },
+  { id: 'meow-city', title: 'Meow City', genre: 'Ação', art: 'Um gato pilota um tanque de latão em um pátio de outono.', description: 'Defenda a águia, atravesse as linhas de ratos e conclua as duas fases.' },
+  { id: 'garden', title: 'Horta Secreta', genre: 'Quebra-cabeça', art: 'Um gato branco passeia por uma horta iluminada por lampiões.', description: 'Organize os canteiros e abra caminho para a colheita.' },
+  { id: 'rooftops', title: 'Salto no Telhado', genre: 'Plataforma', art: 'Um gato preto salta entre telhados ao entardecer.', description: 'Pule de telhado em telhado enquanto a cidade dorme.' },
+  { id: 'fishing', title: 'Pescaria Lunar', genre: 'Precisão', art: 'Um gato pesca em um lago iluminado pela lua e por vaga-lumes.', description: 'Acerte o momento da fisgada sob a luz da lua.' },
 ] as const;
 
 export function MiniGamesPage({ playSound }: { playSound: (effect: ArcadeEffect) => void }) {
@@ -66,15 +66,16 @@ export function MiniGamesPage({ playSound }: { playSound: (effect: ArcadeEffect)
             onFocus={() => setSelected(index)} onClick={() => setSelected(index)}
             onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(index); }}
             onKeyDown={event => navigate(event, index)}>
-            <span className={`arcade-game-mark arcade-game-mark--${entry.id}`} aria-hidden="true">{entry.mark}</span>
+            <span className="arcade-thumbnail" data-art={entry.id} aria-hidden="true" />
             <span><strong>{entry.title}</strong><small>{entry.genre}</small></span>
             <span className="arcade-cursor" aria-hidden="true">▶</span>
           </button>
         </li>)}
       </ul>
       <div className="arcade-detail">
-        <div className={`arcade-screen arcade-screen--${game.id}`}>
-          {available ? <TankPreview /> : <span className="arcade-preview-mark" aria-hidden="true">{game.mark}</span>}
+        <div className="arcade-screen">
+          <div className="arcade-cover" data-art={game.id} role="img" aria-label={game.art} />
+          {available && <div className="arcade-gameplay-preview"><TankPreview /></div>}
         </div>
         <div className="arcade-info">
           <div aria-live="polite"><h2>{game.title}</h2><p>{game.description}</p></div>

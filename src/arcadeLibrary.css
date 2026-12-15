@@ -1,7 +1,6 @@
 .arcade-library {
   --arcade-gold: #f3cb72;
   --arcade-ink: #f6f0db;
-  --arcade-mono: ui-monospace, Consolas, monospace;
   max-width: 960px;
   margin: clamp(20px, 5vh, 60px) auto 0;
 }
@@ -11,16 +10,16 @@
   grid-template-columns: minmax(215px, 1fr) minmax(0, 1.65fr);
   gap: 22px;
   padding: clamp(12px, 2.7vw, 26px);
-  border: 1px solid #505945;
-  border-radius: 18px;
+  border: 1px solid #8f8056;
+  border-radius: 20px;
   color: var(--arcade-ink);
-  background: #272e25;
-  box-shadow: inset 0 0 0 4px #394235, 0 14px 34px #20291526;
+  background: radial-gradient(ellipse at 70% 0%, #5a6244, transparent 72%), #27372d;
+  box-shadow: inset 0 0 0 4px #2b372a, inset 0 0 0 5px #9d89576b, 0 18px 42px #35402b35;
 }
 .arcade-games { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .arcade-games button {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 14px;
+  grid-template-columns: 55px minmax(0, 1fr) 14px;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -28,40 +27,43 @@
   padding: 8px 10px;
   border: 1px solid #515b4b;
   border-radius: 8px;
-  background: #323b30;
+  background: #e6d5a912;
   text-align: left;
 }
-.arcade-games button[aria-current] { border-color: var(--arcade-gold); background: #414533; }
+.arcade-games button[aria-current] { border-color: var(--arcade-gold); background: #c2a46838; }
 .arcade-games strong, .arcade-games small { display: block; }
+.arcade-games strong { font: 400 18px/1.15 var(--serif); }
 .arcade-games small { margin-top: 3px; color: #c7cdb7; }
-.arcade-game-mark { display: grid; place-items: center; aspect-ratio: 1; border-radius: 5px; color: #241f15; background: #dcb16b; }
-.arcade-game-mark--garden { background: #afc78d; }
-.arcade-game-mark--rooftops { background: #dab1a2; }
-.arcade-game-mark--fishing { background: #aebedb; }
+.arcade-thumbnail, .arcade-cover {
+  aspect-ratio: 3 / 2;
+  background-image: url('./assets/arcade-watercolor.jpg');
+  background-size: 200% 200%;
+}
+.arcade-thumbnail { border: 1px solid #e9d3a67a; border-radius: 5px; }
+[data-art="garden"] { background-position: 100% 0; }
+[data-art="rooftops"] { background-position: 0 100%; }
+[data-art="fishing"] { background-position: 100% 100%; }
 .arcade-cursor { color: var(--arcade-gold); font-size: 11px; visibility: hidden; }
 .arcade-games button[aria-current] .arcade-cursor { visibility: visible; }
 .arcade-detail { min-width: 0; }
 .arcade-screen {
   position: relative;
-  display: grid;
-  place-items: center;
-  height: clamp(210px, 40vw, 376px);
   overflow: hidden;
-  border: 6px solid #151c16;
+  border: 1px solid #d6b878;
   border-radius: 12px;
-  background: radial-gradient(ellipse, #262c22, #0d120e 75%);
-  box-shadow: 0 0 0 1px #515b4b;
+  background: #2b3528;
+  box-shadow: 0 0 0 4px #222c22;
 }
-.arcade-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 3px, #0002 3px 4px); }
-.arcade-screen canvas { display: block; width: auto; max-width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; }
-.arcade-screen--garden { background: radial-gradient(ellipse, #3e5840, #171f17 75%); color: #c4d59f; }
-.arcade-screen--rooftops { background: radial-gradient(ellipse, #554351, #221c27 75%); color: #e8bca7; }
-.arcade-screen--fishing { background: radial-gradient(ellipse, #374c65, #131c29 75%); color: #c1d2ed; }
-.arcade-preview-mark { font: 400 clamp(70px, 14vw, 145px)/1 var(--arcade-mono); text-shadow: 0 0 30px currentColor; }
+.arcade-gameplay-preview {
+  position: absolute; right: 3%; bottom: 4%; width: 26%; overflow: hidden;
+  padding: 3px; border: 1px solid #e2bc78; border-radius: 6px;
+  background: #272d22; box-shadow: 0 4px 16px #19201780;
+}
+.arcade-gameplay-preview canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .arcade-info { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 15px; }
-.arcade-info h2 { margin: 0 0 4px; font: 700 clamp(16px, 2.4vw, 22px)/1.25 var(--arcade-mono); }
+.arcade-info h2 { margin: 0 0 4px; font: 400 clamp(21px, 3vw, 32px)/1.15 var(--serif); }
 .arcade-info p { margin: 0; color: #c7cdb7; line-height: 1.35; }
-.arcade-launch, .arcade-upcoming { flex: none; padding: 10px 13px; border-radius: 6px; font: 700 12px/1.2 var(--arcade-mono); }
+.arcade-launch, .arcade-upcoming { flex: none; padding: 10px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .arcade-launch { min-height: 44px; border: 1px solid #ac8548; color: #2c2417; background: var(--arcade-gold); }
 .arcade-launch:hover { background: #ffe2a0; }
 .arcade-upcoming { border: 1px solid #627057; color: #d0d8c4; }
@@ -71,7 +73,7 @@
 @media (max-width: 620px) {
   .arcade-console { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .arcade-games { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .arcade-games button { grid-template-columns: 25px minmax(0, 1fr); gap: 6px; padding: 6px; font-size: 13px; }
+  .arcade-games button { grid-template-columns: 32px minmax(0, 1fr); gap: 6px; padding: 6px; font-size: 13px; }
+  .arcade-games strong { font-size: 15px; }
   .arcade-cursor { display: none; }
-  .arcade-screen { height: clamp(180px, 52vw, 270px); }
 }

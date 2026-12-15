@@ -56,5 +56,7 @@ export function worldBackdropAt(timestamp: number) {
   let color = mix([192, 207, 201], [219, 227, 202], daylightAt(timestamp));
   color = mix(color, [237, 211, 185], dawn * .52);
   color = mix(color, [218, 188, 178], dusk * .5);
-  return `linear-gradient(145deg, ${rgb(color)} 0%, ${rgb(mix(color, [232, 238, 218], .42))} 100%)`;
+  const lightWash = rgb(mix(color, [255, 235, 189], .18 + daylightAt(timestamp) * .28));
+  const coolWash = rgb(mix(color, [169, 190, 177], .36));
+  return `radial-gradient(ellipse at 62% 30%, ${lightWash}, transparent 63%), radial-gradient(ellipse at 100% 100%, ${coolWash}, transparent 74%), linear-gradient(145deg, ${rgb(color)}, ${rgb(mix(color, [241, 232, 206], .42))})`;
 }
