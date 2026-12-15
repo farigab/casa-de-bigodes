@@ -49,6 +49,9 @@ export function CatPlayModel({ id, pose, facingLeft }: { id: CatId; pose: Pose; 
     let disposed = false;
     let model: T.Object3D | undefined;
     const facingRoot = new T.Group();
+    // These cat assets are authored side-on (forward is local -X).
+    // Turn them toward the scene camera before mirroring for left/right movement.
+    facingRoot.rotation.y = Math.PI / 2;
     scene.add(facingRoot);
     let mixer: T.AnimationMixer | undefined;
     let idle: T.AnimationAction | undefined;
@@ -84,7 +87,9 @@ export function CatPlayModel({ id, pose, facingLeft }: { id: CatId; pose: Pose; 
           object.material = Array.isArray(object.material) ? clones : clones[0];
         }
       });
-      facingRoot.add(instance);
+      const centeredModel = new T.Group();
+      centeredModel.add(instance);
+      facingRoot.add(centeredModel);
       if (gltf.animations.length) {
         mixer = new T.AnimationMixer(instance);
         const walkClip = gltf.animations.find(clip => /walk|run|trot|locomotion/i.test(clip.name));
@@ -131,5 +136,5 @@ export function CatPlayModel({ id, pose, facingLeft }: { id: CatId; pose: Pose; 
     };
   }, [id]);
 
-  return <span className="cat-play-model" ref={host} role="img" aria-label={`Modelo 3D de ${id}`} />;
+  return <span className={`cat-play-model cat-play-model--${pose}`} ref={host} role="img" aria-label={`Modelo 3D de ${id}`} />;
 }

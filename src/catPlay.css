@@ -83,6 +83,12 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 .cat-play-cat { position: absolute; z-index: 2; width: clamp(118px, 25%, 190px); aspect-ratio: 1; transform: translate(-50%, -100%); pointer-events: none; }
 .cat-play-model { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 3px #59493635); }
 .cat-play-model canvas { display: block; width: 100%; height: 100%; }
+.cat-play-model--sit { animation: cat-model-breathe 2.8s ease-in-out infinite; }
+.cat-play-model--walk { animation: cat-model-walk 360ms ease-in-out infinite alternate; }
+.cat-play-model--paw { animation: cat-model-paw 420ms ease-in-out infinite alternate; }
+@keyframes cat-model-breathe { 50% { transform: translateY(-1px) scaleY(1.012); } }
+@keyframes cat-model-walk { to { transform: translateY(-3px) rotate(1deg); } }
+@keyframes cat-model-paw { to { transform: translateY(-3px) rotate(-2deg); } }
 .cat-play-feather { position: absolute; z-index: 3; display: grid; width: 58px; height: 78px; place-items: center; padding: 2px; border: 0; border-radius: 50%; background: #fff9e340; transform: translate(-50%, -50%); touch-action: none; cursor: grab; transition: filter 160ms ease; }
 .cat-play-feather svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 2px #60452f60); }
 .cat-play-feather:hover { filter: brightness(1.08); }
