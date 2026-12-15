@@ -409,9 +409,7 @@ export function advanceGame(state: GameState, now: number, returning = false): G
       if (!slot) continue;
 
       const current = attributes[id] ?? 1;
-      const level = catProgress(current).level;
-      const favorite = (cats[id].favorites as readonly FurnitureId[]).some(item => item === state.layout[slot]);
-      // Keep the home income steady, but give coins every other cycle.
+      // Give one coin every other cycle to slow passive income.
       if (cycle % 2 === 0) coins += 1;
       gains[id] = (gains[id] ?? 0) + 1;
       attributes[id] = current + 1;
