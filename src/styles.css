@@ -926,7 +926,41 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .home-summary h1 button {
   max-width: 100%; border: 0; padding: 0; color: var(--muted); background: none; text-decoration: underline; text-underline-offset: .1em;
 }
-.home-summary p { margin-top: 18px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.home-summary > p { margin-top: 18px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.home-achievements {
+  position: relative; overflow: hidden; padding: 17px;
+  border: 1px solid #bba779; border-radius: 23px 31px 20px 29px / 21px 28px 17px 32px;
+  background: radial-gradient(ellipse at 12% 5%, #fffdf4c9, transparent 42%), repeating-linear-gradient(0deg, #b8a5740b 0 1px, transparent 1px 5px), #f5ecd8;
+  box-shadow: inset 0 0 0 4px #fff9e6a8, inset 0 0 0 5px #cbb9905c, 0 9px 22px #403a2820;
+}
+.home-achievements::before { position: absolute; top: 4px; right: 10px; color: #aa9567; content: "❧"; font: 400 22px var(--serif); opacity: .65; pointer-events: none; }
+.home-achievements-heading, .home-achievements-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-achievements-heading { position: relative; margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1px solid #bcaa7c8a; color: var(--green); }
+.home-achievements-heading > span { font: 400 19px/1.15 var(--serif); }
+.home-achievements-heading i { margin-right: 4px; color: #87976e; font-style: normal; }
+.home-achievements-heading small, .home-achievement-copy small { color: #68715d; font-size: 11px; }
+.home-achievement { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; animation: home-achievement-in .35s ease-out both; }
+.home-achievement-art { display: grid; width: 100%; aspect-ratio: 1.53; place-items: center; border-radius: 13px 17px 12px 18px; color: #71805e; background: url('./assets/achievement-vignettes.png') 100% 100% / 200% 300% no-repeat; font: 400 42px/1 var(--serif); text-shadow: 0 1px #fff9e8; }
+.home-achievement .achievement-art, .home-achievement .property-vignette { width: 100%; height: auto; aspect-ratio: 1.53; border-radius: 13px 17px 12px 18px; }
+.home-achievement[data-achievement="first-purr"] .achievement-art { background-position: 0 0; }
+.home-achievement[data-achievement="album"] .achievement-art { background-position: 100% 0; }
+.home-achievement[data-achievement="bonds"] .achievement-art { background-position: 0 50%; }
+.home-achievement[data-achievement="visitors"] .achievement-art { background-position: 100% 50%; }
+.home-achievement[data-achievement="talents"] .achievement-art { background-position: 0 100%; }
+.home-achievement-copy { min-width: 0; }
+.home-achievement-state { color: #71805e; font: italic 12px var(--serif); }
+.home-achievement-copy h2 { margin-top: 3px; font: 400 21px/1.12 var(--serif); }
+.home-achievement-copy p { margin: 5px 0 10px; color: var(--muted); font: 400 13px/1.45 var(--serif); }
+.home-achievement-copy .achievement-meter { height: 4px; background: #d9ceb5; }
+.home-achievement-copy small { display: block; margin-top: 4px; }
+.home-achievements-footer { margin-top: 11px; padding-top: 8px; border-top: 1px solid #bcaa7c66; }
+.home-achievement-controls { display: flex; align-items: center; gap: 8px; color: #68715d; font: italic 12px var(--serif); }
+.home-achievement-controls button { display: grid; width: 26px; height: 28px; place-items: center; border: 0; border-radius: 50%; color: var(--green); background: transparent; font: 400 27px/1 var(--serif); }
+.home-achievement-controls button:hover:not(:disabled) { color: #8c7042; background: #e9dfc7; }
+.home-achievement-controls button:disabled { opacity: .4; cursor: default; }
+.home-achievements-link { border: 0; padding: 6px 0 6px 8px; color: var(--green); background: transparent; font: italic 13px var(--serif); white-space: nowrap; }
+.home-achievements-link:hover { text-decoration: underline; }
+@keyframes home-achievement-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .main--home .world-panel { position: relative; min-width: 0; margin: 0; overflow: visible; }
 .main--home .world-stage {
   width: 100%; height: clamp(395px, 67svh, 730px); min-height: 0; margin: 0;
@@ -1453,7 +1487,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
   .home-summary { padding-top: clamp(4px, 2svh, 26px); }
   .home-summary h1 { font-size: clamp(24px, 7vw, 34px); }
-  .home-summary p { margin-top: 6px; font-size: 14px; }
+  .home-summary > p { margin-top: 6px; font-size: 14px; }
   .main--home .world-panel { margin-inline: calc(-1 * var(--gutter)); display: grid; align-content: center; }
   .main--home .world-toolbar .world-areas { gap: 2px; width: 100%; }
   .main--home .world-toolbar .world-areas button { flex: auto; min-height: 38px; padding: 0 4px; gap: 4px; font-size: 12px; justify-content: center; }
@@ -1585,7 +1619,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 
 @media (max-width: 760px) and (max-height: 800px) {
-  .main--home:has(.door-prompt) .home-summary p:not([role="status"]) { display: none; }
+  .main--home:has(.door-prompt) .home-summary > p:not([role="status"]) { display: none; }
 }
 @media (max-width: 760px) and (max-height: 700px) {
   .main--home:has(.door-prompt) .world-stage:not(.world-stage--plan) { min-height: 29svh; }
@@ -1594,7 +1628,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .door-portrait { width: 40px; height: 40px; }
   .home-bottom { gap: 6px; }
   .app--exploring .header-inner { padding-block: 6px; gap: 4px; }
-  .home-summary p:not([role="status"]) { display: none; }
+  .home-summary > p:not([role="status"]) { display: none; }
   .app--exploring .world-panel { gap: 6px; margin-bottom: 8px; }
   .welcome-screen { padding-block: 10px; }
   .welcome-brand { margin-bottom: 4px; }
@@ -1609,7 +1643,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--exploring .world-stage:not(.world-stage--plan) { height: max(180px, 100svh - 168px); }
   .app--exploring .world-zoom { bottom: 12px; }
   .home-summary h1 { font-size: 24px; }
-  .home-summary p { margin-top: 8px; font-size: 14px; }
+  .home-summary > p { margin-top: 8px; font-size: 14px; }
 }
 @media (max-width: 380px) {
   :root { --gutter: 10px; }
@@ -1721,7 +1755,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   box-shadow: inset 0 0 0 4px #fcf3dc7d, 0 8px 24px #4e4f2820;
 }
 .app--exploring .home-summary h1 { font-size: clamp(23px, 2.35vw, 36px); }
-.app--exploring .home-summary p { margin-top: 12px; }
+.app--exploring .home-summary > p { margin-top: 12px; }
 .app--inspection .home-context:not(.arch) {
   padding: clamp(13px, 2vw, 24px);
   border: 1px solid var(--line);
@@ -1737,6 +1771,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 @media (max-width: 760px) {
   .app:not(.app--minigames) .main--collection { padding: 14px; border-radius: 15px; }
   .app--exploring .home-summary { padding: 10px 14px; }
-  .app--exploring .home-summary h1 { font-size: clamp(20px, 5vw, 28px); }
-  .app--exploring .home-summary p { margin-top: 4px; }
+  .app--exploring .home-achievements { max-width: 470px; margin-inline: auto; }
+  .home-achievement { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: 13px; align-items: center; }
+  .home-achievement .achievement-art, .home-achievement .property-vignette, .home-achievement-art { width: 100%; height: auto; aspect-ratio: 1.25; }
+  .home-achievement-copy h2 { font-size: 19px; }
+  .home-achievement-copy p { font-size: 12px; }
 }

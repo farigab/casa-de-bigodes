@@ -304,6 +304,59 @@ function AchievementShelf({ game }: { game: GameState }) {
   </details>;
 }
 
+function HomeAchievementCarousel({ game, onOpen }: { game: GameState; onOpen: () => void }) {
+  const achievements = gameAchievements(game);
+  const completed = achievements.filter(item => item.complete);
+  const upcoming = achievements.filter(item => !item.complete).sort((a, b) =>
+    b.progress / b.goal - a.progress / a.goal || (a.goal - a.progress) - (b.goal - b.progress));
+  const slides = [...completed, ...upcoming];
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const current = slides.find(item => item.id === activeId)
+    ?? upcoming[0] ?? completed[0];
+  const currentIndex = current ? slides.indexOf(current) : 0;
+
+  function showSlide(index: number) {
+    const next = slides[index];
+    if (next) setActiveId(next.id);
+  }
+
+  if (!current) return null;
+  const percentage = Math.round(current.progress / current.goal * 100);
+
+  return <section className="home-achievements" aria-label="Conquistas">
+    <div className="home-achievements-heading">
+      <span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
+      <small>{completed.length} de {achievements.length}</small>
+    </div>
+    <article key={current.id} className={`home-achievement${current.complete ? ' is-complete' : ''}`} data-achievement={current.id} aria-live="polite">
+      {current.complete && current.id === 'home-explorer' ? <PropertyVignette index={0} compact />
+        : current.complete && current.id === 'map-explorer' ? <PropertyVignette index={7} compact />
+          : current.complete ? <span className="achievement-art" aria-hidden="true" />
+            : <span className="home-achievement-art" aria-hidden="true">?</span>}
+      <div className="home-achievement-copy">
+        <span className="home-achievement-state">{current.complete ? 'Conquistada' : 'Mais próxima'}</span>
+        <h2>{current.title}</h2>
+        <p>{current.story}</p>
+        <div className="achievement-meter" role="progressbar" aria-label={`Progresso: ${current.title}`}
+          aria-valuenow={current.progress} aria-valuemin={0} aria-valuemax={current.goal}>
+          <i style={{ width: `${percentage}%` }} />
+        </div>
+        <small>{current.complete ? 'Conquistada' : `${current.progress} de ${current.goal}`}</small>
+      </div>
+    </article>
+    <div className="home-achievements-footer">
+      <div className="home-achievement-controls" role="group" aria-label="Navegar pelas conquistas">
+        <button type="button" aria-label="Conquista anterior" disabled={currentIndex === 0}
+          onClick={() => showSlide(currentIndex - 1)}>‹</button>
+        <span aria-live="polite">{currentIndex + 1} de {slides.length}</span>
+        <button type="button" aria-label="Próxima conquista" disabled={currentIndex === slides.length - 1}
+          onClick={() => showSlide(currentIndex + 1)}>›</button>
+      </div>
+      <button type="button" className="home-achievements-link" onClick={onOpen}>Ver caderno <span aria-hidden="true">→</span></button>
+    </div>
+  </section>;
+}
+
 
 function FurnitureCard({ id, game, selected, featured, compact, onClick }: {
   id: FurnitureId; game: GameState; selected?: boolean; featured?: boolean; compact?: boolean; onClick: () => void;
@@ -430,7 +483,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
       <div className="context-portrait" data-tone={cat.color}><Sprite id={id} /></div>
       <p>Alguém bateu à porta</p>
       <h2 id="inspection-title">{catName(game, id)}</h2>
-      <blockquote>{visitors[visitor].verse.map(line => <span key={line}>{line}</span>)}</blockquote>
+      <blockquote>{visitors[visitor].arrivalVerse.map(line => <span key={line}>{line}</span>)}</blockquote>
       <button className="button button--primary" disabled={!hasRoom} onClick={() => onAdopt(visitor)}>Deixar entrar</button>
       {!hasRoom && <p>Suba o nível da casa para liberar espaço.</p>}
       <button className="panel-return" onClick={onClose}>Agora não</button>
@@ -1015,11 +1068,8 @@ function App() {
         {atHome ? <>
           <div className="home-layout">
             {!inScene && !decorating && <div className="home-summary">
-              <h1>{residents.slice(0, 2).map(id => <span key={id}>
-                <button onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button> está {catRoom(game, id, rooms[id])}.
-              </span>)}</h1>
               {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
-                : <p>Toque em um gato para cuidar dele ou em um móvel para convidá-lo.</p>}
+                : <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')} />}
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}

@@ -103,50 +103,90 @@ export const visitors = {
     'e vi um lugar para saltar.',
     'Se a sala guardar uma surpresa,',
     'talvez eu resolva ficar.',
+  ], arrivalVerse: [
+    'A pena pousou no arranhador,',
+    'e o salto encontrou seu lugar.',
+    'A porta ficou para trás;',
+    'agora posso descansar.',
   ], items: ['scratcher', 'toy'] },
   nina: { verse: [
     'Um raio de sol atravessa a janela,',
     'e há um lugar macio por ali.',
     'Se a casa tiver um canto tranquilo,',
     'posso cochilar perto de ti.',
+  ], arrivalVerse: [
+    'O sol encontrou a almofada,',
+    'e eu encontrei meu lugar.',
+    'Fecho os olhos bem tranquila;',
+    'já posso ficar.',
   ], items: ['pillow'], slot: 'window' },
   bento: { verse: [
     'Subo aos poucos, sem ter pressa.',
     'Do alto, farejo o jantar.',
     'Se alguma coisa estala no barro,',
     'por que haveria de voltar?',
+  ], arrivalVerse: [
+    'Subi cada degrau sem pressa,',
+    'e o jantar já tem seu lugar.',
+    'Lá do alto, vejo a casa;',
+    'não preciso mais voltar.',
   ], items: ['steps', 'bowl'] },
   eclipse: { verse: [
     'No canto onde a sala se cala,',
     'uma noite de pano se estende.',
     'Entro por um lado sem fazer barulho.',
     'Do outro, meu olho acende.',
+  ], arrivalVerse: [
+    'No canto onde a sala se cala,',
+    'a toca já sabe meu nome.',
+    'Entrei sem fazer barulho;',
+    'aqui, a noite me acolhe.',
   ], items: ['tunnel'], slot: 'quiet' },
   nuvem: { verse: [
     'Quando o chão vestir uma trama',
     'e o vime me der um abrigo,',
     'desço do céu bem de mansinho',
     'e venho cochilar contigo.',
+  ], arrivalVerse: [
+    'O chão ganhou sua trama,',
+    'o vime virou abrigo.',
+    'Desci do céu de mansinho;',
+    'agora cochilo contigo.',
   ], items: ['rug', 'bed'] },
   pingo: { verse: [
     'Na luz que entra pelo vidro,',
     'um verde aprende a dançar.',
     'Se uma pena dançar também,',
     'venho ver onde vai pousar.',
+  ], arrivalVerse: [
+    'A pena pousou na grama,',
+    'e o verde parou de dançar.',
+    'A luz me trouxe até aqui;',
+    'achei meu lugar para ficar.',
   ], items: ['grass', 'toy'], slot: 'window' },
   moka: { verse: [
     'Uma bolinha correu pela pista,',
     'e eu já comecei a caçar.',
     'Se houver penas pelo caminho,',
     'vai ser difícil não ficar.',
+  ], arrivalVerse: [
+    'A bolinha parou na pista,',
+    'as penas vieram pousar.',
+    'Minha caça virou brincadeira;',
+    'resolvi ficar.',
   ], items: ['track', 'toy'] },
   salem: { verse: [
     'Uma almofada macia,',
     'um canto para investigar.',
     'Se a casa tiver um novelo,',
     'posso brincar antes de deitar.',
+  ], arrivalVerse: [
+    'Investiguei cada canto,',
+    'e o novelo veio brincar.',
+    'A almofada me espera;',
+    'já posso me deitar.',
   ], items: ['pillow', 'yarn'] },
-} as const satisfies Partial<Record<CatId, { verse: readonly [string, ...string[]]; items: readonly FurnitureId[]; slot?: SlotId }>>;
+} as const satisfies Partial<Record<CatId, { verse: readonly [string, ...string[]]; arrivalVerse: readonly [string, ...string[]]; items: readonly FurnitureId[]; slot?: SlotId }>>;
 
 export type VisitorId = keyof typeof visitors;
 export const visitorIds = Object.keys(visitors) as VisitorId[];
