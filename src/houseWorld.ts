@@ -117,8 +117,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
   const lookAt = new T.Vector3(0, .14, 0);
-  // A balanced orthographic camera gives the rooms the familiar 2D isometric read.
-  const offset = new T.Vector3(14.8, 14.8, 14.8);
+  // Keep a fixed front-facing view so the rooms read as a broad rectangle.
+  const offset = new T.Vector3(0, 11.8, 28);
   const cameraRight = new T.Vector3();
   const cameraUp = new T.Vector3();
   const panOffset = new T.Vector3();
@@ -609,7 +609,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
     lookAt.y = estate ? 1.54 + heightAt(-2) * .5 * (1 - focus) + (heightAt(cameraArea?.z ?? 0) - .8) * focus : .14;
-    const extent = (estate ? Math.max(19.5 + heightAt(-2) * 1.55, 27 / ratio) : Math.max(14.5, 21.3 / ratio)) / scale;
+    const extent = (estate ? Math.max(19.5 + heightAt(-2) * 1.55, 27 / ratio) : Math.max(10.5, 22 / ratio)) / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
