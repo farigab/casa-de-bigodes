@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { catPoseStyle, type CatPose } from './catArt.ts';
+import { CatPlayModel } from './CatPlayModel.tsx';
 import type { CatId } from './catalog.ts';
 import type { AreaId } from './house.ts';
 
@@ -13,7 +13,6 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const catElement = useRef<HTMLDivElement>(null);
-  const illustration = useRef<HTMLSpanElement>(null);
   const toyElement = useRef<HTMLButtonElement>(null);
   const pointer = useRef<number | null>(null);
   const dragging = useRef(false);
@@ -21,29 +20,21 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
   const toyVelocity = useRef<Point>({ x: 0, y: 0 });
   const catAt = useRef<Point>({ ...startCat });
   const catVelocity = useRef<Point>({ x: 0, y: 0 });
-  const gaitPhase = useRef(0);
   const facingLeft = useRef(false);
   const lastFacingChange = useRef(0);
   const caughtCount = useRef(0);
   const complete = useRef(false);
   const onCatchRef = useRef(onCatch);
-  const appearanceRef = useRef(appearance);
   const frame = useRef<number>(0);
   const lastPointer = useRef<{ point: Point; time: number } | undefined>(undefined);
   const pawUntil = useRef(0);
   const nextCatch = useRef(0);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [catPose, setCatPose] = useState<'sit' | 'walk' | 'paw'>('sit');
+  const [catFacingLeft, setCatFacingLeft] = useState(false);
 
   useEffect(() => { onCatchRef.current = onCatch; }, [onCatch]);
-  useEffect(() => { appearanceRef.current = appearance; }, [appearance]);
-  useEffect(() => {
-    if (illustration.current) {
-      Object.assign(illustration.current.style, catPoseStyle(appearance, 'sit'));
-      illustration.current.style.transform = '';
-    }
-  }, [appearance]);
-
   function pointFrom(event: ReactPointerEvent<HTMLElement>): Point {
     const rect = stage.current?.getBoundingClientRect();
     if (!rect) return startToy;
@@ -110,7 +101,6 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
     toyVelocity.current = { x: 0, y: 0 };
     catAt.current = { ...startCat };
     catVelocity.current = { x: 0, y: 0 };
-    gaitPhase.current = 0;
     facingLeft.current = false;
     lastFacingChange.current = 0;
     dragging.current = false;
@@ -121,10 +111,14 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
     nextCatch.current = 0;
     setScore(0);
     setFinished(false);
+    setCatPose('sit');
+    setCatFacingLeft(false);
     showPoint(toyElement.current, toyAt.current);
     showPoint(catElement.current, catAt.current);
 
     let previousTime = performance.now();
+    let renderedPose: 'sit' | 'walk' | 'paw' = 'sit';
+    let renderedFacingLeft = false;
     const animate = (now: number) => {
       const dt = Math.min(.04, Math.max(0, (now - previousTime) / 1000));
       previousTime = now;
@@ -181,9 +175,11 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       if (now - lastFacingChange.current > 180) {
         if (catSpeed.x < -6 && !facingLeft.current) {
           facingLeft.current = true;
+          if (!renderedFacingLeft) { renderedFacingLeft = true; setCatFacingLeft(true); }
           lastFacingChange.current = now;
         } else if (catSpeed.x > 6 && facingLeft.current) {
           facingLeft.current = false;
+          if (renderedFacingLeft) { renderedFacingLeft = false; setCatFacingLeft(false); }
           lastFacingChange.current = now;
         }
       }
@@ -212,16 +208,8 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       const pawing = now < pawUntil.current || distance <= 48;
       if (catElement.current) catElement.current.classList.toggle('is-chasing', walking && !complete.current);
       if (catElement.current) catElement.current.classList.toggle('is-pawing', pawing);
-      if (illustration.current) {
-        const pose: CatPose = complete.current || pawing ? 'paw' : walking ? 'walk' : 'sit';
-        const catPixelsPerSecond = Math.hypot(catSpeed.x * (stageSize?.width ?? 1) / 100,
-          catSpeed.y * (stageSize?.height ?? 1) / 100);
-        if (walking) gaitPhase.current += dt * (2.2 + catPixelsPerSecond / 18);
-        else gaitPhase.current *= Math.exp(-8 * dt);
-        const gaitFrame = Math.floor(gaitPhase.current) % 4;
-        Object.assign(illustration.current.style, catPoseStyle(appearanceRef.current, pose, gaitFrame));
-        illustration.current.style.transform = facingLeft.current ? 'scaleX(-1)' : '';
-      }
+      const pose = complete.current || pawing ? 'paw' : walking ? 'walk' : 'sit';
+      if (pose !== renderedPose) { renderedPose = pose; setCatPose(pose); }
       if (!complete.current) frame.current = requestAnimationFrame(animate);
     };
     frame.current = requestAnimationFrame(animate);
@@ -240,9 +228,7 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       <div className="cat-play-floor" aria-hidden="true" />
       <div className="cat-play-score" aria-live="polite" aria-atomic="true">Penas {score}/3</div>
       <div className="cat-play-cat" ref={catElement} style={{ left: `${startCat.x}%`, top: `${startCat.y}%` }}>
-        <span className="cat-play-bob" aria-hidden="true">
-          <span className="cat-play-illustration" ref={illustration} />
-        </span>
+        <CatPlayModel id={appearance} pose={catPose} facingLeft={catFacingLeft} />
       </div>
       <button type="button" className={`cat-play-feather${finished ? ' is-caught' : ''}`}
         aria-label={`Arraste e solte a pena para ${name} perseguir`} disabled={!canPlay || finished}
