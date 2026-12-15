@@ -12,7 +12,7 @@ import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
 import { PropertyShop } from './PropertyShop.tsx';
 import { currentProperty, ownsProperty, properties, propertyIds, propertyMemoryFeatures } from './properties.ts';
-import { HouseMap } from './HouseMap.tsx';
+import { HouseClock, HouseMap } from './HouseMap.tsx';
 import { CatPlayDialog } from './CatPlayDialog.tsx';
 import { areas, slotById, type AreaId, type HouseFeatureId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
@@ -941,6 +941,7 @@ function App() {
   const decorating = atHome && editing && !recap;
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
   const inScene = welcome || !!recap || !!panel;
+  const exploring = atHome && !inScene && !decorating;
   const residents = [...game.residents].sort((a, b) => Number(b === 'nina') - Number(a === 'nina'));
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
@@ -977,10 +978,11 @@ function App() {
         }}>Confirmar troca</button>
       </div>
     </dialog>}
-    <div className={`app app--${screen}${atHome && !inScene && !decorating ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
+    <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
       style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
         <div className="header-inner">
+          {exploring && <HouseClock now={now} />}
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {
             if (decorating) toggleEditing();
             changeTab('house');
@@ -1022,7 +1024,7 @@ function App() {
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
-                now={now}
+                now={exploring ? undefined : now}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}

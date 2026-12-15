@@ -12,7 +12,7 @@ import { dayPhaseAt } from './worldTime.ts';
 type Props = {
   preview?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: HouseRequest | null;
-  now: number;
+  now?: number;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
   onFeatureVisit?: (id: HouseFeatureId) => void;
@@ -26,6 +26,13 @@ function scaleZoom(zoom: number, factor: number) {
   return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
 }
 
+export function HouseClock({ now }: { now: number }) {
+  const day = dayPhaseAt(now);
+  return <div className="world-time" aria-label={`${day.label}, ${day.time}`}>
+    <span aria-hidden="true">{day.icon}</span><strong>{day.label}</strong><time>{day.time}</time>
+  </div>;
+}
+
 export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, now, onView, onPick, onRoom, onZoom, onFeatureVisit }: Props) {
   const property = currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
@@ -35,7 +42,6 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
   const options = { game, view, zoom, editing, selected, request, onFeatureVisit };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
-  const day = dayPhaseAt(now);
   const plan = mode === 'plan' ? (property === 'home' ? homePlan : estatePlan(property)) : undefined;
   // Keep every room available as a destination while furniture is selected.
   const valid = plan?.slots.filter(slot => {
@@ -103,9 +109,7 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
       </div>
-      {!preview && <div className="world-time" aria-label={`${day.label}, ${day.time}`}>
-        <span aria-hidden="true">{day.icon}</span><strong>{day.label}</strong><time>{day.time}</time>
-      </div>}
+      {!preview && now !== undefined && <HouseClock now={now} />}
     </div>
     <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
