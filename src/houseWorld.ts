@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applyWatercolor } from './watercolorMaterial.ts';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -101,12 +102,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     featureTargets.add(hitbox);
   }
   scene.add(featureTargets);
-  const sky = new T.HemisphereLight('#fff6e1', '#7e927a', 2.3);
+  const sky = new T.HemisphereLight('#fff2d9', '#8e8195', 2.3);
   scene.add(sky);
   const lamps = new T.PointLight('#ffae50', 0, 10);
   lamps.position.set(2, 3, -4);
   scene.add(lamps);
-  const sun = new T.DirectionalLight('#ffe7bb', 2.6);
+  const sun = new T.DirectionalLight('#ffe3b2', 2.6);
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -243,7 +244,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         object.castShadow = true;
         object.receiveShadow = true;
         const materials = Array.isArray(object.material) ? object.material : [object.material];
-        const preservedMaterials = materials.map(material => material.clone());
+        const preservedMaterials = materials.map(material => {
+          const painted = material.clone();
+          applyWatercolor(painted);
+          return painted;
+        });
         object.material = Array.isArray(object.material) ? preservedMaterials : preservedMaterials[0];
       }
     });
@@ -724,7 +729,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     const daylight = currentDaylight;
     const light = property === 'moon' ? daylight * .38 : daylight;
-    sky.color.setRGB(.18 + .77 * light, .24 + .66 * light, .42 + .38 * light);
+    sky.color.setRGB(.24 + .71 * light, .24 + .66 * light, .46 + .34 * light);
     sky.intensity = .95 + light * 1.4;
     sun.intensity = .3 + light * 2.3;
     lamps.intensity = (estate ? 18 : 10) * (1 - daylight);

@@ -59,7 +59,7 @@
   padding: 3px; border: 1px solid #e2bc78; border-radius: 6px;
   background: #272d22; box-shadow: 0 4px 16px #19201780;
 }
-.arcade-gameplay-preview canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.arcade-gameplay-preview canvas { display: block; width: 100%; height: auto; }
 .arcade-info { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 15px; }
 .arcade-info h2 { margin: 0 0 4px; font: 400 clamp(21px, 3vw, 32px)/1.15 var(--serif); }
 .arcade-info p { margin: 0; color: #c7cdb7; line-height: 1.35; }

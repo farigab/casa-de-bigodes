@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { applyWatercolor } from './watercolorMaterial.ts';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { homePlan, islandCounter, verandaPosts, houseFeatures, homeWalls, type HouseFeatureId } from './house.ts';
 
@@ -22,8 +23,8 @@ export class Models {
   private croppedTextures: T.Texture[] = [];
 
   constructor() {
-    this.toonGradient.minFilter = T.NearestFilter;
-    this.toonGradient.magFilter = T.NearestFilter;
+    this.toonGradient.minFilter = T.LinearFilter;
+    this.toonGradient.magFilter = T.LinearFilter;
     this.toonGradient.generateMipmaps = false;
     this.toonGradient.needsUpdate = true;
   }
@@ -51,6 +52,7 @@ export class Models {
     let material = this.materials.get(color);
     if (!material) {
       material = new T.MeshToonMaterial({ color, gradientMap: this.toonGradient });
+      applyWatercolor(material);
       this.materials.set(color, material);
     }
     const mesh = new T.Mesh(geometry, material);

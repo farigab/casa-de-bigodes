@@ -214,6 +214,46 @@ function update(g:Game, input:{stack:Direction[];fire:boolean}) {
 }
 
 function rect(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,color:string){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+
+const paintScale = 3;
+const paintSize = WORLD * paintScale;
+let paperTexture: HTMLCanvasElement | undefined;
+
+function wash(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, light: string, shade: string) {
+  const pigment = ctx.createLinearGradient(x, y, x + w, y + h);
+  pigment.addColorStop(0, light);
+  pigment.addColorStop(1, shade);
+  ctx.fillStyle = pigment;
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function paintPaper(ctx: CanvasRenderingContext2D) {
+  if (!paperTexture) {
+    const paper = document.createElement('canvas');
+    paper.width = paper.height = 96;
+    const surface = paper.getContext('2d');
+    if (!surface) return;
+    const pixels = surface.createImageData(paper.width, paper.height);
+    let seed = 31;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const light = seed >>> 31;
+      pixels.data.set(light ? [246, 229, 186, (seed >>> 24) & 15] : [39, 28, 39, (seed >>> 24) & 15], i);
+    }
+    surface.putImageData(pixels, 0, 0);
+    paperTexture = paper;
+  }
+  const grain = ctx.createPattern(paperTexture, 'repeat');
+  if (!grain) return;
+  ctx.save();
+  ctx.resetTransform();
+  ctx.fillStyle = grain;
+  ctx.fillRect(0, 0, paintSize, paintSize);
+  ctx.restore();
+}
+
 function drawCat(ctx:CanvasRenderingContext2D,t:Tank) {
   if(!t.alive)return;
   if(t.born>0){if(Math.floor(t.born/6)%2===0){rect(ctx,t.x,t.y,16,16,'#fff');rect(ctx,t.x+3,t.y+3,10,10,'#111');rect(ctx,t.x+5,t.y+5,6,6,'#f9df50');}return;}
@@ -223,13 +263,13 @@ function drawCat(ctx:CanvasRenderingContext2D,t:Tank) {
   // Curled tail behind the body.
   rect(ctx,3,3,3,2,'#a84a20');rect(ctx,5,1,2,3,'#c86a2e');rect(ctx,4,0,3,2,'#e18a43');
   // Paws and orange body with cream markings.
-  rect(ctx,-5,-1,10,8,'#a84a20');rect(ctx,-4,-2,8,9,'#d87532');
+  wash(ctx,-5,-2,10,10,'#e5ac70','#9e583f');
   rect(ctx,-3,1,6,4,'#f1c98b');rect(ctx,-5,5+stride,3,3,'#d87532');rect(ctx,2,5-stride,3,3,'#d87532');
   rect(ctx,-5,7+stride,3,1,'#f4dfbb');rect(ctx,2,7-stride,3,1,'#f4dfbb');
   // Ears, head and a small readable face at the native 16px scale.
   rect(ctx,-6,-8,4,4,'#8e3b20');rect(ctx,2,-8,4,4,'#8e3b20');
   rect(ctx,-5,-8,3,3,'#e18a43');rect(ctx,3,-8,3,3,'#e18a43');
-  rect(ctx,-6,-6,12,8,'#c9662c');rect(ctx,-5,-6,10,7,'#ed994a');
+  wash(ctx,-6,-7,12,10,'#f5d29c','#c16c49');
   rect(ctx,-4,-5,2,2,'#f4d6a4');rect(ctx,2,-5,2,2,'#f4d6a4');
   rect(ctx,-3,-3,1,1,'#273026');rect(ctx,2,-3,1,1,'#273026');
   rect(ctx,-1,-1,3,2,'#f7e2be');rect(ctx,0,-1,1,1,'#53352a');
@@ -242,15 +282,15 @@ function drawRat(ctx:CanvasRenderingContext2D,t:Tank) {
   if(t.born>0){if(Math.floor(t.born/6)%2===0){rect(ctx,t.x,t.y,16,16,'#fff');rect(ctx,t.x+3,t.y+3,10,10,'#111');rect(ctx,t.x+5,t.y+5,6,6,'#f9df50');}return;}
   ctx.save();ctx.translate(t.x+8,t.y+8);ctx.rotate(directionAngle[t.dir]);
   const armor=t.kind===3?(t.hp===4?['#1c552c','#46b849','#a1e273']:t.hp===3?['#555329','#d4c74a','#f7e780']:t.hp===2?['#454a4c','#a8b1b1','#e2e7df']:['#561c20','#d4413d','#ff9180']):null;
-  const palettes=[['#4a3b36','#9a8378','#d9c4b0','#d98791'],['#4b4636','#b29a6d','#eddaa6','#d58a92'],['#343e43','#87999b','#d2dcce','#d7838a']];
+  const palettes=[['#574351','#a68d93','#e7ccc4','#c68692'],['#594b42','#b4a17c','#f1dbad','#c99093'],['#424c65','#8c9eb3','#dce0df','#c8879c']];
   const [outline,fur,light,ear]=armor?['#30352d',armor[1],armor[2],'#d4878a']:palettes[t.kind];
   const stride=t.moving&&Math.floor(performance.now()/90)%2===0?1:0;
   // Thin curling tail, hind paws and rounded mouse body.
   rect(ctx,4,3,2,3,'#ca8184');rect(ctx,5,5,3,2,'#ca8184');rect(ctx,7,5,2,2,'#e49a9c');
-  rect(ctx,-4,1,8,6,outline);rect(ctx,-3,0,6,6,fur);rect(ctx,-4,5+stride,3,2,light);rect(ctx,2,5-stride,3,2,light);
+  wash(ctx,-5,0,10,8,fur,outline);rect(ctx,-4,5+stride,3,2,light);rect(ctx,2,5-stride,3,2,light);
   // Large ears make the silhouette read as a mouse from every direction.
-  rect(ctx,-7,-8,5,5,outline);rect(ctx,2,-8,5,5,outline);rect(ctx,-6,-8,3,3,ear);rect(ctx,3,-8,3,3,ear);
-  rect(ctx,-6,-6,12,8,outline);rect(ctx,-5,-6,10,7,fur);rect(ctx,-4,-5,3,3,light);rect(ctx,2,-5,3,3,light);
+  wash(ctx,-7,-8,5,5,ear,outline);wash(ctx,2,-8,5,5,ear,outline);
+  wash(ctx,-6,-7,12,10,fur,outline);wash(ctx,-4,-5,4,4,light,fur);wash(ctx,1,-5,4,4,light,fur);
   rect(ctx,-3,-4,1,1,'#d6403d');rect(ctx,3,-4,1,1,'#d6403d');
   rect(ctx,-2,-1,4,2,light);rect(ctx,-1,-1,2,1,'#d8858b');
   rect(ctx,-7,-1,2,1,'#ece0ca');rect(ctx,5,-1,2,1,'#ece0ca');
@@ -259,12 +299,18 @@ function drawRat(ctx:CanvasRenderingContext2D,t:Tank) {
   ctx.restore();
 }
 function draw(ctx:CanvasRenderingContext2D,g:Game) {
-  ctx.imageSmoothingEnabled=false;rect(ctx,0,0,WORLD,WORLD,'#050607');
+  ctx.setTransform(paintScale, 0, 0, paintScale, 0, 0);
+  const ground = ctx.createRadialGradient(WORLD * .42, WORLD * .35, 4, WORLD * .5, WORLD * .5, WORLD * .7);
+  ground.addColorStop(0, '#514c48');
+  ground.addColorStop(.55, '#393d41');
+  ground.addColorStop(1, '#242a3a');
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 0, WORLD, WORLD);
   for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){
     const tile=g.terrain[y*GRID+x],px=x*CELL,py=y*CELL;
-    if(tile==='B'){rect(ctx,px,py,4,4,'#a95428');rect(ctx,px,py,4,1,'#d28140');if(py%8===7)rect(ctx,px,py,4,1,'#48291d');if((Math.floor(py/8)%2===0?px%8===7:px%8===3))rect(ctx,px,py,1,4,'#48291d');}
-    else if(tile==='S'){rect(ctx,px,py,4,4,'#7d8280');rect(ctx,px,py,3,3,'#d7d9d4');rect(ctx,px+1,py+1,2,2,'#edece5');}
-    else if(tile==='W'){rect(ctx,px,py,4,4,'#172c43');if((x+y)%3===0)rect(ctx,px+1,py+1,2,1,'#4c91b7');}
+    if(tile==='B'){rect(ctx,px,py,4,4,(x+y)%3===0?'#b87d61':'#a56e59');rect(ctx,px,py,4,1,'#d39d76');if(x%2===y%2)rect(ctx,px+3,py+1,1,3,'#705052');}
+    else if(tile==='S'){rect(ctx,px,py,4,4,'#78848c');wash(ctx,px,py,4,4,'#e0dbbe','#929da5');}
+    else if(tile==='W'){rect(ctx,px,py,4,4,'#436280');if((x+y)%3===0)wash(ctx,px,py+1,4,2,'#9cb9bc','#577b94');}
     else if(tile==='I'){rect(ctx,px,py,4,4,'#b7d2d0');rect(ctx,px+1,py+1,2,1,'#e8f5e9');}
   }
   const bx=96,by=192;
@@ -277,6 +323,7 @@ function draw(ctx:CanvasRenderingContext2D,g:Game) {
   for(const s of g.shots){rect(ctx,s.x,s.y,4,4,s.player?'#f7edac':'#ef7055');rect(ctx,s.x+1,s.y+1,2,2,'#fff');}
   for(const p of g.powers){if(p.ttl>300||p.ttl%12<6){rect(ctx,p.x,p.y,16,16,'#20211e');rect(ctx,p.x+1,p.y+1,14,14,powerInfo[p.kind].color);ctx.fillStyle='#151612';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(powerInfo[p.kind].icon,p.x+8,p.y+8);}}
   for(const b of g.blasts){const size=b.size*(1-b.ttl/20);rect(ctx,b.x-size/2,b.y-size/2,size,size,b.ttl%4<2?'#ffe66c':'#f27830');}
+  paintPaper(ctx);
 }
 
 const keyDirection:Record<string,Direction>={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
@@ -288,7 +335,7 @@ export function TankPreview() {
     const context = canvas.current?.getContext('2d');
     if (context) draw(context, makeLevel(0, { lives: 3, score: 0, weapon: 0 }));
   }, []);
-  return <canvas ref={canvas} width={WORLD} height={WORLD} role="img" aria-label="Prévia da arena de Meow City em pixel art" />;
+  return <canvas ref={canvas} width={paintSize} height={paintSize} role="img" aria-label="Prévia da arena ilustrada de Meow City" />;
 }
 
 export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect)=>void; onExit:()=>void}) {
@@ -356,7 +403,7 @@ export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect
       </div></header>
     <div className="battle-layout"><div className="battle-console">
       <div className="battle-hud"><span>FASE <b>{String(hud.level).padStart(2,'0')}</b></span><span>INIMIGOS <b>{String(hud.remaining).padStart(2,'0')}</b></span><span>VIDAS <b>{String(hud.lives).padStart(2,'0')}</b></span><strong>{formatScore(hud.score)}</strong></div>
-      <div className="battle-board"><canvas ref={canvasRef} width={WORLD} height={WORLD} role="img" aria-label="Arena Meow City em pixel art" />
+      <div className="battle-board"><canvas ref={canvasRef} width={paintSize} height={paintSize} role="img" aria-label="Arena ilustrada de Meow City" />
         {phase!=='play'&&<div className="battle-result">
           <strong>{phase==='menu'?'MEOW CITY':phase==='paused'?'PAUSADO':phase==='transition'?`FASE ${hud.level+1}`:phase==='win'?'VITÓRIA':'FIM DE JOGO'}</strong>
           <span>{phase==='menu'?'Proteja a águia e impeça os ratos de invadir.':phase==='paused'?'Pressione P ou Esc para continuar.':phase==='transition'?'Prepare-se para a próxima fase.':phase==='win'?`Duas fases concluídas · ${formatScore(hud.score)} pontos`:'A base foi perdida ou suas vidas acabaram.'}</span>

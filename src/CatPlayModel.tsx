@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as T from 'three';
+import { applyWatercolor } from './watercolorMaterial.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -92,7 +93,11 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
         if (object instanceof T.Mesh) {
           object.castShadow = true;
           const materials = Array.isArray(object.material) ? object.material : [object.material];
-          const clones = materials.map(material => material.clone());
+          const clones = materials.map(material => {
+            const painted = material.clone();
+            applyWatercolor(painted);
+            return painted;
+          });
           object.material = Array.isArray(object.material) ? clones : clones[0];
         }
       });
