@@ -206,8 +206,8 @@ function AchievementShelf({ game }: { game: GameState }) {
   return <details className="achievement-shelf">
     <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <strong>{completed} de {achievements.length} floresceram</strong></summary>
-    <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id}>
-      <span className="achievement-mark" aria-hidden="true">{item.complete ? '✦' : '·'}</span>
+    <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
+      <span className="achievement-art" aria-hidden="true" />
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
         <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
