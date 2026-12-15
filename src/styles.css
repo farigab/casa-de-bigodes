@@ -260,8 +260,8 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .sprite--catalog { background-image: url('./assets/catalogo.webp'); background-size: 500% 200%; }
 .sprite--extra { background-image: url('./assets/objetos-extra.svg'); background-size: 300% 200%; }
 .sprite--interactive { background-image: url('./assets/catalogo-3d.png'); background-size: 400% 200%; }
-.sprite--painted-furniture { background-size: 400% 600%; }
-.sprite--painted-cat { background-image: url('./assets/cats-new-painted.png'); background-size: 200% 100%; }
+.sprite--painted-furniture { background-size: 400% 600%; mix-blend-mode: multiply; }
+.sprite--painted-cat { background-size: 400% 200%; }
 .text-button { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; border: 0; background: none; color: var(--green); font-weight: bold; }
 .text-button:hover { text-decoration: underline; }
 .text-button svg { width: 15px; height: 15px; }
@@ -1068,8 +1068,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .context-portrait .sprite { width: min(146px, 90%); }
 .context-portrait .cat-model-preview { width: min(100%, 160px); height: min(100%, 160px); }
 .cat-model-preview { display: block; width: 100%; height: 100%; background-repeat: no-repeat; background-size: 300% 200%; }
-.cat-model-preview--walk { animation: cat-walk-frames .5s steps(4, end) infinite; }
-@keyframes cat-walk-frames { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+.cat-model-preview--walk { animation: watercolor-cat-step .5s ease-in-out infinite alternate; }
+@keyframes watercolor-cat-step { to { transform: translateY(-3px) rotate(1deg); } }
 .cat-model-fallback { display: grid; width: 100%; height: 100%; place-items: center; color: var(--muted); font: 400 16px var(--serif); }
 .context-close {
   position: absolute; top: 28px; right: 21px; display: grid; place-items: center; width: 44px; height: 44px;

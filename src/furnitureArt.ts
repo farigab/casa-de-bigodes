@@ -1,4 +1,4 @@
-import furnitureAtlas from './assets/furniture-painted.png';
+import furnitureAtlas from './assets/furniture-watercolor.png';
 import type { FurnitureId } from './catalog.ts';
 
 export { furnitureAtlas };

@@ -1,7 +1,12 @@
 import type { CSSProperties } from 'react';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { furnitureAtlas, furnitureCell } from './furnitureArt.ts';
-import { isNewCat } from './catArt.ts';
+import { catSpriteAtlas } from './catArt.ts';
+
+const catCells = {
+  canela: [0, 0], nina: [1, 0], bento: [2, 0], eclipse: [3, 0],
+  nuvem: [0, 1], pingo: [1, 1], moka: [2, 1], salem: [3, 1],
+} satisfies Record<CatId, [number, number]>;
 
 const original = {
   canela: '0% 0%', nina: '50% 0%', scratcher: '100% 0%',
@@ -29,18 +34,19 @@ export function hasPoseSheet(id: CatId) {
 
 export function artFor(id: CatId | FurnitureId) {
   const paintedFurniture = Object.hasOwn(furnitureCell, id);
-  const paintedCat = isNewCat(id as CatId);
+  const paintedCat = Object.hasOwn(catCells, id);
   const fromExtra = Object.hasOwn(extra, id);
   const fromCatalog = Object.hasOwn(catalog, id);
   const fromInteractive = Object.hasOwn(interactive, id);
-  const [catColumn] = paintedCat ? (id === 'moka' ? [0, 0] : [1, 0]) : [0, 0];
+  const [catColumn, catRow] = paintedCat ? catCells[id as CatId] : [0, 0];
   const [furnitureColumn, furnitureRow] = paintedFurniture ? furnitureCell[id as FurnitureId] : [0, 0];
   const position = paintedFurniture ? `${furnitureColumn * 100 / 3}% ${furnitureRow * 20}%`
-    : paintedCat ? `${catColumn * 100}% 0%`
+    : paintedCat ? `${catColumn * (100 / 3)}% ${catRow * 100}%`
     : fromInteractive ? interactive[id as keyof typeof interactive] : fromExtra ? extra[id as keyof typeof extra]
     : fromCatalog ? catalog[id as keyof typeof catalog] : original[id as keyof typeof original];
   return { fromCatalog, fromExtra, fromInteractive, paintedFurniture, paintedCat,
-    style: { '--sprite-position': position, ...(paintedFurniture ? { backgroundImage: `url("${furnitureAtlas}")` } : {}) } as CSSProperties };
+    style: { '--sprite-position': position, ...(paintedFurniture ? { backgroundImage: `url("${furnitureAtlas}")` }
+      : paintedCat ? { backgroundImage: `url("${catSpriteAtlas}")`, backgroundSize: '400% 200%' } : {}) } as CSSProperties };
 }
 
 export function Sprite({ id, className = '' }: { id: CatId | FurnitureId; className?: string }) {
