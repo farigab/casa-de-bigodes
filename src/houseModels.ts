@@ -652,6 +652,27 @@ export function makeHouse(m: Models) {
     m.orb(g, '#7e9b5e', x, .16, z, .50, .45, .42);
     m.orb(g, '#9db470', x - .23, .40, z + .13, .28, .36, .28);
   }
+  // Garden walk: a gentle stepping-stone trail connects the open doorway to the pond.
+  const gardenPath: Array<[number, number, number]> = [
+    [.25, 5.92, .36], [.95, 6.16, .34], [1.68, 6.04, .38], [2.36, 6.23, .34],
+    [3.05, 6.04, .38], [3.77, 6.19, .35], [4.48, 5.94, .38], [5.13, 5.72, .32],
+  ];
+  gardenPath.forEach(([x, z, size], index) => {
+    const stone = m.box(g, index % 2 ? '#d8c9a8' : '#e4d7bb', x, .035, z, size, .07, size * .76);
+    stone.rotation.y = index % 2 ? -.14 : .11;
+  });
+  // A small arbor frames the garden exit and gives the lawn a clear landmark.
+  for (const x of [-.45, .45]) {
+    m.box(g, '#8b7453', x, 1.06, 6.83, .12, 2.05, .12);
+    m.orb(g, '#78945f', x, 2.03, 6.83, .35, .31, .34);
+  }
+  m.box(g, '#9b8059', 0, 2.02, 6.83, 1.05, .13, .13);
+  for (const x of [-.25, 0, .25]) m.orb(g, '#e2a2a0', x, 1.95, 6.83, .11, .10, .10);
+  // Warm low garden lights make the outdoor area feel welcoming at a glance.
+  for (const [x, z] of [[1.35, 5.33], [4.25, 4.86], [7.58, 2.8]]) {
+    m.disc(g, '#826849', x, .37, z, .055, .62, .055);
+    m.orb(g, '#f7dda1', x, .72, z, .17, .18, .17);
+  }
   g.userData.featureReact = featureReact;
   return g;
 }
