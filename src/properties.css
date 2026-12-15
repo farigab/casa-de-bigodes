@@ -1,0 +1,41 @@
+.estates { max-width: 1160px; margin: 18px auto 54px; color: var(--green); }
+.estates h1 { font: 400 clamp(34px, 5vw, 58px)/1.15 var(--serif); }
+.estates p { margin: 8px 0; color: var(--muted); line-height: 1.45; }
+.estate-grid { display: grid; grid-template-columns: 270px minmax(0,1fr); gap: 24px; margin-top: 24px; }
+.estate-list { display: grid; align-content: start; gap: 8px; }
+.estate-list button { display: flex; align-items: center; gap: 14px; text-align: left; padding: 17px; background: var(--paper); border: 1px solid #dedaca; border-radius: 19px; font: 400 20px/1.2 var(--serif); }
+.estate-list button:hover { border-color: var(--green); }
+.estate-list button[aria-pressed=true] { background: var(--green); color: var(--paper); }
+.estate-list i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 3px #ffffff50; flex: none; }
+.estate-list small { display: block; margin-top: 5px; font: 500 13px Karla,sans-serif; }
+.estate-view { min-width: 0; background: var(--paper); border-radius: 26px; overflow: hidden; }
+.estate-map { position: relative; }
+.estate-map .world-toolbar { position: static; margin: 8px auto 0; }
+.estate-map .world-stage { border: 0; margin: 0; height: clamp(315px, 48svh, 540px); background: #f1eddf; box-shadow: none; }
+.estate-map .world-stage--plan { height: auto; }
+.estate-map .world-zoom { right: 12px; bottom: 12px; }
+.estate-map .world-canvas canvas { cursor: default; touch-action: pan-y !important; }
+.estate-info { padding: 20px 24px 24px; }
+.estate-info h2 { font: 400 30px/1.1 var(--serif); }
+.estate-info progress { display: block; width: 100%; height: 9px; accent-color: var(--green); }
+.estate-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.estate-actions button:disabled { opacity: .7; }
+.estate-map [data-property=tree], .main--home .world-stage[data-property=tree] { background: radial-gradient(ellipse, #c3d897, transparent 72%); }
+.estate-map [data-property=island], .main--home .world-stage[data-property=island] { background: radial-gradient(ellipse, #8fdad6, transparent 72%); }
+.estate-map [data-property=moon], .main--home .world-stage[data-property=moon] { background: radial-gradient(ellipse, #7c719f, transparent 72%); }
+.estate-map [data-property=village], .main--home .world-stage[data-property=village] { background: radial-gradient(ellipse, #f4c597, transparent 72%); }
+@media (max-width: 840px) {
+  .estate-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+  .estate-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+  .estate-list button { padding: 10px; gap: 7px; font-size: 16px; border-radius: 13px; }
+  .estate-list i { width: 8px; height: 8px; }
+  .estate-list small { font-size: 11px; }
+  .estate-list button:first-child { grid-column: 1/-1; }
+  .estate-map .world-stage:not(.world-stage--plan) { height: clamp(260px, 76vw, 430px); }
+  .estate-map .world-areas { justify-content: center; }
+  .estate-info { padding: 16px; font-size: 14px; }
+}
+@media (max-width: 440px) {
+  .app--house .home-nav { flex-wrap: wrap; border-radius: 23px; }
+  .app--house .home-nav button { flex: 1 0 23%; min-height: 40px; font-size: 13px; }
+}

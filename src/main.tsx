@@ -10,9 +10,11 @@ import {
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
+import { PropertyShop } from './PropertyShop.tsx';
+import { currentProperty, properties } from './properties.ts';
 import { HouseMap } from './HouseMap.tsx';
 import { CatPlayDialog } from './CatPlayDialog.tsx';
-import { areas, houseFeatures, slotById, type AreaId, type HouseView } from './house.ts';
+import { areas, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { CatModelPreview } from './CatModelPreview.tsx';
@@ -703,7 +705,7 @@ function App() {
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
-  const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'cafe'>('house');
+  const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'cafe' | 'properties'>('house');
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
   const [zoom, setZoom] = useState(1);
@@ -818,7 +820,7 @@ function App() {
   function navigateMap(next: HouseView) {
     setView(next);
     setInspection(null);
-    if (next === 'all') setZoom(1);
+    setZoom(next === 'all' ? 1 : 1.85);
   }
 
   async function select(item: FurnitureId) {
@@ -874,8 +876,8 @@ function App() {
     if (choice.kind === 'feature') {
       setFurnitureRequest({ feature: choice.id, nonce: Date.now() });
       setInspection(null);
-      setStatus(`${houseFeatures[choice.id].name} · um gato foi explorar.`);
-      setFeedback({ at: Date.now(), text: `${houseFeatures[choice.id].name}: um gato vai até lá interagir.` });
+      setStatus(`${properties[currentProperty(game)][choice.id]} · um gato foi explorar.`);
+      setFeedback({ at: Date.now(), text: `${properties[currentProperty(game)][choice.id]}: um gato vai até lá interagir.` });
     }
     else if (choice.kind === 'area') navigateMap(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
@@ -1000,7 +1002,7 @@ function App() {
               <i aria-hidden="true" style={{ '--level-progress': `${progress.next ? (progress.points - progress.start) / (progress.next - progress.start) * 100 : 100}%` } as CSSProperties} />
               <span><strong>Nível {progress.level}</strong>{remaining ? ` · ${remaining} ${remaining === 1 ? 'cena' : 'cenas'} para o próximo` : ' · Nível máximo'}</span>
             </div>}
-            {(atHome || screen === 'catalog') && <div className="wallet">
+            {(atHome || screen === 'catalog' || screen === 'properties') && <div className="wallet">
               {atHome && !decorating && !panel && <span className="wallet-level">Nv {progress.level} · </span>}
               <span className="coin" aria-hidden="true"><Icon name="paw" /></span>
               <strong>{number.format(game.coins)} moedas</strong>
@@ -1029,7 +1031,7 @@ function App() {
                 : <p>Toque num móvel para convidar um gato a usá-lo, ou num gato para cuidar dele.</p>}
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
-              <HouseMap game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
+              <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 taskMode={taskMode && !panel && !welcome && !recap} taskKind={taskKind} now={now} onTaskMode={setTaskMode} onTaskKind={setTaskKind}
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
@@ -1062,6 +1064,7 @@ function App() {
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
               <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}>Casa</button>
+              <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}>Mapas</button>
               <button type="button" onClick={toggleEditing}>Decorar</button>
               <button type="button" onClick={() => changeTab('catalog')}>Catálogo</button>
               <button type="button" onClick={() => changeTab('cats')}>Gatos</button>
@@ -1071,7 +1074,17 @@ function App() {
           </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}
           </nav>}
-        </> : screen === 'catalog' ? <>
+        </> : screen === 'properties' ? <PropertyShop game={game} onMove={async (id, buying) => {
+          const result = await dispatch({ type: buying ? 'buy-property' : 'move-home', id });
+          if (!result) return false;
+          setRooms({});
+          setTaskMode(false);
+          setFeedback(null);
+          navigateMap('all');
+          changeTab('house');
+          audio.play('adopt');
+          return true;
+        }} /> : screen === 'catalog' ? <>
           <div className="catalog-heading"><h1>Um cantinho a mais</h1></div>
           {primaryCatalog.length > 0 && <div className="catalog-grid">{primaryCatalog.map((id, index) => <FurnitureCard
             key={id} id={id} featured={index === 0} game={game} onClick={() => inspect({ kind: 'item', id })} />)}</div>}

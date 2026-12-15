@@ -52,6 +52,10 @@ export const houseFeatures = {
   flowerbed: { name: 'Canteiro de flores', x: 6.58, z: 1.02, width: 1.45, depth: 1.04, height: .82 },
   pond: { name: 'Lago', x: 5.55, z: 5.52, width: 1.12, depth: .67, height: .48 },
 } as const;
+export const estateFeatures = {
+  flowerbed: { ...houseFeatures.flowerbed, x: 4, z: 2.3 },
+  pond: { ...houseFeatures.pond, x: 4, z: 4.95, width: 1.62, depth: 1.06, height: 1 },
+};
 export type HouseFeatureId = keyof typeof houseFeatures;
 export const houseWalls: Obstacle[] = [
   { x: -6.15, z: 0, halfWidth: 1.85, halfDepth: .11 },

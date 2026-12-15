@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { makeEstate, elevation } from './estateModels.ts';
+import { properties, type PropertyId } from './properties.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -15,7 +17,7 @@ import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
-import { areaIds, areas, houseFeatures, slotById, slots, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
+import { areaIds, areas, estateFeatures, houseFeatures, slotById, slots, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseStyle, type CatPose } from './catArt.ts';
@@ -48,7 +50,7 @@ function nextRandom(actor: Actor) {
   return actor.randomSeed / 0x1_0000_0000;
 }
 
-export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void, onRoom: (id: CatId, area: AreaId) => void) {
+export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void, onRoom: (id: CatId, area: AreaId) => void, property: PropertyId = 'home', preview = false) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
@@ -73,11 +75,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   const model = new Models();
   const scene = new T.Scene();
-  const house = makeHouse(model);
+  const estate = property !== 'home';
+  const features = estate ? estateFeatures : houseFeatures;
+  const theme = properties[property];
+  const heightAt = (z: number) => elevation(property, z);
+  const house = property === 'home' ? makeHouse(model) : makeEstate(model, property);
   scene.add(house);
   const featureTargets = new T.Group();
   for (const id of ['flowerbed', 'pond'] as const) {
-    const feature = houseFeatures[id];
+    const feature = features[id];
     const hitbox = new T.Mesh(model.trackGeometry(new T.BoxGeometry(feature.width, feature.height, feature.depth)),
       model.trackMaterial(new T.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false, depthWrite: false })));
     hitbox.position.set(feature.x, feature.height / 2, feature.z);
@@ -87,7 +93,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     featureTargets.add(hitbox);
   }
   scene.add(featureTargets);
-  scene.add(new T.HemisphereLight('#fff6e1', '#7e927a', 2.3));
+  const sky = new T.HemisphereLight('#fff6e1', '#7e927a', 2.3);
+  scene.add(sky);
+  const lamps = new T.PointLight('#ffae50', 0, 10);
+  lamps.position.set(2, 3, -4);
+  if (estate) scene.add(lamps);
   const sun = new T.DirectionalLight('#ffe7bb', 2.6);
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
@@ -149,7 +159,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   for (const slot of slots) {
     const marker = new T.Group();
-    marker.position.set(slot.x, .065, slot.z);
+    marker.position.set(slot.x, heightAt(slot.z) + .065, slot.z);
     marker.userData.pick = { kind: 'slot', id: slot.id } satisfies MapPick;
     model.disc(marker, slot.feature === 'sun' ? '#ffce78' : '#eaf1db', 0, 0, 0, .38, .035);
     model.disc(marker, '#8cae76', 0, .025, 0, .29, .026);
@@ -186,11 +196,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         model3d.userData.pick = { kind: 'item', id } satisfies MapPick;
         physical.set(id, model3d);
       }
-      model3d.position.set(slot.x, 0, slot.z);
+      model3d.position.set(slot.x, heightAt(slot.z), slot.z);
       props.set(id, model3d);
       scene.add(model3d);
     }
-    obstacles = houseObstacles(game.layout);
+    obstacles = houseObstacles(game.layout, estate);
   }
 
   function attachCatModel(actor: Actor) {
@@ -266,7 +276,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     hitArea.material = model.trackMaterial(new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     hitArea.castShadow = false;
     hitArea.receiveShadow = false;
-    scene.add(cat.root);
+    scene.add(new T.Group().add(cat.root));
     const actor: Actor = { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes),
       velocity: { x: 0, z: 0 }, decisionAt: 0, giveUpAt: 0, crossed: false,
       randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
@@ -301,8 +311,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function closestFeatureVisit(actor: Actor, featureId: HouseFeatureId) {
-    const feature = houseFeatures[featureId];
-    const item = featureId === 'pond' ? 'water' : 'grass';
+    const feature = features[featureId];
+    const item = property === 'island' || (property === 'moon' && featureId === 'flowerbed') ? 'toy'
+      : featureId === 'pond' && property !== 'moon' ? 'water' : 'grass';
     const center = { x: feature.x, z: feature.z };
     const gap = .42;
     const visits: HouseVisit[] = [
@@ -466,10 +477,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.figure.dataset.facing = facesLeft ? 'left' : 'right';
       actor.figure.style.transform = `scaleX(${facesLeft ? -1 : 1})`;
     }
-    const featureActivity = visit?.feature === 'pond' ? 'Bebendo água do lago'
-      : visit?.feature === 'flowerbed' ? 'Farejando as flores' : undefined;
+    const featureActivity = visit?.feature === 'pond' ? theme.drink
+      : visit?.feature === 'flowerbed' ? theme.activity : undefined;
     const label = use ? (featureActivity ?? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity))
-      : visit && destination.requested ? `A caminho · ${visit.feature ? houseFeatures[visit.feature].name : furniture[visit.item].name}` : '';
+      : visit && destination.requested ? `A caminho · ${visit.feature ? theme[visit.feature] : furniture[visit.item].name}` : '';
     const name = catName(options?.game, actor.id);
     const caption = label ? `${name} · ${label}` : name;
     if (actor.label.textContent !== caption) actor.label.textContent = caption;
@@ -587,7 +598,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus, factor);
     scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
-    const extent = Math.max(14.5, 21.3 / ratio) / scale;
+    lookAt.y = estate ? 1.54 + heightAt(-2) * .5 * (1 - focus) + (heightAt(cameraArea?.z ?? 0) - .8) * focus : .14;
+    const extent = (estate ? Math.max(19.5 + heightAt(-2) * 1.55, 27 / ratio) : Math.max(14.5, 21.3 / ratio)) / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
@@ -618,7 +630,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     resolveCatContacts();
     for (const actor of actors.values()) {
-      const { x, y, z } = actor.root.position;
+      const { x, z } = actor.root.position;
+      actor.root.parent!.position.y = heightAt(z);
+      const y = actor.root.position.y + heightAt(z);
       const room = z < 0 ? (x < 0 ? 'kitchen' : 'bedroom') : (x < 0 ? 'living' : 'garden');
       if (room !== actor.room) {
         actor.room = room;
@@ -641,7 +655,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     for (const id of ['flowerbed', 'pond'] as const) featureReact[id]?.(reduce.matches ? 0 : time, !reduce.matches && activeFeatures.has(id));
     if (hoveredCat) {
       catHighlight.position.copy(hoveredCat.root.position);
-      catHighlight.position.y += .025;
+      catHighlight.position.y += heightAt(catHighlight.position.z) + .025;
     }
     if (options?.editing) {
       for (const [id, marker] of placements) {
@@ -653,9 +667,27 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         }
       }
     }
+    if (estate) {
+      const daylight = reduce.matches ? .75 : .5 - .5 * Math.cos(Date.now() / 600000 * Math.PI * 2);
+      const light = property === 'moon' ? daylight * .38 : daylight;
+      sky.color.setRGB(.42 + .58 * light, .51 + .4 * light, .96 - .21 * light);
+      sky.intensity = 1.45 + light * .85;
+      sun.intensity = .65 + light * 1.95;
+      lamps.intensity = 18 * (1 - light);
+    }
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(animate);
+
+  function intersectFloor() {
+    floor.constant = 0;
+    if (!ray.ray.intersectPlane(floor, hit)) return false;
+    // Orthographic rays move one unit along z per unit of height.
+    const rise = heightAt(-2);
+    const rampHeight = clamp((1 - hit.z) * rise / (2 + rise), 0, rise);
+    floor.constant = -rampHeight;
+    return !!ray.ray.intersectPlane(floor, hit);
+  }
 
   function click(event: PointerEvent) {
     if (!options || event.button !== 0) return;
@@ -665,7 +697,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       : houseTargets();
     const pick = pickTarget(objects);
     if (pick) { onPick(pick); return; }
-    if (!ray.ray.intersectPlane(floor, hit)) return;
+    if (!intersectFloor()) return;
     if (!options.editing && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
       const id = areaIds.find(id => Math.abs(areas[id].x - hit.x) < 4 && Math.abs(areas[id].z - hit.z) < 3.5);
       if (id && id !== options.view) onPick({ kind: 'area', id });
@@ -772,7 +804,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       refreshPlacements();
     }
     setPointerRay(event.clientX, event.clientY);
-    if (!ray.ray.intersectPlane(floor, hit)) return;
+    if (!intersectFloor()) return;
     let nearest: SlotId | undefined;
     let nearestDistance = Infinity;
     for (const slot of slots) {
@@ -783,9 +815,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     drag.target = nearestDistance < 1 ? nearest : undefined;
     if (drag.target) {
       const destination = slotById.get(drag.target)!;
-      drag.root.position.set(destination.x, 0, destination.z);
+      drag.root.position.set(destination.x, heightAt(destination.z), destination.z);
     } else {
-      drag.root.position.set(clamp(hit.x, -8, 8), 0, clamp(hit.z, -7, 7));
+      drag.root.position.set(clamp(hit.x, -8, 8), heightAt(hit.z), clamp(hit.z, -7, 7));
     }
     refreshPlacements();
   }
@@ -796,7 +828,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     drag = undefined;
     window.clearTimeout(finished.hold);
     if (finished.cancelled) return;
-    finished.root.position.set(slotById.get(finished.source)!.x, 0, slotById.get(finished.source)!.z);
+    finished.root.position.set(slotById.get(finished.source)!.x, heightAt(slotById.get(finished.source)!.z), slotById.get(finished.source)!.z);
     refreshPlacements();
     if (finished.active && finished.target) onPick({ kind: 'move', item: finished.item, slot: finished.target });
     else if (!finished.active && finished.startedInEdit) onPick({ kind: 'slot', id: finished.source });
@@ -806,15 +838,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   function pointerCancel(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId) return;
     window.clearTimeout(drag.hold);
-    drag.root.position.set(slotById.get(drag.source)!.x, 0, slotById.get(drag.source)!.z);
+    drag.root.position.set(slotById.get(drag.source)!.x, heightAt(slotById.get(drag.source)!.z), slotById.get(drag.source)!.z);
     drag = undefined;
     refreshPlacements();
   }
 
-  renderer.domElement.addEventListener('pointerdown', pointerDown);
+  if (!preview) renderer.domElement.addEventListener('pointerdown', pointerDown);
   renderer.domElement.addEventListener('pointermove', pointerMove);
   renderer.domElement.addEventListener('pointerleave', pointerLeave);
-  renderer.domElement.addEventListener('pointerup', pointerUp);
+  if (!preview) renderer.domElement.addEventListener('pointerup', pointerUp);
   renderer.domElement.addEventListener('pointercancel', pointerCancel);
 
   return {

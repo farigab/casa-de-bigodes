@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { currentProperty } from './properties.ts';
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
 import type { HouseRequest } from './furnitureUse.ts';
@@ -7,7 +8,7 @@ import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 
 type Props = {
-  game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
+  preview?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: HouseRequest | null;
   taskMode: boolean; taskKind: OfflineTaskKind; now: number;
   onTaskMode: (enabled: boolean) => void; onTaskKind: (kind: OfflineTaskKind) => void;
@@ -23,7 +24,8 @@ function scaleZoom(zoom: number, factor: number) {
   return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
 }
 
-export function HouseMap({ game, view, zoom, editing, selected, request, taskMode, taskKind, now, onTaskMode, onTaskKind, onView, onPick, onRoom, onZoom }: Props) {
+export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, taskMode, taskKind, now, onTaskMode, onTaskKind, onView, onPick, onRoom, onZoom }: Props) {
+  const property = currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
@@ -60,7 +62,7 @@ export function HouseMap({ game, view, zoom, editing, selected, request, taskMod
     host.addEventListener('webglcontextlost', onLost, true);
     void import('./houseWorld.ts').then(({ createHouseWorld }) => {
       if (!active) return;
-      world.current = createHouseWorld(host, choice => pickRef.current(choice), onRoom);
+      world.current = createHouseWorld(host, choice => pickRef.current(choice), onRoom, property, preview);
       world.current.sync(optionsRef.current);
       setMode('3d');
     }).catch(() => {
@@ -75,7 +77,7 @@ export function HouseMap({ game, view, zoom, editing, selected, request, taskMod
       world.current?.dispose();
       world.current = undefined;
     };
-  }, [onRoom]);
+  }, [onRoom, property, preview]);
 
   useEffect(() => {
     const host = mount.current;
@@ -99,7 +101,7 @@ export function HouseMap({ game, view, zoom, editing, selected, request, taskMod
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
       </div>
-      {!editing && game.residents.length > 0 && <div className={`world-task-tools${taskMode ? ' world-task-tools--active' : ''}`}>
+      {!preview && !editing && game.residents.length > 0 && <div className={`world-task-tools${taskMode ? ' world-task-tools--active' : ''}`}>
         <button type="button" className="world-task-toggle" aria-pressed={taskMode} onClick={() => onTaskMode(!taskMode)}>
           {taskMode ? 'Fechar tarefas' : 'Delegar tarefa'}
         </button>
@@ -129,7 +131,7 @@ export function HouseMap({ game, view, zoom, editing, selected, request, taskMod
       </div>
       </section>}
     </div>
-    <div className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
+    <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
       {mode === 'loading' && <p className="world-loading" role="status">Montando a casa…</p>}
       {mode === 'plan' && <div className="world-plan" aria-label="Planta interativa da casa">
@@ -140,7 +142,7 @@ export function HouseMap({ game, view, zoom, editing, selected, request, taskMod
           <div className="plan-slots">
             {slots.filter(slot => slot.area === area).map(slot => {
               const item = game.layout[slot.id];
-              const enabled = editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
+              const enabled = preview ? false : editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
               const label = item ? furniture[item].name : slot.name;
               const invited = !editing && item && request && 'item' in request && request.item === item ? catName(game, request.cat) : '';
               return <button type="button" key={slot.id} disabled={!enabled} data-invited={!!invited || undefined}

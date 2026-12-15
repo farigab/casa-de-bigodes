@@ -4,6 +4,7 @@ import {
   type CatGenes,
 } from './catalog.ts';
 import { slotById } from './house.ts';
+import { currentProperty, ownsProperty, properties, propertyIds, propertyLayout, type PropertyId } from './properties.ts';
 
 export const CYCLE_MS = 30_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
@@ -56,6 +57,9 @@ export type GameState = {
   cycle: number;
   owned: FurnitureId[];
   layout: Layout;
+  property?: PropertyId;
+  otherHomes?: Partial<Record<PropertyId, Layout>>;
+  bonusRemainder?: number;
   attributes: CatPoints;
   affection: CatPoints;
   album: Partial<Record<SceneId, number>>;
@@ -80,6 +84,8 @@ export type CareAction = { type: 'care'; cat: CatId } & (
   | { activity: 'explore'; item: FurnitureId }
 );
 export type GameAction =
+  | { type: 'buy-property'; id: PropertyId }
+  | { type: 'move-home'; id: PropertyId }
   | { type: 'buy'; item: FurnitureId }
   | { type: 'place'; item: FurnitureId; slot: SlotId }
   | { type: 'store'; item: FurnitureId }
@@ -142,6 +148,7 @@ export function restoreGame(value: unknown): GameState | null {
   if (save.version === 7) return { ...save, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} } as GameState;
   if (!save.affection || !Array.isArray(save.kittens) || !('litter' in save) || !save.cafe || !save.customNames || !save.tasks || !save.customLooks) return null;
   const cafe = upgradeCafe(save.cafe, save.processedAt!);
+  if (save.property !== undefined && !propertyIds.includes(save.property)) return null;
   return { ...save, version: 10, cafe, kittens: save.kittens.map(kitten => ({ ...kitten, adultAt: kitten.adultAt ?? kitten.bornAt + KITTEN_GROWTH_MS })) } as GameState;
 }
 
@@ -198,7 +205,8 @@ export function houseProgress(game: GameState) {
 }
 
 export function residentLimit(game: GameState) {
-  return Math.min(6, houseProgress(game).level + 2);
+  const extra = propertyIds.filter(id => id !== 'home' && ownsProperty(game, id)).length;
+  return Math.min(catIds.length, Math.min(6, houseProgress(game).level + 2) + extra);
 }
 
 export function catProgress(points: number) {
@@ -394,6 +402,8 @@ export function advanceGame(state: GameState, now: number, returning = false): G
     activities: Array.from({ length: 6 }, (_, index) => activityFor(id, state.layout, index)),
   }));
   let coins = 0;
+  let remainder = state.bonusRemainder ?? 0;
+  const bonus = properties[currentProperty(state)].bonus;
   let cafeOrders = orders;
   let orderSerial = state.cafe.orderSerial;
   let lastGuestAt = state.cafe.lastGuestAt;
@@ -410,7 +420,11 @@ export function advanceGame(state: GameState, now: number, returning = false): G
 
       const current = attributes[id] ?? 1;
       // Give one coin every other cycle to slow passive income.
-      if (cycle % 2 === 0) coins += 1;
+      if (cycle % 2 === 0) {
+        remainder += bonus;
+        coins += 1 + Math.floor(remainder / 100);
+        remainder %= 100;
+      }
       gains[id] = (gains[id] ?? 0) + 1;
       attributes[id] = current + 1;
       if (scene && album[scene] === undefined) {
@@ -462,11 +476,22 @@ export function advanceGame(state: GameState, now: number, returning = false): G
       }
     : previous;
 
-  return { ...state, album, recap, processedAt, cycle: state.cycle + cycles, coins: state.coins + coins,
+  return { ...state, album, recap, processedAt, cycle: state.cycle + cycles, coins: state.coins + coins, bonusRemainder: remainder,
     attributes, visitors: pending, lureProgress, cafe: { ...state.cafe, orders: cafeOrders, orderSerial, lastGuestAt } };
 }
 
 export function applyAction(state: GameState, action: GameAction, now = state.processedAt): GameState {
+  if (action.type === 'buy-property' || action.type === 'move-home') {
+    const { id } = action;
+    const current = currentProperty(state);
+    if (!propertyIds.includes(id) || id === current) return state;
+    const buying = action.type === 'buy-property';
+    const { price, level } = properties[id];
+    if (buying === ownsProperty(state, id) || (buying && (state.coins < price || houseProgress(state).level < level))) return state;
+    const otherHomes = { ...state.otherHomes, [current]: state.layout };
+    delete otherHomes[id];
+    return { ...state, property: id, otherHomes, layout: propertyLayout(state, id), coins: state.coins - (buying ? price : 0) };
+  }
   if (action.type === 'dismiss-recap') return state.recap ? { ...state, recap: null } : state;
   if (action.type === 'task-assign') {
     if (!state.residents.includes(action.cat)) return state;

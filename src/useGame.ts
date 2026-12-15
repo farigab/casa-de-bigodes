@@ -199,21 +199,34 @@ export function useGame(user: Account | null, authLoading = false) {
   }, [sync]);
 
   const dispatch = async (action: GameAction) => {
+    if ((action.type === 'buy-property' || action.type === 'move-home') && userRef.current) {
+      // A task response replaces the local snapshot. Finish it before moving.
+      const owner = userRef.current.id;
+      const move = cloudTaskQueue.current.then(async () => {
+        if (cloudOwner.current !== owner || !cloudReady.current || cloudBlocked.current) return null;
+        return sync(false, action);
+      });
+      cloudTaskQueue.current = move.then(() => undefined, () => undefined);
+      return move;
+    }
     if ((action.type === 'task-assign' || action.type === 'task-collect') && userRef.current) {
       const runTask = async () => {
         if (!userRef.current || !cloudReady.current || cloudBlocked.current) return null;
-        if (cloudSaveTimer.current !== null) {
-          window.clearTimeout(cloudSaveTimer.current);
+        const pendingSave = cloudSaveTimer.current !== null;
+        if (pendingSave) {
+          window.clearTimeout(cloudSaveTimer.current!);
           cloudSaveTimer.current = null;
         }
         await cloudQueue.current;
         const before = latest.current;
         setCloudStatus('saving');
         try {
+          if (pendingSave) await api.putSave(before);
           const result = await api.updateTask(action.type === 'task-collect' ? 'collect' : 'assign', action.cat,
             action.type === 'task-assign' ? action.kind : null);
           if (cloudOwner.current !== userRef.current?.id) return null;
-          const hydrated = { ...before, tasks: result.tasks, coins: before.coins + result.coinsAwarded };
+          const current = latest.current;
+          const hydrated = { ...current, tasks: result.tasks, coins: current.coins + result.coinsAwarded };
           cloudBlocked.current = false;
           setCloudError('');
           try {
@@ -221,7 +234,7 @@ export function useGame(user: Account | null, authLoading = false) {
             setSaveFailed(false);
           } catch { setSaveFailed(true); }
           latest.current = hydrated;
-          skipCloudSave.current = hydrated;
+          skipCloudSave.current = current === before ? hydrated : null;
           setGame(hydrated);
           setNow(Date.now());
           setCloudStatus('saved');
