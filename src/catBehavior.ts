@@ -1,5 +1,5 @@
 import { cats, catGenes, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
-import { areaIds, areas, slots, type Obstacle, type Point } from './house.ts';
+import { areaIds, homePlan, type FloorPlan, type Obstacle, type Point } from './house.ts';
 import type { Layout } from './game.ts';
 import { passable } from './houseNavigation.ts';
 import { furnitureUse, furnitureVisits, type FurnitureVisit } from './furnitureUse.ts';
@@ -8,7 +8,8 @@ export type CatIntent = { ground: Point; visit?: FurnitureVisit };
 
 export function chooseAutonomousIntent(id: CatId, from: Point, layout: Layout, obstacles: readonly Obstacle[],
   random: () => number, neighbors: readonly Point[], genes: CatGenes = catGenes[id],
-  busy: ReadonlySet<FurnitureId> = new Set()): CatIntent {
+  busy: ReadonlySet<FurnitureId> = new Set(), plan: FloorPlan = homePlan): CatIntent {
+  const { areas, slots } = plan;
   const candidates: Array<CatIntent & { weight: number }> = [];
   const add = (ground: Point, weight: number, visit?: FurnitureVisit) => {
     const gap = Math.hypot(ground.x - from.x, ground.z - from.z);
@@ -21,7 +22,7 @@ export function chooseAutonomousIntent(id: CatId, from: Point, layout: Layout, o
     const area = areas[areaId];
     for (const [dx, dz] of [[-1.35, -.95], [1.2, -.8], [-1.05, 1.05], [1.25, 1.1], [0, .15]]) {
       const roomDistance = Math.hypot(area.x - from.x, area.z - from.z);
-      add({ x: area.x + dx, z: area.z + dz }, .65 + genes.curiosity * .65 + (roomDistance < 4 ? .35 : 0));
+      add({ x: area.x + dx * plan.halfWidth / 8, z: area.z + dz * plan.halfDepth / 7 }, .65 + genes.curiosity * .65 + (roomDistance < 4 ? .35 : 0));
     }
   }
 

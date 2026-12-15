@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { CatId, FurnitureId } from './catalog.ts';
-import { areaIds, areas, houseFeatures, houseWalls, type HouseFeatureId } from './house.ts';
+import { homePlan, islandCounter, verandaPosts, houseFeatures, homeWalls, type HouseFeatureId } from './house.ts';
 
 export class Models {
   private rounded = new RoundedBoxGeometry(1, 1, 1, 2, .12);
@@ -504,110 +504,154 @@ function tree(m: Models, root: T.Group, x: number, z: number, scale: number) {
 export function makeHouse(m: Models) {
   const g = new T.Group();
   const featureReact: Partial<Record<HouseFeatureId, (time: number, active: boolean) => void>> = {};
-  m.box(g, '#a98764', 0, -.39, 0, 16.5, .64, 14.50);
-  m.box(g, '#d2b089', 0, -.14, 0, 16.25, .20, 14.26);
-  m.box(g, '#c5cea8', 0, -.72, 0, 21, .22, 18.3);
-  for (const id of areaIds) {
-    const room = areas[id];
-    m.box(g, room.color, room.x, -.055, room.z, 7.98, .11, 6.98, true);
+  const { areas } = homePlan;
+  m.box(g, '#a67a54', 0, -.39, 0, 24.45, .65, 18.45);
+  m.box(g, '#ebc18d', 0, -.13, 0, 24.26, .19, 18.26);
+  m.box(g, '#afc789', 0, -.65, 0, 27.8, .24, 20.6);
+  for (const room of Object.values(areas)) {
+    m.box(g, room.color, room.x, -.055, room.z, 2 * (12 - Math.abs(room.x)), .11, 9, true);
   }
-  const planks: Array<[number, number, number, number, number, number]> = [];
-  for (let row = 0; row < 14; row++) for (let column = 0; column < 4; column++) {
-    planks.push([-7 + column * 2, .003, .25 + row * .5, 1.983, .012, .473]);
+  type Instance = [number, number, number, number, number, number];
+  const planks: Instance[] = [];
+  const tiles: Instance[] = [];
+  const deck: Instance[] = [];
+  for (let row = 0; row < 18; row++) {
+    for (let col = 0; col < 5; col++) {
+      planks.push([-11 + col * 2, .003, .25 + row * .5, 1.98, .012, .48]);
+    }
+    deck.push([-.3, .01, .25 + row * .5, 3.4, .03, .47]);
   }
-  m.instanced(g, '#dca775', planks.filter((_, i) => i % 3 !== 1));
-  m.instanced(g, '#d5a16b', planks.filter((_, i) => i % 3 === 1));
-  const tiles: Array<[number, number, number, number, number, number]> = [];
-  for (let row = 0; row < 9; row++) for (let column = 0; column < 10; column++) {
-    tiles.push([-7.6 + column * .8, .004, -6.6 + row * .77, .755, .02, .721]);
+  m.instanced(g, '#e1ab76', planks.filter((_, i) => i % 3 !== 1));
+  m.instanced(g, '#daa16b', planks.filter((_, i) => i % 3 === 1));
+  m.instanced(g, '#c58f63', deck);
+  for (let row = 0; row < 12; row++) for (let col = 0; col < 16; col++) {
+    tiles.push([-11.625 + col * .75, .004, -8.625 + row * .75, .728, .02, .728]);
   }
-  m.instanced(g, '#ecd1b0', tiles.filter((_, i) => (i + Math.floor(i / 10)) % 2 === 0));
-  m.instanced(g, '#f6e3c8', tiles.filter((_, i) => (i + Math.floor(i / 10)) % 2 !== 0));
-  // Room-specific floor inlays add visual structure without blocking cat paths.
-  m.box(g, '#9a6849', -4, .019, 4.05, 3.28, .035, 2.02);
-  m.box(g, '#e3bf8d', -4, .043, 4.05, 3.12, .018, 1.86);
-  m.box(g, '#b87958', -4, .056, 4.05, 2.82, .015, 1.56);
-  for (const x of [-5.2, -4.8, -4.4, -4, -3.6, -3.2, -2.8]) {
-    m.orb(g, '#d69f78', x, .068, 4.05, .065, .012, .065);
+  for (const [parity, color] of ['#f2d8b5', '#fff0d5'].entries()) {
+    m.instanced(g, color, tiles.filter((_, i) => (i + Math.floor(i / 16)) % 2 === parity));
   }
-  m.box(g, '#8b796d', 4, .021, -4.1, 3.20, .034, 1.92);
-  m.box(g, '#d9c6ab', 4, .044, -4.1, 3.02, .018, 1.74);
-  for (const wall of houseWalls) {
-    m.box(g, '#ebe0c6', wall.x, .17, wall.z, wall.halfWidth * 2, .34, wall.halfDepth * 2);
-    m.box(g, '#b58e67', wall.x, .345, wall.z, wall.halfWidth * 2, .064, wall.halfDepth * 2 + .06);
+  // Woven borders frame the open play areas.
+  for (const [x, z, base, trim] of [
+    [-7, 4.5, '#bc634c', '#ffcf98'], [6, -4.5, '#698f91', '#e4d5b3'],
+  ] as const) {
+    m.box(g, base, x, .02, z, 4.8, .03, 3.3);
+    m.box(g, trim, x, .04, z, 4.55, .02, 3.05);
+    m.box(g, base, x, .055, z, 4.37, .015, 2.87);
+    for (let i = -2; i <= 2; i++) {
+      const size = i === 0 ? .59 : .25;
+      m.box(g, trim, x + i * .73, .07, z, size, .015, size, true).rotation.y = Math.PI / 4;
+    }
   }
-  // Far walls frame the dollhouse while the near side stays open to the camera.
-  m.box(g, '#e6ccb3', -4, 1.09, -7.03, 8, 2.25, .22);
-  m.box(g, '#c9c3d8', 4, 1.09, -7.03, 8, 2.25, .22);
-  m.box(g, '#d6ddc0', -8.04, .87, 3.5, .22, 1.8, 7);
-  m.box(g, '#ebd8ba', -8.04, .77, -3.5, .22, 1.59, 7);
-  m.box(g, lightWood, -8.05, 1.77, 3.5, .29, .095, 7);
-  // Slim baseboards visually join the room walls to the floor.
-  m.box(g, '#f0dfc3', -4, .13, -6.89, 7.85, .12, .09);
-  m.box(g, '#e5d5bb', 4, .13, -6.89, 7.85, .12, .09);
-  windowFrame(m, g, -4.6, -6.87, 1.82);
-  windowFrame(m, g, 3.1, -6.87, 1.86);
-  const livingWindow = new T.Group();
-  windowFrame(m, livingWindow, 0, 0, 1.93);
-  livingWindow.rotateY(Math.PI / 2);
-  livingWindow.position.set(-7.88, 0, 1.15);
-  g.add(livingWindow);
+  for (const wall of homeWalls) {
+    m.box(g, cream, wall.x, .17, wall.z, wall.halfWidth * 2, .34, wall.halfDepth * 2);
+    m.box(g, lightWood, wall.x, .345, wall.z, wall.halfWidth * 2, .064, wall.halfDepth * 2 + .06);
+  }
+  for (const x of [-6, 6]) {
+    m.box(g, x < 0 ? '#f2d2ad' : '#dec3ca', x, 1.19, -9.04, 12, 2.42, .22);
+    m.box(g, cream, x, .13, -8.89, 12, .18, .09);
+    m.box(g, lightWood, x, 2.38, -9.04, 12, .09, .25);
+  }
+  for (const x of [-10, -6.4, 2, 6]) {
+    windowFrame(m, g, x, -8.87, 2.45);
+    for (const side of [-1, 1]) {
+      m.box(g, x < 0 ? '#92b5a0' : '#b38297', x + side * 1.23, 1.38, -8.62, .29, 1.52, .14);
+      m.box(g, cream, x + side * 1.23, 1.22, -8.53, .3, .08, .06);
+    }
+  }
+  // Pantry and library flank the central passage.
+  for (const x of [-1.58, 4.04]) {
+    m.box(g, wood, x, 1, -8.63, 1.23, 2, .48);
+    for (let row = 0; row < 4; row++) {
+      m.box(g, lightWood, x, .16 + row * .46, -8.38, 1.25, .08, .26);
+      for (let i = 0; i < 5; i++) {
+        const h = .24 + ((i + row) % 3) * .06;
+        m.box(g, ['#d47c59', '#89ae9a', '#f2c576', '#edd9bd'][(i + row) % 4],
+          x - .42 + i * .21, .2 + row * .46 + h / 2, -8.35, .18, h, .18);
+      }
+    }
+  }
+  const kitchen = new T.Group();
+  kitchen.position.set(-2.7, 0, -2);
+  const bedroom = new T.Group();
+  bedroom.position.set(4, 0, -2);
+  g.add(kitchen, bedroom);
 
   // Built-in counter, bed and planters hug the outer walls to leave the playable floor clear.
   for (const x of [-7.07, -6.23, -5.39, -4.55, -3.71, -2.87, -2.03, -1.19]) {
-    m.box(g, '#819a7c', x, .38, -6.63, .8, .72, .58);
-    m.box(g, '#dbc594', x, .52, -6.31, .21, .05, .04);
+    m.box(kitchen, '#819a7c', x, .38, -6.63, .8, .72, .58);
+    m.box(kitchen, '#dbc594', x, .52, -6.31, .21, .05, .04);
   }
-  m.box(g, '#fff0d0', -4.13, .79, -6.64, 6.73, .14, .64);
+  m.box(kitchen, '#fff0d0', -4.13, .79, -6.64, 6.73, .14, .64);
   // Cabinet fronts, brass pulls and a tiled backsplash give the kitchen a clear focal wall.
   for (const x of [-6.65, -5.81, -4.97, -4.13, -3.29, -2.45, -1.61]) {
-    m.box(g, '#91a789', x, .36, -6.333, .70, .46, .035);
-    m.box(g, '#d5bc87', x, .39, -6.298, .11, .045, .035);
+    m.box(kitchen, '#91a789', x, .36, -6.333, .70, .46, .035);
+    m.box(kitchen, '#d5bc87', x, .39, -6.298, .11, .045, .035);
   }
-  for (let row = 0; row < 2; row++) for (let column = 0; column < 16; column++) {
-    m.box(g, (row + column) % 3 === 0 ? '#d5e0c7' : '#f4e7d0', -7.78 + column * .48, 1.03 + row * .25, -6.89, .46, .23, .025);
-  }
-  // Sink and faucet, plus a compact cooktop, read clearly from the isometric camera.
-  m.box(g, '#84968e', -5.35, .875, -6.58, .62, .036, .43);
-  m.box(g, '#526a68', -5.35, .853, -6.58, .44, .018, .26);
-  m.tube(g, '#b7c7be', [[-5.35, .91, -6.78], [-5.35, 1.15, -6.78], [-5.35, 1.18, -6.59], [-5.35, 1.06, -6.55]], .035);
-  m.box(g, '#594738', -2.28, .875, -6.60, .65, .035, .43);
+  m.box(kitchen, '#84968e', -5.35, .875, -6.58, .62, .036, .43);
+  m.box(kitchen, '#526a68', -5.35, .853, -6.58, .44, .018, .26);
+  m.tube(kitchen, '#b7c7be', [[-5.35, .91, -6.78], [-5.35, 1.15, -6.78], [-5.35, 1.18, -6.59], [-5.35, 1.06, -6.55]], .035);
+  m.box(kitchen, '#594738', -2.28, .875, -6.60, .65, .035, .43);
   for (const [x, z] of [[-2.45, -6.69], [-2.12, -6.69], [-2.45, -6.48], [-2.12, -6.48]]) {
-    m.ring(g, '#302923', .077, .014, x, .906, z).rotation.x = Math.PI / 2;
+    m.ring(kitchen, '#302923', .077, .014, x, .906, z).rotation.x = Math.PI / 2;
   }
   // Hanging shelves and a small herb pot make the counter feel lived in.
-  m.box(g, '#a87549', -1.23, 1.62, -6.79, 1.15, .08, .30);
+  m.box(kitchen, '#a87549', -1.23, 1.62, -6.79, 1.15, .08, .30);
   for (const x of [-1.65, -1.23, -.81]) {
-    m.box(g, '#e5d7bd', x, 1.78, -6.82, .24, .28, .22);
-    m.box(g, '#c59a67', x, 1.63, -6.82, .27, .035, .25);
+    m.box(kitchen, '#e5d7bd', x, 1.78, -6.82, .24, .28, .22);
+    m.box(kitchen, '#c59a67', x, 1.63, -6.82, .27, .035, .25);
   }
-  m.box(g, wood, 6.47, .34, -6.52, 2.16, .46, .86);
-  m.box(g, '#e2d8ec', 6.47, .60, -6.48, 2.08, .23, .89);
-  m.box(g, '#aa9abe', 6.86, .73, -6.47, 1.24, .12, .91);
-  m.box(g, '#faf1da', 5.75, .75, -6.50, .45, .13, .63);
-  m.box(g, wood, 7.49, .62, -6.54, .11, 1.06, .94);
+  m.box(bedroom, wood, 6.47, .34, -6.52, 2.16, .46, .86);
+  m.box(bedroom, '#e2d8ec', 6.47, .60, -6.48, 2.08, .23, .89);
+  m.box(bedroom, '#aa9abe', 6.86, .73, -6.47, 1.24, .12, .91);
+  m.box(bedroom, '#faf1da', 5.75, .75, -6.50, .45, .13, .63);
+  m.box(bedroom, wood, 7.49, .62, -6.54, .11, 1.06, .94);
   // Bedside drawers and a framed print add scale and detail to the bedroom.
-  m.box(g, '#9c866f', 2.72, .37, -6.47, .82, .62, .70);
-  m.box(g, '#c0a07c', 2.72, .69, -6.43, .88, .10, .76);
+  m.box(bedroom, '#9c866f', 4.72, .37, -6.47, .82, .62, .70);
+  m.box(bedroom, '#c0a07c', 4.72, .69, -6.43, .88, .10, .76);
   for (const y of [.28, .48]) {
-    m.box(g, '#d8c39b', 2.72, y, -6.105, .30, .04, .035);
-    m.orb(g, '#80634e', 2.72, y, -6.075, .035, .035, .018);
+    m.box(bedroom, '#d8c39b', 4.72, y, -6.105, .30, .04, .035);
+    m.orb(bedroom, '#80634e', 4.72, y, -6.075, .035, .035, .018);
   }
-  m.box(g, '#9b7854', 4.37, 1.45, -6.89, 1.17, 1.18, .07);
-  m.box(g, '#f0e5c9', 4.37, 1.45, -6.84, 1.04, 1.05, .035);
-  m.orb(g, '#d89b84', 4.19, 1.5, -6.80, .24, .32, .03);
-  m.orb(g, '#839b76', 4.56, 1.42, -6.80, .21, .40, .03);
-  m.box(g, '#dec895', 1.08, .49, -6.59, .98, .90, .66);
-  for (const y of [.28, .59]) m.box(g, '#84653f', 1.08, y, -6.23, .17, .057, .065);
+  m.box(bedroom, '#9b7854', 4.37, 1.45, -6.89, 1.17, 1.18, .07);
+  m.box(bedroom, '#f0e5c9', 4.37, 1.45, -6.84, 1.04, 1.05, .035);
+  m.orb(bedroom, '#d89b84', 4.19, 1.5, -6.80, .24, .32, .03);
+  m.orb(bedroom, '#839b76', 4.56, 1.42, -6.80, .21, .40, .03);
 
-  for (const x of [2.6, 3.26, 3.95, 4.65, 5.32, 6.01, 6.70, 7.4]) m.box(g, '#e5d3a1', x, .36, 6.95, .095, .73, .13);
-  for (const z of [.4, 1.08, 1.76, 2.45, 3.14, 3.83, 4.51, 5.20, 5.89, 6.57]) m.box(g, '#e5d3a1', 7.94, .36, z, .13, .73, .095);
-  for (const y of [.22, .53]) {
-    m.box(g, '#d8c18c', 5.0, y, 6.94, 5.0, .085, .11);
-    m.box(g, '#d8c18c', 7.94, y, 3.5, .12, .085, 6.94);
+  const counter = new T.Group();
+  counter.position.set(islandCounter.x, 0, islandCounter.z);
+  g.add(counter);
+  m.box(counter, '#719989', 0, .41, 0, 2.85, .82, 1.12);
+  m.box(counter, '#e7ab73', 0, .88, 0, islandCounter.halfWidth * 2, .14, islandCounter.halfDepth * 2);
+  for (const x of [-.92, 0, .92]) {
+    m.box(counter, '#89ae98', x, .44, .56, .84, .64, .06);
+    m.box(counter, '#f2cf8e', x, .63, .61, .27, .05, .04);
   }
-  for (const [x, z, rot] of [[3.3, .52, .12], [3.62, 1.24, -.14], [3.91, 2.01, .12], [4.06, 2.79, -.08], [3.9, 3.57, .17], [3.55, 4.32, -.13], [3.21, 5.02, .14], [2.91, 5.78, -.04]]) {
-    m.box(g, '#d7caa4', x, .023, z, .75, .069, .55).rotation.y = rot;
+  m.orb(counter, cream, .77, .98, 0, .45, .17, .37);
+  for (const [i, color] of ['#c85339', '#f5a12d', '#a0be60'].entries()) {
+    m.orb(counter, color, .56 + i * .2, 1.16, i % 2 ? .1 : -.08, .15, .15, .15);
+  }
+  m.box(counter, cream, -.87, .965, 0, .68, .04, 1.32);
+  for (const x of [-1.08, -.66]) m.box(counter, '#c9795d', x, .99, 0, .065, .02, 1.32);
+
+  // The veranda opens onto two branches of the path, one to each room.
+  for (let i = 0; i < 9; i++) {
+    const x = 1.8 + i * .96;
+    m.box(g, '#e6d6b1', x, .025, 4.5 - Math.sin(i * .35) * 1.64, .86, .055, .68).rotation.y = .13 * Math.cos(i);
+    if (i < 4) m.box(g, '#e6d6b1', 5.55 - i * .27, .025, .38 + i * .72, .84, .055, .58).rotation.y = -.18;
+  }
+  for (let i = 0; i <= 14; i++) {
+    m.box(g, cream, 1.5 + i * .74, .32, 8.96, .115, .64, .115);
+  }
+  for (const y of [.21, .48]) m.box(g, '#e1bf89', 6.7, y, 8.95, 10.5, .09, .1);
+  for (const { x: postX, z } of verandaPosts) {
+    m.box(g, wood, -2, 1.2, z, .18, 2.4, .18);
+    m.box(g, lightWood, -.45, 2.38, z, 3.5, .14, .2);
+    m.box(g, wood, postX, 1.2, z, .16, 2.4, .16);
+    for (let i = 0; i < 9; i++) {
+      const x = -2 + i * .4;
+      m.orb(g, i % 2 ? '#82ac67' : '#558359', x, 2.42, z, .32, .21, .29);
+      if (i % 2) m.orb(g, '#ffad95', x, 2.34, z + .23, .105, .12, .105);
+    }
   }
   // A low garden bed, stepping-stone border and colorful flowers make the yard read as a garden.
   const flowerbed = houseFeatures.flowerbed;
@@ -628,11 +672,17 @@ export function makeHouse(m: Models) {
   const pond = houseFeatures.pond;
   const pondBody = new T.Group();
   pondBody.name = 'PondWater';
+  pondBody.scale.set(pond.width / 2.24, 1, pond.depth / 1.34);
   pondBody.position.set(pond.x, 0, pond.z);
   g.add(pondBody);
   m.orb(pondBody, '#816b4b', 0, .08, 0, 1.12, .13, .67);
   const water = m.orb(pondBody, '#82bac1', 0, .15, 0, .98, .08, .54);
   m.orb(pondBody, '#c4e0d4', -.24, .205, -.13, .21, .018, .07);
+  for (let i = 0; i < 9; i++) {
+    const angle = Math.PI * (.07 + i * .11);
+    m.orb(pondBody, i % 2 ? '#b0a685' : '#cec0a1', Math.cos(angle) * 1.04, .15,
+      Math.sin(angle) * .62, .15, .1, .105);
+  }
   const lilyPads = new T.Group();
   lilyPads.name = 'PondLilyPads';
   pondBody.add(lilyPads);
@@ -645,33 +695,15 @@ export function makeHouse(m: Models) {
     water.scale.z = .54 + Math.sin(time * 3.2) * (active ? .025 : .008);
     lilyPads.rotation.y = active ? Math.sin(time * 2.7) * .035 : 0;
   };
-  tree(m, g, 8.62, -.35, 1.13);
-  tree(m, g, 8.84, 5.33, 1.17);
-  tree(m, g, -8.71, 5.73, .85);
-  for (const [x, z] of [[8.83, 2.13], [8.93, 3.08], [2.17, 7.48], [6.73, 7.53], [-8.86, 2.41], [-8.8, 3.1]]) {
-    m.orb(g, '#7e9b5e', x, .16, z, .50, .45, .42);
-    m.orb(g, '#9db470', x - .23, .40, z + .13, .28, .36, .28);
+  for (const [x, z, scale] of [[-12.83, -6, 1.22], [-12.9, 1, 1.04], [-12.76, 7, .94],
+    [12.75, -7, 1.28], [12.9, -1.1, 1.4], [12.77, 6.4, 1.13]]) {
+    tree(m, g, x, z, scale);
   }
-  // Garden walk: a gentle stepping-stone trail connects the open doorway to the pond.
-  const gardenPath: Array<[number, number, number]> = [
-    [.25, 5.92, .36], [.95, 6.16, .34], [1.68, 6.04, .38], [2.36, 6.23, .34],
-    [3.05, 6.04, .38], [3.77, 6.19, .35], [4.48, 5.94, .38], [5.13, 5.72, .32],
-  ];
-  gardenPath.forEach(([x, z, size], index) => {
-    const stone = m.box(g, index % 2 ? '#d8c9a8' : '#e4d7bb', x, .035, z, size, .07, size * .76);
-    stone.rotation.y = index % 2 ? -.14 : .11;
-  });
-  // A small arbor frames the garden exit and gives the lawn a clear landmark.
-  for (const x of [-.45, .45]) {
-    m.box(g, '#8b7453', x, 1.06, 6.83, .12, 2.05, .12);
-    m.orb(g, '#78945f', x, 2.03, 6.83, .35, .31, .34);
-  }
-  m.box(g, '#9b8059', 0, 2.02, 6.83, 1.05, .13, .13);
-  for (const x of [-.25, 0, .25]) m.orb(g, '#e2a2a0', x, 1.95, 6.83, .11, .10, .10);
-  // Warm low garden lights make the outdoor area feel welcoming at a glance.
-  for (const [x, z] of [[1.35, 5.33], [4.25, 4.86], [7.58, 2.8]]) {
-    m.disc(g, '#826849', x, .37, z, .055, .62, .055);
-    m.orb(g, '#f7dda1', x, .72, z, .17, .18, .17);
+  for (const [x, z] of [[-12.7, 4], [-12.7, -3], [12.7, 3], [12.7, -4.5], [3, 9.45], [10, 9.45]]) {
+    for (let i = -1; i <= 1; i++) {
+      m.orb(g, i ? '#8fb765' : '#699555', x + i * .42, .12, z + i * .35, .54, i ? .44 : .6, .52);
+      m.orb(g, i ? '#f6b796' : '#ffdf93', x + i * .42, .48, z + i * .35 + .29, .12, .11, .12);
+    }
   }
   g.userData.featureReact = featureReact;
   return g;

@@ -17,7 +17,7 @@ import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
-import { areaIds, areas, estateFeatures, houseFeatures, slotById, slots, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
+import { areaIds, estatePlan, homePlan, roomAt, estateFeatures, houseFeatures, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseStyle, type CatPose } from './catArt.ts';
@@ -80,6 +80,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const model = new Models();
   const scene = new T.Scene();
   const estate = property !== 'home';
+  const plan = estate ? estatePlan : homePlan;
+  const { areas, slots, slotById, halfWidth, halfDepth } = plan;
   const features = estate ? estateFeatures : houseFeatures;
   const theme = properties[property];
   const heightAt = (z: number) => elevation(property, z);
@@ -118,7 +120,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
   const lookAt = new T.Vector3(0, .14, 0);
   // Keep a fixed front-facing view so the rooms read as a broad rectangle.
-  const offset = new T.Vector3(0, 11.8, 28);
+  const offset = new T.Vector3(0, estate ? 11.8 : 16, 28);
   const cameraRight = new T.Vector3();
   const cameraUp = new T.Vector3();
   const panOffset = new T.Vector3();
@@ -278,7 +280,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const label = document.createElement('span');
     label.textContent = catName(options?.game, id);
     labels.append(label);
-    const start = nearestFloor({ x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }, obstacles);
+    const room = areas[areaIds[n % areaIds.length]];
+    const start = nearestFloor(estate
+      ? { x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }
+      : { x: room.x + (Math.floor(n / areaIds.length) % 2 ? 1.45 : -1.45), z: room.z + 1.35 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
     cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
     const hitArea = model.box(cat.root, '#ffffff', 0, .56, 0, .62, .95, .48) as T.Mesh;
@@ -395,7 +400,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const busy = new Set(others.flatMap(other => other.target?.visit ? [other.target.visit.item] : []));
     if (actor.target?.visit) busy.add(actor.target.visit.item);
     assignTarget(actor, chooseAutonomousIntent(actor.id, actor.perch ?? actor.root.position, game.layout,
-      obstacles, () => nextRandom(actor), others.map(other => other.root.position), actor.genes, busy));
+      obstacles, () => nextRandom(actor), others.map(other => other.root.position), actor.genes, busy, plan));
   }
 
   function jumpTo(actor: Actor, destination: T.Vector3, through = false) {
@@ -608,8 +613,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus + panOffset.z, cameraFactor);
     scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
-    lookAt.y = estate ? 1.54 + heightAt(-2) * .5 * (1 - focus) + (heightAt(cameraArea?.z ?? 0) - .8) * focus : .14;
-    const extent = (estate ? Math.max(14.5 + heightAt(-2) * .65, 23 / ratio) : Math.max(10.5, 22 / ratio)) / scale;
+    lookAt.y = estate ? 1.54 + heightAt(-2) * .5 * (1 - focus) + (heightAt(cameraArea?.z ?? 0) - .8) * focus : .68;
+    const extent = (estate ? Math.max(14.5 + heightAt(-2) * .65, 23 / ratio) : Math.max(13.7, 28.8 / ratio)) / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
@@ -644,7 +649,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const { x, z } = actor.root.position;
       actor.root.parent!.position.y = heightAt(z);
       const y = actor.root.position.y + heightAt(z);
-      const room = z < 0 ? (x < 0 ? 'kitchen' : 'bedroom') : (x < 0 ? 'living' : 'garden');
+      const room = roomAt({ x, z }, plan);
       if (room !== actor.room) {
         actor.room = room;
         onRoom(actor.id, room);
@@ -713,7 +718,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (pick) { onPick(pick); return; }
     if (!intersectFloor()) return;
     if (!options.editing && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
-      const id = areaIds.find(id => Math.abs(areas[id].x - hit.x) < 4 && Math.abs(areas[id].z - hit.z) < 3.5);
+      const id = Math.abs(hit.x) <= halfWidth && Math.abs(hit.z) <= halfDepth && roomAt(hit, plan);
       if (id && id !== options.view) onPick({ kind: 'area', id });
     }
     if (options.editing) {
@@ -853,7 +858,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const destination = slotById.get(drag.target)!;
       drag.root.position.set(destination.x, heightAt(destination.z), destination.z);
     } else {
-      drag.root.position.set(clamp(hit.x, -8, 8), heightAt(hit.z), clamp(hit.z, -7, 7));
+      drag.root.position.set(clamp(hit.x, -halfWidth, halfWidth), heightAt(hit.z), clamp(hit.z, -halfDepth, halfDepth));
     }
     refreshPlacements();
   }

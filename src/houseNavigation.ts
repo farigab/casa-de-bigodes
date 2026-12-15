@@ -1,42 +1,56 @@
-import { dimensions, estateFeatures, houseFeatures, houseWalls, slots, type Obstacle, type Point } from './house.ts';
+import { dimensions, estateFeatures, houseFeatures, houseWalls, homeWalls, islandCounter, verandaPosts, homePlan, estatePlan, type FloorPlan, type Obstacle, type Point } from './house.ts';
 import type { Layout } from './game.ts';
 
-const columns = 32;
-const rows = 28;
 const step = .5;
-const origin = { x: -7.75, z: -6.75 };
+type Floor = readonly Obstacle[] & { plan?: FloorPlan };
+
+function navigationGrid({ plan = homePlan }: Floor) {
+  const columns = 2 * plan.halfWidth / step;
+  const rows = 2 * plan.halfDepth / step;
+  const cellPoint = (cell: number) => ({
+    x: (cell % columns + .5) * step - plan.halfWidth,
+    z: (Math.floor(cell / columns) + .5) * step - plan.halfDepth,
+  });
+  return { columns, rows, cellPoint };
+}
+
+function inside(point: Point, { plan = homePlan }: Floor) {
+  return Math.abs(point.x) <= plan.halfWidth - .26 && Math.abs(point.z) <= plan.halfDepth - .26;
+}
+
 export const catBodyRadius = .22;
 
-export function houseObstacles(layout: Layout, estate = false): Obstacle[] {
-  const obstacles = [...houseWalls.map(wall => !estate ? wall : wall.halfWidth > wall.halfDepth
-    ? { ...wall, halfDepth: 1 } : { ...wall, halfWidth: .42 }), ...Object.values(estate ? estateFeatures : houseFeatures).map(feature => ({
+export function houseObstacles(layout: Layout, estate = false) {
+  const plan = estate ? estatePlan : homePlan;
+  const obstacles = [...(!estate ? homeWalls : houseWalls.map(wall => wall.halfWidth > wall.halfDepth
+    ? { ...wall, halfDepth: 1 } : { ...wall, halfWidth: .42 })), ...Object.values(estate ? estateFeatures : houseFeatures).map(feature => ({
     x: feature.x, z: feature.z, halfWidth: feature.width / 2, halfDepth: feature.depth / 2,
   }))];
-  for (const slot of slots) {
+  if (!estate) {
+    // Rear cabinetry and the bed occupy the last strip of floor.
+    obstacles.push(islandCounter, ...verandaPosts, { x: 0, z: -8.55, halfWidth: 12, halfDepth: .45 });
+  }
+  for (const slot of plan.slots) {
     const item = layout[slot.id];
     if (!item || item === 'rug' || item === 'mat') continue;
     const [width, depth] = dimensions[item];
     obstacles.push({ x: slot.x, z: slot.z, halfWidth: width / 2, halfDepth: depth / 2 });
   }
-  return obstacles;
+  return Object.assign(obstacles, { plan });
 }
 
-export function passable(point: Point, obstacles: readonly Obstacle[]): boolean {
-  return Math.abs(point.x) <= 7.74 && Math.abs(point.z) <= 6.74 && !obstacles.some(wall =>
+export function passable(point: Point, obstacles: Floor): boolean {
+  return inside(point, obstacles) && !obstacles.some(wall =>
     Math.abs(point.x - wall.x) < wall.halfWidth + catBodyRadius &&
     Math.abs(point.z - wall.z) < wall.halfDepth + catBodyRadius);
-}
-
-function cellPoint(cell: number): Point {
-  return { x: origin.x + (cell % columns) * step, z: origin.z + Math.floor(cell / columns) * step };
 }
 
 function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-export function walkableSegment(a: Point, b: Point, obstacles: readonly Obstacle[]): boolean {
-  if (Math.max(Math.abs(a.x), Math.abs(b.x)) > 7.74 || Math.max(Math.abs(a.z), Math.abs(b.z)) > 6.74) return false;
+export function walkableSegment(a: Point, b: Point, obstacles: Floor): boolean {
+  if (!inside(a, obstacles) || !inside(b, obstacles)) return false;
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   return !obstacles.some(obstacle => {
@@ -56,8 +70,9 @@ export function walkableSegment(a: Point, b: Point, obstacles: readonly Obstacle
   });
 }
 
-export function nearestFloor(point: Point, obstacles: readonly Obstacle[]): Point {
+export function nearestFloor(point: Point, obstacles: Floor): Point {
   if (passable(point, obstacles)) return point;
+  const { columns, rows, cellPoint } = navigationGrid(obstacles);
   let nearest = point;
   let cost = Infinity;
   for (let cell = 0; cell < columns * rows; cell++) {
@@ -71,10 +86,11 @@ export function nearestFloor(point: Point, obstacles: readonly Obstacle[]): Poin
   return nearest;
 }
 
-export function walkingRoute(from: Point, to: Point, obstacles: readonly Obstacle[]): Point[] {
+export function walkingRoute(from: Point, to: Point, obstacles: Floor): Point[] {
   const target = nearestFloor(to, obstacles);
   if (walkableSegment(from, target, obstacles)) return [target];
 
+  const { columns, rows, cellPoint } = navigationGrid(obstacles);
   const grid = Array.from({ length: columns * rows }, (_, cell) => cellPoint(cell));
   const floor = grid.map(point => passable(point, obstacles));
   function nearestCell(point: Point) {

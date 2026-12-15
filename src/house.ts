@@ -36,7 +36,7 @@ function otherSlots(area: OtherArea): Slot[] {
   });
 }
 
-export const slots: Slot[] = [
+const estateSlots: Slot[] = [
   ...originalSlots.map(slot => ({
     id: slot.id, area: 'living' as const, name: slot.name,
     x: areas.living.x + slot.dx, z: areas.living.z + slot.dz, feature: 'feature' in slot ? slot.feature : undefined,
@@ -44,13 +44,29 @@ export const slots: Slot[] = [
   ...otherSlots('kitchen'), ...otherSlots('bedroom'), ...otherSlots('garden'),
 ];
 
+const homeAreas = {
+  living: { ...areas.living, x: -7, z: 4.5 },
+  kitchen: { ...areas.kitchen, x: -6, z: -4.5 },
+  bedroom: { ...areas.bedroom, x: 6, z: -4.5 },
+  garden: { ...areas.garden, x: 5, z: 4.5 },
+};
+
+// Preserve saved IDs and bonuses when changing the floor plan.
+export const slots: Slot[] = estateSlots.map(slot => {
+  const old = areas[slot.area];
+  const room = homeAreas[slot.area];
+  const span = slot.area === 'living' ? 3.4 : slot.area === 'garden' ? 4.5 : 4;
+  return { ...slot, x: room.x + Math.sign(slot.x - old.x) * span,
+    z: room.z + Math.sign(slot.z - old.z) * 2.55 };
+});
+
 export const slotById = new Map(slots.map(slot => [slot.id, slot]));
 
 export type Point = { x: number; z: number };
 export type Obstacle = { x: number; z: number; halfWidth: number; halfDepth: number };
 export const houseFeatures = {
-  flowerbed: { name: 'Canteiro de flores', x: 6.58, z: 1.02, width: 1.45, depth: 1.04, height: .82 },
-  pond: { name: 'Lago', x: 5.55, z: 5.52, width: 1.12, depth: .67, height: .48 },
+  flowerbed: { name: 'Canteiro de flores', x: 10.7, z: 3.35, width: 1.45, depth: 1.04, height: .82 },
+  pond: { name: 'Lago', x: 7.65, z: 5.1, width: 2.8, depth: 1.8, height: .48 },
 } as const;
 export const estateFeatures = {
   flowerbed: { ...houseFeatures.flowerbed, x: 4, z: 2.3 },
@@ -66,6 +82,33 @@ export const houseWalls: Obstacle[] = [
   { x: 0, z: 0, halfWidth: .11, halfDepth: 2.74 },
   { x: 0, z: 5.71, halfWidth: .11, halfDepth: 1.29 },
 ];
+
+export const islandCounter = { x: -6, z: -4.5, halfWidth: 1.55, halfDepth: .65 };
+export const verandaPosts = [.35, 8.65].map(z => ({ x: 1.15, z, halfWidth: .08, halfDepth: .08 }));
+
+export const homeWalls: Obstacle[] = [
+  { x: -10.6, z: 0, halfWidth: 1.4, halfDepth: .12 },
+  { x: -3.3, z: 0, halfWidth: 2.1, halfDepth: .12 },
+  { x: 2.3, z: 0, halfWidth: 1.1, halfDepth: .12 },
+  { x: 9.8, z: 0, halfWidth: 2.2, halfDepth: .12 },
+  { x: 0, z: -7.55, halfWidth: .12, halfDepth: 1.45 },
+  { x: 0, z: -1.25, halfWidth: .12, halfDepth: 1.25 },
+  { x: -2, z: 1.15, halfWidth: .12, halfDepth: 1.15 },
+  { x: -2, z: 7.9, halfWidth: .12, halfDepth: 1.1 },
+];
+
+export const homePlan = {
+  areas: homeAreas, slots, slotById, halfWidth: 12, halfDepth: 9, livingEdge: -2,
+};
+export const estatePlan = {
+  areas, slots: estateSlots, slotById: new Map(estateSlots.map(slot => [slot.id, slot])),
+  halfWidth: 8, halfDepth: 7, livingEdge: 0,
+};
+export type FloorPlan = typeof homePlan | typeof estatePlan;
+
+export function roomAt({ x, z }: Point, plan: FloorPlan): AreaId {
+  return z < 0 ? (x < 0 ? 'kitchen' : 'bedroom') : (x < plan.livingEdge ? 'living' : 'garden');
+}
 
 // Overall model footprint on the floor and height of any usable resting surface.
 export const dimensions = {
