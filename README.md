@@ -2,6 +2,10 @@
 
 Jogo idle de navegador feito com React, TypeScript e Vite.
 
+## Criar um mapa
+
+Consulte o [padrão de criação de mapas](MAPAS.md) para planejar a planta, integrar a propriedade à loja e validar a circulação dos gatos.
+
 ## Rodar localmente
 
 Na pasta do projeto, com Node.js 22.12 ou posterior e Go 1.25 ou posterior:
