@@ -565,12 +565,16 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
       </button>
     </div>
     {placed && <div className="bond-experiment">
-      <label>Qual gato você quer convidar?
-        <select value={trainee ?? ''} onChange={event => setSelection(game.residents.find(cat => cat === event.currentTarget.value) ?? '')}>
-          {game.residents.map(cat => <option key={cat} value={cat}>{catName(game, cat)}</option>)}
-        </select>
-      </label>
-      <button className="button button--quiet" disabled={!trainee || wait > 0}
+      <span className="invite-label" id="invite-cat-label">Quem você quer convidar?</span>
+      <div className="invite-cat-list" role="group" aria-labelledby="invite-cat-label">
+        {game.residents.map(cat => <button key={cat} type="button" className="invite-cat-option"
+          aria-pressed={trainee === cat} onClick={() => setSelection(cat)}>
+          <span className="invite-cat-portrait" data-tone={cats[catAppearance(game, cat)].color}><Sprite id={catAppearance(game, cat)} /></span>
+          <span>{catName(game, cat)}</span>
+        </button>)}
+      </div>
+      {trainee && <p className="invite-note">{training ? 'Este objeto é um dos favoritos dele.' : 'Ele vai conhecer este objeto.'}</p>}
+      <button className="button button--quiet invite-action" disabled={!trainee || wait > 0}
         onClick={() => {
           if (!trainee) return;
           if (training) onCare({ type: 'care', cat: trainee, activity: 'practice', item: id });
