@@ -1,12 +1,17 @@
+import dawnIcon from './assets/clock/dawn.svg';
+import sunIcon from './assets/clock/sun.svg';
+import duskIcon from './assets/clock/dusk.svg';
+import nightIcon from './assets/clock/night.svg';
+
 export type DayPhase = 'dawn' | 'morning' | 'afternoon' | 'dusk' | 'night' | 'late-night';
 
 export const dayPhases: Record<DayPhase, { label: string; icon: string }> = {
-  dawn: { label: 'Amanhecendo', icon: '🌅' },
-  morning: { label: 'Sol da manhã', icon: '☀️' },
-  afternoon: { label: 'Sol da tarde', icon: '🌤️' },
-  dusk: { label: 'Anoitecendo', icon: '🌇' },
-  night: { label: 'Noite', icon: '🌙' },
-  'late-night': { label: 'Madrugada', icon: '🌙' },
+  dawn: { label: 'Amanhecendo', icon: dawnIcon },
+  morning: { label: 'Sol da manhã', icon: sunIcon },
+  afternoon: { label: 'Sol da tarde', icon: sunIcon },
+  dusk: { label: 'Anoitecendo', icon: duskIcon },
+  night: { label: 'Noite', icon: nightIcon },
+  'late-night': { label: 'Madrugada', icon: nightIcon },
 };
 
 const localClock = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });

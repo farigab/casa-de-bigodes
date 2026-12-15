@@ -166,10 +166,10 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .world-areas i, .plan-title i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .world-time {
   display: flex; width: max-content; max-width: 100%; align-items: center; gap: 7px; margin: 7px 4px;
-  padding: 6px 11px; border: 1px solid #e6e1d3; border-radius: 999px; color: #344935;
-  background: #fffaf0e8; box-shadow: 0 3px 12px #28301e12; font-size: 12px;
+  padding: 2px 12px 2px 4px; border: 1px solid #d8cfb8; border-radius: 999px; color: #344935;
+  background: #fcf7e9; box-shadow: 0 2px 0 #62574217; font-size: 12px;
 }
-.world-time > span { font-size: 15px; line-height: 1; }
+.world-time img { display: block; flex: none; }
 .world-time strong { font-weight: 700; }
 .world-time time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .world-stage {
@@ -1613,7 +1613,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 @media (max-width: 345px) {
   .header-home-note i { display: none; }
   .app--exploring .wallet { gap: 4px; }
-  .app--exploring .world-time { padding-inline: 8px; gap: 4px; }
+  .app--exploring .world-time { padding-inline: 3px 8px; gap: 4px; }
 }
 
 @media (max-width: 700px) {
