@@ -1073,7 +1073,17 @@ function App() {
           audio.play('adopt');
           return true;
         }} /> : screen === 'catalog' ? <>
-          <div className="catalog-heading"><h1>Um cantinho a mais</h1></div>
+          <header className="catalog-heading">
+            <h1>Um cantinho a mais</h1>
+            <details className="catalog-filters">
+              <summary>Filtrar objetos{filter === 'all' ? '' : filter === 'owned' ? ' · Meus objetos' : ' · Loja'}</summary>
+              <div className="filters" aria-label="Filtrar objetos">
+                <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos</button>
+                <button aria-pressed={filter === 'owned'} onClick={() => setFilter('owned')}>Meus objetos</button>
+                <button aria-pressed={filter === 'shop'} onClick={() => setFilter('shop')}>Loja</button>
+              </div>
+            </details>
+          </header>
           {primaryCatalog.length > 0 && <div className="catalog-grid">{primaryCatalog.map((id, index) => <FurnitureCard
             key={id} id={id} featured={index === 0} game={game} onClick={() => inspect({ kind: 'item', id })} />)}</div>}
           {nextCatalogUnlocks.length > 0 && <section className="catalog-unlocks">
@@ -1085,14 +1095,6 @@ function App() {
             <summary>Mais objetos do catálogo</summary>
             <div className="catalog-grid">{moreItems.map(id => <FurnitureCard key={id} id={id} game={game} onClick={() => inspect({ kind: 'item', id })} />)}</div>
           </details>}
-          <details className="catalog-filters">
-            <summary>Filtrar objetos{filter === 'all' ? '' : filter === 'owned' ? ' · Meus objetos' : ' · Loja'}</summary>
-            <div className="filters" aria-label="Filtrar objetos">
-              <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos</button>
-              <button aria-pressed={filter === 'owned'} onClick={() => setFilter('owned')}>Meus objetos</button>
-              <button aria-pressed={filter === 'shop'} onClick={() => setFilter('shop')}>Loja</button>
-            </div>
-          </details>
         </> : screen === 'cats' ? <>
           <div className="collection-heading"><h1>Quem mora aqui</h1></div>
           <div className="cat-collection">{[...residents, ...game.visitors].map(id => {

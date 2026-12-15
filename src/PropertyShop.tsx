@@ -37,8 +37,10 @@ export function PropertyShop({ game, onMove }: {
     finally { setPending(false); setConfirm(false); }
   }
   return <section className="estates" aria-labelledby="estate-title">
-    <h1 id="estate-title">Propriedades</h1>
-    <p>Seus gatos e móveis vão com você. Cada mapa guarda a própria decoração.</p>
+    <header className="collection-heading">
+      <h1 id="estate-title">Propriedades</h1>
+      <p>Seus gatos e móveis vão com você. Cada mapa guarda a própria decoração.</p>
+    </header>
     <div className="estate-grid">
       <div className="estate-list" role="group" aria-label="Escolher mapa">
         {propertyIds.map(key => {

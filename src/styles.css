@@ -1675,3 +1675,68 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   box-shadow: inset 0 0 0 1px var(--gold-line), 0 5px 16px #2434252e;
 }
 .button--primary { box-shadow: inset 0 0 0 1px #c4b47a66; }
+
+/* The collection screens use a bound-paper layout with a shared title rule. */
+.app:not(.app--minigames) .main--collection {
+  padding: clamp(18px, 3.4vw, 42px);
+  border: 1px solid #b9a77c8c;
+  border-radius: 22px 22px 15px 15px;
+  background:
+    linear-gradient(90deg, #b4a07824, transparent 26px),
+    linear-gradient(155deg, #fffaedee, #f5ecd7b8);
+  box-shadow: inset 0 0 0 5px #fef9ecab, inset 0 0 0 6px #cbb99065, 0 14px 32px #4c52351a;
+}
+.main--collection :is(.catalog-heading, .collection-heading:has(h1), .arcade-library > h1) {
+  margin: 0 0 clamp(18px, 3vw, 34px);
+  padding-bottom: clamp(12px, 2vw, 22px);
+  background: linear-gradient(90deg, transparent, #aa925d 22%, #d7bf86 50%, #aa925d 78%, transparent)
+    bottom center / min(100%, 380px) 1px no-repeat;
+}
+.main--collection .catalog-heading {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px;
+  background-size: 100% 1px;
+}
+.main--collection .catalog-filters { position: relative; top: auto; right: auto; margin: 0; }
+.catalog-filters summary {
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper);
+}
+.catalog-grid .furniture-card, .estate-view {
+  border: 1px solid #beab807d;
+  box-shadow: inset 0 0 0 3px #fff9e7a8, 0 5px 14px var(--paper-shadow);
+}
+.catalog-grid .furniture-card--featured { border-color: var(--gold-line); }
+.main--collection .estates { margin: 0; }
+.estate-list button[aria-pressed="true"] {
+  background: linear-gradient(130deg, #526044, #2c4234);
+  box-shadow: inset 0 0 0 1px #cdb985a0;
+}
+.main--collection .arcade-library > h1 { text-align: center; }
+
+.app--exploring .home-summary {
+  padding: clamp(14px, 1.7vw, 25px);
+  border: 1px solid #b19a6680;
+  border-radius: 17px 30px 17px 17px;
+  background: linear-gradient(145deg, #fff8e5e8, #f2e7cdb8);
+  box-shadow: inset 0 0 0 4px #fcf3dc7d, 0 8px 24px #4e4f2820;
+}
+.app--exploring .home-summary h1 { font-size: clamp(23px, 2.35vw, 36px); }
+.app--exploring .home-summary p { margin-top: 12px; }
+.app--inspection .home-context:not(.arch) {
+  padding: clamp(13px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: #fcf4dfeb;
+  box-shadow: 0 8px 22px var(--paper-shadow);
+}
+.main--home .world-stage:not(.world-stage--plan) {
+  background: radial-gradient(ellipse at 50% 58%, #fff6d85e 0%, #c9b87e18 55%, transparent 73%);
+}
+.edit-dock { border-top: 2px solid var(--gold-line); }
+
+@media (max-width: 760px) {
+  .app:not(.app--minigames) .main--collection { padding: 14px; border-radius: 15px; }
+  .app--exploring .home-summary { padding: 10px 14px; }
+  .app--exploring .home-summary h1 { font-size: clamp(20px, 5vw, 28px); }
+  .app--exploring .home-summary p { margin-top: 4px; }
+}
