@@ -16,6 +16,8 @@ const backgroundTracks = [
   { src: '/bgm/atlasaudio-soft-613335.mp3', title: 'Soft' },
   { src: '/bgm/alex-morgan-no-copyright-music-578487.mp3', title: 'Alex Morgan · No Copyright Music' },
   { src: '/bgm/monume-no-copyright-music-636283.mp3', title: 'Monume · No Copyright Music' },
+  { src: '/bgm/atlasaudio-piano-emotional-647567.mp3', title: 'Piano Emotional' },
+  { src: '/bgm/clavier-music-calm-christmas-piano-262888.mp3', title: 'Calm Christmas Piano' },
 ];
 
 function loadSettings(): Settings {

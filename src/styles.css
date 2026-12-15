@@ -913,6 +913,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .wake-lock-runner--new {
   background-image: url('./assets/cats-new-walking.png'); background-size: 400% 200%;
 }
+.wake-lock-runner--reverse { transform: scaleX(-1); }
 .wake-lock-chase--still { display: flex; justify-content: center; align-items: center; }
 .wake-lock-chase--still .wake-lock-chase-party { position: relative; top: auto; left: auto; transform: none !important; }
 .wake-lock-chase--still .wake-lock-runner { background-position-x: 0; animation: none; }

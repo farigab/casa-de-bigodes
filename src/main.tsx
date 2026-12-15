@@ -151,26 +151,37 @@ function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
   const prefersReducedMotion = useReducedMotion();
   const controls = useAnimationControls();
   const [visibleCount, setVisibleCount] = useState(1);
+  const [movingRight, setMovingRight] = useState(true);
   const residentKey = cats.join(',');
 
   useEffect(() => {
     setVisibleCount(cats.length ? 1 : 0);
+    setMovingRight(true);
   }, [residentKey]);
 
   useEffect(() => {
     if (!active || prefersReducedMotion || cats.length === 0) {
       controls.stop();
-      if (!active) setVisibleCount(cats.length ? 1 : 0);
+      if (!active) {
+        setVisibleCount(cats.length ? 1 : 0);
+        setMovingRight(true);
+      }
       return;
     }
 
     let cancelled = false;
+    let direction: 'right' | 'left' = 'right';
     const runLap = async () => {
       while (!cancelled) {
-        await controls.start({ x: ['-150px', '100vw'], transition: { duration: 6.5, ease: 'linear' } });
+        const from = direction === 'right' ? '-100%' : '100vw';
+        const to = direction === 'right' ? '100vw' : '-100%';
+        controls.set({ x: from });
+        await controls.start({ x: to, transition: { duration: 6.5, ease: 'linear' } });
         if (cancelled) return;
         setVisibleCount(count => Math.min(cats.length, count + 1));
-        controls.set({ x: '-150px' });
+        direction = direction === 'right' ? 'left' : 'right';
+        setMovingRight(direction === 'right');
+        controls.set({ x: direction === 'right' ? '-100%' : '100vw' });
         await new Promise(resolve => window.setTimeout(resolve, 450));
       }
     };
@@ -179,16 +190,17 @@ function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
   }, [active, cats.length, controls, prefersReducedMotion, residentKey]);
 
   if (!active || cats.length === 0) return null;
-  const displayedCats = prefersReducedMotion ? cats : cats.slice(0, visibleCount);
+  const displayedCats = [...(prefersReducedMotion ? cats : cats.slice(0, visibleCount))];
+  if (!movingRight) displayedCats.reverse();
 
   return <div className={`wake-lock-chase${prefersReducedMotion ? ' wake-lock-chase--still' : ''}`} aria-hidden="true">
-    <motion.div className="wake-lock-chase-party" initial={prefersReducedMotion ? false : { x: '-150px' }}
+    <motion.div className="wake-lock-chase-party" initial={prefersReducedMotion ? false : { x: '-100%' }}
       animate={prefersReducedMotion ? undefined : controls}>
       {displayedCats.map(id => {
         const sprite = walkingSprite[id];
         const isNewSheet = sprite.sheet === 'new';
         const row = isNewSheet ? sprite.row * 100 : sprite.row * 20;
-        return <span key={id} className={`wake-lock-runner${isNewSheet ? ' wake-lock-runner--new' : ''}`}
+        return <span key={id} className={`wake-lock-runner${isNewSheet ? ' wake-lock-runner--new' : ''}${movingRight ? '' : ' wake-lock-runner--reverse'}`}
           style={{ '--runner-row': `${row}%` } as CSSProperties} />;
       })}
     </motion.div>
