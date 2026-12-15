@@ -34,3 +34,22 @@ export function daylightAt(timestamp: number) {
   const sunset = 1 - smoothstep(17 * 60, 20 * 60, minutes);
   return sunrise * sunset;
 }
+
+function mix(a: readonly number[], b: readonly number[], amount: number) {
+  return a.map((channel, index) => Math.round(channel + (b[index] - channel) * amount));
+}
+
+function rgb(color: readonly number[]) {
+  return `rgb(${color.join(' ')})`;
+}
+
+export function worldBackdropAt(timestamp: number) {
+  const date = new Date(timestamp);
+  const minutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+  const dawn = smoothstep(4 * 60 + 30, 6 * 60, minutes) * (1 - smoothstep(6 * 60, 8 * 60, minutes));
+  const dusk = smoothstep(16 * 60, 18 * 60, minutes) * (1 - smoothstep(18 * 60, 20 * 60, minutes));
+  let color = mix([192, 207, 201], [219, 227, 202], daylightAt(timestamp));
+  color = mix(color, [237, 211, 185], dawn * .52);
+  color = mix(color, [218, 188, 178], dusk * .5);
+  return `linear-gradient(145deg, ${rgb(color)} 0%, ${rgb(mix(color, [232, 238, 218], .42))} 100%)`;
+}

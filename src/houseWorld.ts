@@ -680,8 +680,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const daylight = currentDaylight;
     const light = property === 'moon' ? daylight * .38 : daylight;
     sky.color.setRGB(.18 + .77 * light, .24 + .66 * light, .42 + .38 * light);
-    sky.intensity = .55 + light * 1.7;
-    sun.intensity = .08 + light * 2.52;
+    sky.intensity = .95 + light * 1.4;
+    sun.intensity = .3 + light * 2.3;
     lamps.intensity = (estate ? 18 : 10) * (1 - daylight);
     renderer.render(scene, camera);
   }

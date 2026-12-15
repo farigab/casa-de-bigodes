@@ -18,6 +18,7 @@ import { areas, slotById, type AreaId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { CatModelPreview } from './CatModelPreview.tsx';
+import { worldBackdropAt } from './worldTime.ts';
 import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
 import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
@@ -863,7 +864,8 @@ function App() {
   }
 
   return <>
-    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}>
+    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
+      style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
         <div className="header-inner">
           {!atHome && <button className="back-home" onClick={() => changeTab('house')}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
