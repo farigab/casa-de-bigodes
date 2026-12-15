@@ -294,6 +294,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const label = document.createElement('button');
     label.type = 'button';
     label.className = 'world-cat-label';
+    label.hidden = true;
     label.textContent = catName(options?.game, id);
     if (!preview) label.addEventListener('click', () => {
       if (!options?.editing) onPick({ kind: 'cat', id });
@@ -679,20 +680,25 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         actor.room = room;
         onRoom(actor.id, room);
       }
-      projected.set(x, y + (actor.modelRoot ? 1.4 : .8), z).project(camera);
-      actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
-      // Keep long names inside the canvas without measuring text on each frame.
+      projected.set(x, y + .22, z).project(camera);
+      const outside = Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) > 1;
       const labelX = (projected.x + 1) * width / 2;
-      const labelY = (1 - projected.y) * height / 2;
-      actor.label.style.transform = `translate(clamp(5px, ${labelX}px - 50%, ${width - 5}px - 100%), max(5px, ${labelY}px - 100%))`;
-      if (!actor.modelRoot) {
-        projected.set(x, y + .22, z).project(camera);
-        actor.art.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
+      const catY = (1 - projected.y) * height / 2;
+      let labelY: number;
+      if (actor.modelRoot) {
+        // The loaded model is fitted to 1.09 world units. Add the label gap in screen pixels.
+        projected.set(x, y + 1.09, z).project(camera);
+        labelY = (1 - projected.y) * height / 2;
+      } else {
         const artSize = Math.max(42, Math.min(88, 54 * scale));
+        actor.art.hidden = outside;
         actor.art.style.width = `${artSize}px`;
         actor.art.style.height = `${artSize}px`;
-        actor.art.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -83%)`;
+        labelY = catY - artSize * .83;
+        actor.art.style.transform = `translate(${labelX}px, ${labelY}px) translateX(-50%)`;
       }
+      actor.label.hidden = outside || labelY < 0;
+      actor.label.style.transform = `translate(clamp(5px, ${labelX}px - 50%, ${width - 5}px - 100%), max(5px, ${labelY - 4}px - 100%))`;
     }
     for (const [item, prop] of props) prop.react?.(reduce.matches ? 0 : time, !reduce.matches && activeProps.has(item));
     const featureReact = house.userData.featureReact as Partial<Record<HouseFeatureId, (time: number, active: boolean) => void>>;
