@@ -1079,7 +1079,11 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .edit-status button:disabled { opacity: .55; }
 
 .app--inspection .home-layout { grid-template-columns: minmax(0, 1fr) var(--side-width); }
-.app--inspection .world-toolbar { position: fixed; z-index: 8; top: calc(82px + env(safe-area-inset-top)); left: var(--gutter); width: max-content; }
+.app--inspection .world-toolbar {
+  position: fixed; z-index: 8; top: calc(82px + env(safe-area-inset-top)); left: var(--gutter);
+  display: flex; justify-content: center; width: calc(100% - 2 * var(--gutter) - var(--side-width) - 16px);
+}
+.app--inspection .world-time { position: absolute; top: calc(100% + 8px); left: 0; margin: 0; }
 .app--inspection .world-zoom { bottom: 2px; }
 .app--visitor .header, .app--welcome .header, .app--recap .header { display: none; }
 .app--visitor .world-panel, .app--recap .world-panel { opacity: .66; }
@@ -1542,7 +1546,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--inspection .world-panel { margin-top: 0; padding-top: 44px; }
   .app--visitor .world-panel { padding-top: 0; }
   .app--inspection .world-stage { height: clamp(220px, 35svh, 300px); }
-  .app--inspection .world-toolbar { position: absolute; top: 0; }
+  .app--inspection .world-toolbar { position: absolute; top: 0; display: flex; justify-content: center; }
+  .app--inspection .world-time { top: calc(100% + 6px); left: 0; }
   .app--inspection .world-zoom { right: var(--gutter); }
   .home-context { max-width: min(100%, 430px); max-height: none; margin: 0 auto 14px; padding: 24px; }
   .home-context--visitor, .home-context--skills { padding: 35px 22px 22px; }
