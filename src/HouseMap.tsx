@@ -3,7 +3,7 @@ import { currentProperty } from './properties.ts';
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
 import type { HouseRequest } from './furnitureUse.ts';
-import { catAppearance, catName, findItem, type GameState } from './game.ts';
+import { catName, findItem, type GameState } from './game.ts';
 import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 import { dayPhaseAt } from './worldTime.ts';
