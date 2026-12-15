@@ -1200,8 +1200,8 @@ function App() {
         {atHome ? <>
           <div className="home-layout">
             {!inScene && !decorating && <div className="home-summary">
-              {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
-                : <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')} />}
+              <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')} />
+              {furnitureRequest && feedback && <p className="home-request-status" role="status">{feedback.text}</p>}
               <button type="button" className="home-residents-link" onClick={() => changeTab('cats')}>
                 <Icon name="paw" /><span>Quem mora aqui</span><small>{game.residents.length} gatos</small>
               </button>

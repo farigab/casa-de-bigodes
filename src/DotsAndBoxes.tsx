@@ -47,7 +47,9 @@ export function DotsAndBoxes({ user }: { user: Account | null }) {
       const horizontal = row % 2 === 0;
       const index = horizontal ? (row / 2) * 3 + Math.floor(col / 2) : Math.floor(row / 2) * 4 + Math.floor(col / 2);
       const filled = horizontal ? room.horizontal[index] : room.vertical[index];
-      return <button key={cell} type="button" className={`dots-edge dots-edge--${horizontal ? 'h' : 'v'}${filled ? ' is-filled' : ''}`}
+      const owner = horizontal ? room.horizontalOwner?.[index] : room.verticalOwner?.[index];
+      const ownerClass = owner === 0 || owner === 1 ? ` dots-edge--player-${owner}` : '';
+      return <button key={cell} type="button" className={`dots-edge dots-edge--${horizontal ? 'h' : 'v'}${filled ? ` is-filled${ownerClass}` : ''}`}
         style={{ gridRow: row + 1, gridColumn: col + 1 }} disabled={filled || busy || room.status !== 'playing' || room.turn !== room.player}
         aria-label={`${horizontal ? 'Linha horizontal' : 'Linha vertical'} ${index + 1}${filled ? ', marcada' : ''}`}
         onClick={() => void play(horizontal ? 'horizontal' : 'vertical', index)} />;

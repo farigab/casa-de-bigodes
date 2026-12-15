@@ -41,7 +41,9 @@
 .dots-edge--h { width: 94%; height: 30%; }
 .dots-edge--v { width: 30%; height: 94%; }
 .dots-edge:not(.is-filled):hover:not(:disabled) { background: #c5826499; }
-.dots-edge.is-filled { background: #a86f50; }
+.dots-edge.is-filled { background: #b4a782; }
+.dots-edge--player-0.is-filled { background: #718565; }
+.dots-edge--player-1.is-filled { background: #b5795a; }
 .dots-edge:disabled:not(.is-filled) { cursor: default; }
 .dots-box { display: grid; place-items: center; color: #43553f; font-size: clamp(14px, 4vw, 24px); }
 .dots-box--0 { border-radius: 7px 9px 7px 8px; background: #dce3c9; }

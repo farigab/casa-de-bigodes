@@ -1,6 +1,6 @@
 export type Account = { id: string; email: string; displayName: string };
 export type CloudSave = { state: unknown; revision: number; updatedAt: string };
-export type DotsRoom = { code: string; host: string; guest: string; horizontal: boolean[]; vertical: boolean[]; boxes: number[]; turn: number; status: string; player: number };
+export type DotsRoom = { code: string; host: string; guest: string; horizontal: boolean[]; vertical: boolean[]; horizontalOwner?: number[]; verticalOwner?: number[]; boxes: number[]; turn: number; status: string; player: number };
 
 const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
 const apiBase = configuredApiBase.endsWith('/api') ? configuredApiBase : `${configuredApiBase}/api`;
