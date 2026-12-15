@@ -43,6 +43,7 @@
 [data-art="garden"] { background-position: 100% 0; }
 [data-art="rooftops"] { background-position: 0 100%; }
 [data-art="fishing"] { background-position: 100% 100%; }
+[data-art="dots"] { background-image: url('./assets/dots-and-boxes-watercolor-v2.png'); background-position: center; background-size: cover; }
 .arcade-cursor { color: var(--arcade-gold); font-size: 11px; visibility: hidden; }
 .arcade-games button[aria-current] .arcade-cursor { visibility: visible; }
 .arcade-detail { min-width: 0; }

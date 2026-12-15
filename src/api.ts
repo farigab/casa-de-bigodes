@@ -1,5 +1,6 @@
 export type Account = { id: string; email: string; displayName: string };
 export type CloudSave = { state: unknown; revision: number; updatedAt: string };
+export type DotsRoom = { code: string; host: string; guest: string; horizontal: boolean[]; vertical: boolean[]; boxes: number[]; turn: number; status: string; player: number };
 
 const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
 const apiBase = configuredApiBase.endsWith('/api') ? configuredApiBase : `${configuredApiBase}/api`;
@@ -46,5 +47,11 @@ export const api = {
   async getSave() { return request<CloudSave>('/game/save'); },
   async putSave(state: unknown) {
     return request<CloudSave>('/game/save', { method: 'PUT', body: JSON.stringify({ state }) });
+  },
+  async createDotsRoom() { return request<DotsRoom>('/dots/rooms', { method: 'POST' }); },
+  async joinDotsRoom(code: string) { return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}/join`, { method: 'POST' }); },
+  async getDotsRoom(code: string) { return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}`); },
+  async moveDots(code: string, orientation: 'horizontal' | 'vertical', index: number) {
+    return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}/moves`, { method: 'POST', body: JSON.stringify({ orientation, index }) });
   },
 };

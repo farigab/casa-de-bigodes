@@ -1180,7 +1180,7 @@ function App() {
             })}</div>
           </details>}
         </> : screen === 'minigames' ? <>
-          <MiniGamesPage playSound={audio.playArcade} />
+          <MiniGamesPage playSound={audio.playArcade} user={auth.user} />
         </> : <>
           <div className="collection-heading album-heading"><h1>Conquistas e lembranças</h1>
             <p>{progress.next ? `${progress.points - progress.start} de ${progress.next - progress.start} cenas guardadas neste nível`
