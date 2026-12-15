@@ -1266,19 +1266,22 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .kitten-card li { padding: 4px 7px; border-radius: 20px; background: #edf0e4; color: #596b50; font-size: 11px; }
 .cat-notes > div { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(244px, 100%), 1fr)); }
 .album-heading { margin: 14px 0 26px; }
-.achievement-shelf { max-width: 1000px; margin: 0 auto 30px; padding: 22px; border: 1px solid #e4ddce; border-radius: 22px; background: linear-gradient(135deg, #f8f5e9, #fffdf8 65%); }
-.achievement-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
-.achievement-heading span { color: #778768; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
-.achievement-heading h2 { margin: 2px 0 0; font: 400 30px/1 var(--serif); }
-.achievement-heading > strong { color: #68715d; font-size: 12px; }
-.achievement-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.achievement-card { display: flex; gap: 11px; min-width: 0; padding: 13px; border: 1px solid #e7e2d7; border-radius: 15px; background: #fffefa; }
+.achievement-shelf { max-width: 1000px; margin: 22px auto; border-block: 1px solid #e5dfd2; }
+.achievement-summary { display: flex; min-height: 48px; align-items: center; gap: 10px; color: #526348; cursor: pointer; list-style: none; }
+.achievement-summary::-webkit-details-marker { display: none; }
+.achievement-summary::after { margin-left: 2px; color: #7b896c; content: "＋"; font-size: 18px; }
+.achievement-shelf[open] .achievement-summary::after { content: "−"; }
+.achievement-summary > span { font: 400 20px var(--serif); }
+.achievement-summary i { margin-right: 5px; font-style: normal; }
+.achievement-summary > strong { margin-left: auto; color: #777363; font-size: 12px; font-weight: 500; }
+.achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); gap: 9px; padding: 0 0 16px; }
+.achievement-card { display: flex; gap: 9px; min-width: 0; padding: 11px; border: 1px solid #e7e2d7; border-radius: 13px; background: #fffefa; }
 .achievement-card.is-complete { border-color: #cbd5b9; background: #f5f7ee; }
-.achievement-mark { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 50%; color: #87927a; background: #f0eee5; font: 24px var(--serif); }
+.achievement-mark { display: grid; flex: 0 0 30px; width: 30px; height: 30px; place-items: center; border-radius: 50%; color: #87927a; background: #f0eee5; font: 22px var(--serif); }
 .achievement-card.is-complete .achievement-mark { color: #fff9e9; background: #7f936c; }
 .achievement-copy { flex: 1; min-width: 0; }
-.achievement-copy h3 { margin: 0; font: 400 19px/1.1 var(--serif); }
-.achievement-copy p { margin: 4px 0 8px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.achievement-copy h3 { margin: 0; font: 400 17px/1.1 var(--serif); }
+.achievement-copy p { margin: 4px 0 7px; color: var(--muted); font-size: 10px; line-height: 1.35; }
 .achievement-meter { height: 5px; overflow: hidden; border-radius: 9px; background: #e9e6dc; }
 .achievement-meter i { display: block; height: 100%; border-radius: inherit; background: #8e9d77; transition: width .25s ease; }
 .achievement-copy small { display: block; margin-top: 4px; color: #68715d; font-size: 10px; }
@@ -1601,10 +1604,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 
 @media (max-width: 700px) {
-  .achievement-shelf { margin-bottom: 20px; padding: 16px; border-radius: 18px; }
-  .achievement-heading { align-items: center; }
-  .achievement-heading h2 { font-size: 26px; }
-  .achievement-heading > strong { max-width: 100px; text-align: right; }
+  .achievement-shelf { margin: 18px auto; }
+  .achievement-summary { gap: 6px; }
+  .achievement-summary > span { font-size: 18px; }
+  .achievement-summary > strong { max-width: 110px; text-align: right; font-size: 10px; }
   .achievement-grid, .visitor-card-grid { grid-template-columns: minmax(0, 1fr); }
   .achievement-card { padding: 11px; }
   .achievement-copy h3 { font-size: 18px; }

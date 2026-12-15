@@ -192,8 +192,8 @@ function Album({ game }: { game: GameState }) {
   });
   const visible = Math.max(3, houseProgress(game).next ?? entries.length);
   return <>
-    <AchievementShelf game={game} />
     <div className="album-grid">{cards.slice(0, visible)}</div>
+    <AchievementShelf game={game} />
     {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
       <div className="album-grid">{cards.slice(visible)}</div>
     </details>}
@@ -203,16 +203,16 @@ function Album({ game }: { game: GameState }) {
 function AchievementShelf({ game }: { game: GameState }) {
   const achievements = gameAchievements(game);
   const completed = achievements.filter(item => item.complete).length;
-  return <section className="achievement-shelf" aria-label="Conquistas da casa">
-    <div className="achievement-heading"><div><span>Pequenos grandes feitos</span><h2>Conquistas</h2></div>
-      <strong>{completed} de {achievements.length} floresceram</strong></div>
+  return <details className="achievement-shelf">
+    <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
+      <strong>{completed} de {achievements.length} floresceram</strong></summary>
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id}>
       <span className="achievement-mark" aria-hidden="true">{item.complete ? '✦' : '·'}</span>
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
         <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
     </article>)}</div>
-  </section>;
+  </details>;
 }
 
 
