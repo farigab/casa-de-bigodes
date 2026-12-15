@@ -90,8 +90,8 @@ function meow(context: AudioContext, output: AudioNode, start: number, pitch: nu
   voice.frequency.exponentialRampToValueAtTime(pitch * .72, start + duration * .72);
   voice.frequency.exponentialRampToValueAtTime(pitch * .86, start + duration);
   envelope.gain.setValueAtTime(.0001, start);
-  envelope.gain.exponentialRampToValueAtTime(.115, start + .055);
-  envelope.gain.setValueAtTime(.085, start + duration * .48);
+  envelope.gain.exponentialRampToValueAtTime(.34, start + .055);
+  envelope.gain.setValueAtTime(.27, start + duration * .48);
   envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
   voice.connect(formant);
   formant.connect(envelope);
@@ -110,8 +110,8 @@ function purr(context: AudioContext, output: AudioNode, start: number, pitch: nu
   voice.frequency.setValueAtTime(pitch * .105, start);
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(240, start);
-  envelope.gain.setValueAtTime(.035, start);
-  envelope.gain.setValueAtTime(.035, start + .82);
+  envelope.gain.setValueAtTime(.12, start);
+  envelope.gain.setValueAtTime(.12, start + .82);
   envelope.gain.exponentialRampToValueAtTime(.0001, start + 1.05);
   modulation.frequency.setValueAtTime(24, start);
   depth.gain.setValueAtTime(.025, start);
@@ -130,9 +130,12 @@ function makeEngine(onTrackChange: (index: number) => void) {
   const context = new AudioContext();
   const master = context.createGain();
   const effects = context.createGain();
+  const catVoices = context.createGain();
   master.gain.value = .72;
   effects.gain.value = .45;
   effects.connect(master);
+  catVoices.gain.value = .7;
+  catVoices.connect(master);
   master.connect(context.destination);
   let trackIndex = 0;
   let musicEnabled = false;
@@ -158,7 +161,8 @@ function makeEngine(onTrackChange: (index: number) => void) {
     currentTrack() { return { ...backgroundTracks[trackIndex], index: trackIndex, total: backgroundTracks.length }; },
     configure(settings: Settings) {
       master.gain.setTargetAtTime(.72, context.currentTime, .06);
-      effects.gain.setTargetAtTime(settings.effects ? settings.catVolume * .45 : .0001, context.currentTime, .04);
+      effects.gain.setTargetAtTime(settings.effects ? .45 : .0001, context.currentTime, .04);
+      catVoices.gain.setTargetAtTime(settings.effects ? settings.catVolume * .85 : .0001, context.currentTime, .04);
       backgroundMusic.volume = settings.musicVolume * .55;
       musicEnabled = settings.music;
       if (musicEnabled) void backgroundMusic.play().catch(() => {});
@@ -200,11 +204,11 @@ function makeEngine(onTrackChange: (index: number) => void) {
     playCat(cat: CatId, voice: CatVoice) {
       const pitch = voicePitch[cat];
       const now = context.currentTime + .012;
-      if (voice === 'purr') purr(context, effects, now, pitch);
+      if (voice === 'purr') purr(context, catVoices, now, pitch);
       else if (voice === 'chirp') {
-        meow(context, effects, now, pitch * 1.22, .25);
-        meow(context, effects, now + .18, pitch * 1.42, .21);
-      } else meow(context, effects, now, pitch);
+        meow(context, catVoices, now, pitch * 1.22, .25);
+        meow(context, catVoices, now + .18, pitch * 1.42, .21);
+      } else meow(context, catVoices, now, pitch);
     },
     dispose() {
       backgroundMusic.removeEventListener('ended', advanceWhenEnded);

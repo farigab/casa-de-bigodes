@@ -40,6 +40,8 @@ O modo visitante mantém o progresso no navegador. Ao entrar em uma conta, o jog
 
 A música ambiente toca no modo **Tudo**. As faixas em `public/bgm/` são carregadas uma por vez pelo navegador, seguem em sequência e voltam à primeira no fim da lista. O build copia os MP3 para `dist/bgm/`.
 
+Os gatos miam de vez em quando enquanto a casa está aberta e respondem com miados, trinados ou ronrons quando são adotados, recebem carinho ou brincam. Em **Som da casa**, escolha **Só gatos** ou ajuste o volume de **Gatos**; os sons são sintetizados no navegador e não precisam de arquivos extras.
+
 ## Arte
 
 O gerador de imagens integrado produziu [a sala](src/assets/sala.webp) e [a folha de sprites](src/assets/sprites.webp). Os arquivos usados pelo jogo foram convertidos para WebP. Prompts usados:

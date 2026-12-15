@@ -874,6 +874,8 @@ function App() {
 
   async function startHome(cat: CatId, appearance: CatId, name: string) {
     if (!await dispatch({ type: 'adopt-first-cat', cat, appearance, name })) return;
+    audio.playCat(cat, 'meow');
+    audio.play('adopt');
     setWelcome(false);
     try { localStorage.setItem('casa-de-bigodes:welcome-seen', '1'); } catch { /* The game can continue without this flag. */ }
   }
