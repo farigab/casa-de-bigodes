@@ -891,10 +891,35 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .home-stats { display: contents; }
 .sound-toggle { justify-content: center; width: 44px; padding: 0; }
 .sound-toggle span { font-size: 21px; }
+.wake-lock-control { position: relative; display: inline-flex; align-items: center; gap: 4px; overflow: visible; }
 .wake-lock-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 15px; font-size: 13px; font-weight: 700; }
 .wake-lock-toggle svg { width: 17px; height: 17px; }
-.wake-lock-toggle.is-active { color: var(--paper); background: var(--green); }
+.wake-lock-control.is-active .wake-lock-toggle { position: relative; isolation: isolate; color: var(--paper); background: var(--green); }
+.wake-lock-control.is-active .wake-lock-toggle svg { filter: drop-shadow(0 0 3px #f4e8b8a8); }
 .wake-lock-toggle:disabled { opacity: .55; cursor: not-allowed; }
+.wake-lock-spark-field { position: absolute; z-index: 12; inset: -6px; overflow: visible; pointer-events: none; }
+.wake-lock-spark { position: absolute; display: block; color: #c5a35c; filter: drop-shadow(0 1px 1px #fff6dc); }
+.wake-lock-spark svg { display: block; width: 100%; height: 100%; }
+.wake-lock-chase {
+  --runner-width: min(70px, calc((100vw - 30px) / 8));
+  position: relative; z-index: 9; height: clamp(46px, 16vw, 76px); overflow: hidden; pointer-events: none;
+}
+.wake-lock-chase-party { position: absolute; top: 0; left: 0; display: flex; height: 100%; align-items: center; gap: 3px; }
+.wake-lock-runner {
+  display: block; width: var(--runner-width); height: auto; aspect-ratio: 1; flex: 0 0 var(--runner-width);
+  background: url('./assets/cats-walking-frames.png') 0 var(--runner-row, 0%) / 400% 600% no-repeat;
+  animation: wake-lock-cat-run .48s steps(3, end) infinite;
+}
+.wake-lock-runner--new {
+  background-image: url('./assets/cats-new-walking.png'); background-size: 400% 200%;
+}
+.wake-lock-chase--still { display: flex; justify-content: center; align-items: center; }
+.wake-lock-chase--still .wake-lock-chase-party { position: relative; top: auto; left: auto; transform: none !important; }
+.wake-lock-chase--still .wake-lock-runner { background-position-x: 0; animation: none; }
+@keyframes wake-lock-cat-run {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
 .sound-toggle[aria-expanded="true"] { color: var(--paper); background: var(--green); }
 .sound-menu {
   position: absolute; top: calc(100% + 12px); right: 0; z-index: 8; display: grid; gap: 16px;
@@ -1479,7 +1504,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .account-full { display: none; }
   .account-short { display: inline; }
   .wake-lock-toggle { width: 42px; padding: 0; }
-  .wake-lock-toggle span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+  .wake-lock-toggle > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
   .header-tools { gap: 6px; }
 }
 @media (max-width: 1160px) {
@@ -1524,7 +1549,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--editing .header-inner { grid-template-columns: auto 1fr auto auto; }
   .app--house .header-tools { display: contents; }
   .app--house:not(.app--editing) .account-button { grid-column: -2 / -1; grid-row: 1; }
-  .app--house:not(.app--editing) .wake-lock-toggle { grid-column: 2; grid-row: 1; }
+  .app--house:not(.app--editing) .wake-lock-control { grid-column: 2; grid-row: 1; }
   .app--exploring .sound-control { grid-column: 3; grid-row: 1; }
   .app--inspection .header-inner { grid-template-columns: 1fr auto auto; }
   .app--house .home-stats {

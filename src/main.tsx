@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import {
   cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
@@ -131,13 +132,81 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   </div>;
 }
 
-function WakeLockControl() {
+const walkingSprite = {
+  canela: { sheet: 'classic', row: 0 }, nina: { sheet: 'classic', row: 1 },
+  bento: { sheet: 'classic', row: 2 }, eclipse: { sheet: 'classic', row: 3 },
+  nuvem: { sheet: 'classic', row: 4 }, pingo: { sheet: 'classic', row: 5 },
+  moka: { sheet: 'new', row: 0 }, salem: { sheet: 'new', row: 1 },
+} as const satisfies Record<CatId, { sheet: 'classic' | 'new'; row: number }>;
+const wakeLockSparks = [
+  { x: 4, y: 22, dx: -13, dy: -13, size: 10, delay: 0 },
+  { x: 25, y: 2, dx: -7, dy: -17, size: 8, delay: .16 },
+  { x: 72, y: 2, dx: 9, dy: -17, size: 11, delay: .32 },
+  { x: 97, y: 28, dx: 15, dy: -8, size: 9, delay: .08 },
+  { x: 15, y: 95, dx: -10, dy: 13, size: 8, delay: .4 },
+  { x: 86, y: 95, dx: 13, dy: 13, size: 10, delay: .24 },
+];
+
+function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
+  const prefersReducedMotion = useReducedMotion();
+  const controls = useAnimationControls();
+  const [visibleCount, setVisibleCount] = useState(1);
+  const residentKey = cats.join(',');
+
+  useEffect(() => {
+    setVisibleCount(cats.length ? 1 : 0);
+  }, [residentKey]);
+
+  useEffect(() => {
+    if (!active || prefersReducedMotion || cats.length === 0) {
+      controls.stop();
+      if (!active) setVisibleCount(cats.length ? 1 : 0);
+      return;
+    }
+
+    let cancelled = false;
+    const runLap = async () => {
+      while (!cancelled) {
+        await controls.start({ x: ['-150px', '100vw'], transition: { duration: 6.5, ease: 'linear' } });
+        if (cancelled) return;
+        setVisibleCount(count => Math.min(cats.length, count + 1));
+        controls.set({ x: '-150px' });
+        await new Promise(resolve => window.setTimeout(resolve, 450));
+      }
+    };
+    void runLap();
+    return () => { cancelled = true; controls.stop(); };
+  }, [active, cats.length, controls, prefersReducedMotion, residentKey]);
+
+  if (!active || cats.length === 0) return null;
+  const displayedCats = prefersReducedMotion ? cats : cats.slice(0, visibleCount);
+
+  return <div className={`wake-lock-chase${prefersReducedMotion ? ' wake-lock-chase--still' : ''}`} aria-hidden="true">
+    <motion.div className="wake-lock-chase-party" initial={prefersReducedMotion ? false : { x: '-150px' }}
+      animate={prefersReducedMotion ? undefined : controls}>
+      {displayedCats.map(id => {
+        const sprite = walkingSprite[id];
+        const isNewSheet = sprite.sheet === 'new';
+        const row = isNewSheet ? sprite.row * 100 : sprite.row * 20;
+        return <span key={id} className={`wake-lock-runner${isNewSheet ? ' wake-lock-runner--new' : ''}`}
+          style={{ '--runner-row': `${row}%` } as CSSProperties} />;
+      })}
+    </motion.div>
+  </div>;
+}
+
+function WakeLockControl({ onActiveChange, onActivate }: {
+  onActiveChange: (active: boolean) => void; onActivate: () => void;
+}) {
   const [enabled, setEnabled] = useState(false);
   const [active, setActive] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
   const lock = useRef<WakeLockSentinel | null>(null);
   const requesting = useRef(false);
   const enabledRef = useRef(false);
   const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+
+  useEffect(() => { onActiveChange(active); }, [active, onActiveChange]);
 
   const requestLock = useCallback(async (shouldEnable = true) => {
     if (!shouldEnable || !supported || document.visibilityState !== 'visible' || lock.current || requesting.current) return;
@@ -182,17 +251,34 @@ function WakeLockControl() {
 
   const label = !supported ? 'Seu navegador não oferece bloqueio de tela'
     : enabled ? (active ? 'Manter tela ligada (ativo)' : 'Manter tela ligada') : 'Manter tela ligada';
-  return <button type="button" className={`wake-lock-toggle${enabled && active ? ' is-active' : ''}`}
-    aria-label={label} aria-pressed={enabled} disabled={!supported}
-    title={!supported ? label : enabled && !active ? 'Aguardando a página ficar visível para ativar' : label}
-    onClick={() => {
-      enabledRef.current = !enabled;
-      if (!enabled) void requestLock(true);
-      setEnabled(value => !value);
-    }}>
-    <Icon name="lock" />
-    <span>Tela ligada</span>
-  </button>;
+  return <div className={`wake-lock-control${enabled && active ? ' is-active' : ''}`}>
+    <button type="button" className="wake-lock-toggle"
+      aria-label={label} aria-pressed={enabled} disabled={!supported}
+      title={!supported ? label : enabled && !active ? 'Aguardando a página ficar visível para ativar' : label}
+      onClick={() => {
+        enabledRef.current = !enabled;
+        if (!enabled) { void requestLock(true); onActivate(); }
+        setEnabled(value => !value);
+      }}>
+      <Icon name="lock" />
+      <span>Tela ligada</span>
+    </button>
+    {enabled && active && <span className="wake-lock-spark-field" aria-hidden="true">
+      {wakeLockSparks.map((spark, index) => <motion.span key={index} className="wake-lock-spark"
+        style={{ left: `${spark.x}%`, top: `${spark.y}%`, width: spark.size, height: spark.size }}
+        initial={prefersReducedMotion ? { opacity: .7, scale: 1 } : { opacity: 0, scale: .3 }}
+        animate={prefersReducedMotion ? { opacity: .7, scale: 1 } : {
+          opacity: [0, .95, 0], scale: [.3, 1, .15], x: [0, spark.dx], y: [0, spark.dy], rotate: [0, 40],
+        }}
+        transition={prefersReducedMotion ? undefined : {
+          duration: 1.25, delay: spark.delay, repeat: Infinity, repeatDelay: 0, ease: 'easeOut',
+        }}>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 1.5c2.1 5.4 3.1 6.4 8.5 8.5-5.4 2.1-6.4 3.1-8.5 8.5-2.1-5.4-3.1-6.4-8.5-8.5 5.4-2.1 6.4-3.1 8.5-8.5Z" />
+        </svg>
+      </motion.span>)}
+    </span>}
+  </div>;
 }
 
 const number = new Intl.NumberFormat('pt-BR');
@@ -724,6 +810,7 @@ function App() {
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties'>('house');
   const swapDialog = useRef<HTMLDialogElement>(null);
   const [swap, setSwap] = useState<{ item: FurnitureId; other: FurnitureId; slot: SlotId; source: SlotId } | null>(null);
@@ -1056,7 +1143,7 @@ function App() {
                 {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
               </div>
             </div>}
-            <WakeLockControl />
+            <WakeLockControl onActiveChange={setWakeLockActive} onActivate={() => audio.play('move')} />
             {(atHome && !decorating && !panel || screen === 'minigames') && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
@@ -1066,6 +1153,7 @@ function App() {
           </div>
         </div>
       </header>
+      <WakeLockChase active={wakeLockActive} cats={game.residents} />
 
       <main className={atHome ? 'main--home' : 'main--collection'}>
         {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}
