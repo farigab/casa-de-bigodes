@@ -1536,3 +1536,23 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .achievement-card { padding: 11px; }
   .achievement-copy h3 { font-size: 18px; }
 }
+
+.world-destinations button.snap-target {
+  width: 65px; height: 46px; border: 3px solid white; background: #40995438;
+  box-shadow: 0 0 0 4px #227342, 0 3px 15px #17332570; pointer-events: none;
+}
+.world-destinations button.snap-swap { background: #ffb72845; box-shadow: 0 0 0 4px #ce840c, 0 3px 15px #57380e66; }
+.snap-label {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
+  padding: 9px 17px; border-radius: 30px; background: #244b32; color: white;
+  font-weight: 700; width: max-content; max-width: 94%; text-align: center;
+}
+.snap-label[data-swap=true] { background: #ffd277; color: #513308; }
+.swap-dialog {
+  margin: auto; width: min(410px, 94vw); border: 0; border-radius: 24px;
+  background: var(--paper); padding: 26px; color: var(--green);
+}
+.swap-dialog::backdrop { background: #1b302073; }
+.swap-dialog h2 { font: 400 32px var(--serif); }
+.swap-dialog p { margin: 14px 0 22px; }
+.swap-dialog > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }

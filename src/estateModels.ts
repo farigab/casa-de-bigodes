@@ -1,10 +1,11 @@
 import * as T from 'three';
-import { areas, estateFeatures, houseWalls, type HouseFeatureId } from './house.ts';
+import { areaIds, type HouseFeatureId } from './house.ts';
+import { bounds, estatePlan } from './estatePlans.ts';
 import type { Models } from './houseModels.ts';
 import type { PropertyId } from './properties.ts';
 
 export function elevation(id: PropertyId, z: number) {
-  const rise = id === 'tree' ? 1.45 : id === 'village' ? .88 : 0;
+  const rise = id === 'tree' ? 1.45 : 0;
   return rise * T.MathUtils.clamp((1 - z) / 2, 0, 1);
 }
 
@@ -12,75 +13,112 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
   const g = new T.Group();
   const tree = id === 'tree', moon = id === 'moon', sea = id === 'island', town = id === 'village';
   const rise = elevation(id, -2);
-  const timber = moon ? '#773f49' : tree ? '#834e32' : sea ? '#477e92' : '#a05a3c';
-  const trim = moon ? '#37334e' : sea ? '#286697' : tree ? '#638543' : '#c25533';
+  const timber = moon ? '#773f49' : tree ? '#834e32' : sea ? '#477e92' : id === 'glass' ? '#896944' : '#a05a3c';
+  const trim = moon ? '#37334e' : sea ? '#286697' : tree ? '#638543' : id === 'glass' ? '#327563' : id === 'snow' ? '#486184' : '#c25533';
   const cream = '#fff0cb', gold = '#ffbd54';
   const box = m.box.bind(m, g), orb = m.orb.bind(m, g), disc = m.disc.bind(m, g);
   const water = sea ? '#4dbecd' : moon ? '#526b99' : '#62abc0';
   const featureReact: Partial<Record<HouseFeatureId, (t: number, active: boolean) => void>> = {};
   g.userData.featureReact = featureReact;
-  const base = sea || moon ? water : tree ? '#68844b' : '#bc8760';
-  box(base, 0, -1.03, 0, 19.6, .68, 17.6);
-  if (sea || moon) box(water, 0, -.59, 0, 19.55, .22, 17.55);
-  const boards: [number, number, number, number, number, number][] = [];
-  for (const room of Object.values(areas)) {
-    const x = room.x + Math.sign(room.x) * .21, z = room.z + Math.sign(room.z) * .5;
+  const plan = estatePlan(id);
+  const snow = id === 'snow', glass = id === 'glass';
+  const base = sea || moon ? water : tree ? '#68844b' : snow ? '#c5def1' : glass ? '#82ac77' : '#bc8760';
+  box(base, 0, -.86, 0, 33.7, .68, 22.8);
+  const colors = {
+    tree: ['#d79c60','#edc385','#d19b60','#95b963'],
+    island: ['#e6b783','#ffe8bc','#f3d39e','#f4d494'],
+    moon: ['#b17e72','#dfb980','#ad93b4','#85b19a'],
+    village: ['#d49864','#dc8762','#89aebe','#dfb690'],
+    glass: ['#c6ad82','#f7d8a1','#97c4ac','#8cba73'],
+    snow: ['#b17b57','#d8ae85','#8eaabe','#e2f1fa'],
+  }[id];
+  type Tile = [number, number, number, number, number, number];
+  const tiles: Tile[] = [];
+  const inlays: Tile[] = [];
+  for (const [index, area] of areaIds.entries()) {
+    const room = plan.areas[area];
+    const x = room.x, w = room.halfWidth;
+    const z = room.z + (tree ? Math.sign(room.z)*.5 : 0);
+    const d = room.halfDepth - (tree ? .5 : 0);
+    const outside = area === 'garden';
     const y = elevation(id, z);
-    const outside = x > 0 && z > 0;
-    const floor = outside ? (tree ? '#98b860' : sea ? '#f3da99' : moon ? '#abc085' : '#deb290')
-      : moon ? '#d6ba96' : sea ? '#fff0ce' : tree ? '#df9e60' : '#efb67d';
-    box(timber, x, y - .24, z, 7.64, .42, 6.08);
-    box(floor, x, y - .08, z, 7.6, .15, 6.04);
+    const surface = colors[index];
+    box(timber, x, y - .26, z, 2*w, .45, 2*d, true);
+    box(surface, x, y - .045, z, 2*w, .09, 2*d, true);
     if (!outside || town) {
-      const cols = town ? 10 : moon ? 4 : 2;
-      const rows = moon ? 3 : 12;
-      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-        if (town && (i + j) % 2) continue;
-        boards.push([x + ((j + .5) / cols - .5) * 7.56,  y, z + ((i + .5) / rows - .5) * 6, 7.56 / cols - .035, .018, 6 / rows - .035]);
+      const cols = Math.round(2*w / (town || area === 'kitchen' ? 1 : 3));
+      const rows = Math.round(2*d / (town || moon ? 1 : .66));
+      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+        if ((row + col) % 2) continue;
+        const pattern = area === 'kitchen' || town ? tiles : inlays;
+        pattern.push([x-w+(col+.5)*2*w/cols, y+.003, z-d+(row+.5)*2*d/rows, 2*w/cols-.035, .01, 2*d/rows-.035]);
       }
     }
-    for (const dx of [-3.4, 3.4]) for (const dz of [-2.65, 2.65])
-      disc(timber, x + dx, (y - .8) / 2, z + dz, .17, y + .8);
     if (!outside) {
-      disc(trim, x, y + .019, z, 1.35, .03, .88);
-      disc(moon ? '#ce797e' : '#ffdb98', x, y + .038, z, 1.22, .018, .76);
-      disc(trim, x, y + .051, z, .28, .016);
-    }
-  }
-  m.instanced(g, moon ? '#e6d7ab' : town ? '#f2cb99' : sea ? '#f6e5c7' : '#e9b475', boards);
-  // The four crossings align with the openings in the navigation grid.
-  for (const x of [-2.95, 2.95]) {
-    for (let i = 0; i < 9; i++) {
-      const z = (i - 4) * .225;
-      box(moon ? '#b43e39' : timber, x, elevation(id, z) - .06, z, 2.76, .14, .219).rotation.x = Math.atan(rise / 2);
-    }
-    for (const dx of [-1.35, 1.35]) {
-      for (const z of [-1, 1]) disc(timber, x + dx, elevation(id, z) + .32, z, .075, .7);
-      m.tube(g, moon ? '#e85842' : '#f4cf91', [[x + dx, rise + .62, -1], [x + dx, rise / 2 + (moon ? .8 : .4), 0], [x + dx, .62, 1]], .055);
-    }
-  }
-  for (const z of [-3.58, 3.58]) for (let i = -2; i <= 2; i++)
-    box(timber, i * .18, elevation(id, z) - .05, z, .17, .11, 1.78);
-  for (const wall of houseWalls) {
-    if (wall.z === 0 && wall.halfDepth < 1) {
-      for (const z of [-1, 1]) box(timber, wall.x, elevation(id, z) + .1, z, wall.halfWidth * 2, .21, .12);
-    } else {
-      for (const x of [-.4, .4]) for (const side of [-1, 1]) {
-        const end = Math.abs(wall.z) + wall.halfDepth;
-        const start = Math.max(1, Math.abs(wall.z) - wall.halfDepth);
-        if (wall.z && Math.sign(wall.z) !== side) continue;
-        box(timber, x, (side < 0 ? rise : 0) + .1, side * (start + end) / 2, .12, .2, end - start);
+      const accent = area === 'living' ? trim : area === 'kitchen' ? '#ae6645' : '#587a95';
+      const rx = Math.min(3.2, w*.49), rz = Math.min(2.55, d*.34);
+      for (const [i, color] of [accent, cream, accent].entries()) {
+        const radius = rx - .16*i, depth = rz - .14*i;
+        if (moon || tree || glass) disc(color,x,y+.017+i*.014,z,radius,.017,depth);
+        else box(color,x,y+.017+i*.014,z,radius*2,.017,depth*2);
       }
+      for (const dx of [-.8,0,.8]) {
+        const size = dx ? .22 : .54;
+        box(cream,x+dx,y+.06,z,size,.012,size,true).rotation.y = Math.PI/4;
+      }
+    }
+  }
+  m.instanced(g, snow ? '#f5e2c8' : moon ? '#d1a9a6' : glass ? '#ead9aa' : '#f2cb95', tiles);
+
+  if (inlays.length) m.instanced(g, snow ? '#bf9375' : moon ? '#b998a1' : glass ? '#bcbd93' : '#e5b77f', inlays);
+
+  // Waterways, planters and bridge decks use the same outlines as pathfinding.
+  for (const border of plan.obstacles) {
+    const { x, z, halfWidth: w, halfDepth: d } = border;
+    if ((tree && z === 0) || moon || (sea && x === -5)) {
+      box(tree ? '#567445' : water, x, (tree ? 0 : elevation(id,z))+.02, z, w*2, .05, d*2, true);
+      const length = Math.max(w,d);
+      for (let i = -length+.6; i < length; i += 1.45) {
+        const px = x + (w>d ? i : 0), pz = z + (w>d ? 0 : i);
+        if (moon) {
+          disc('#74aa73',px,.06,pz,.34,.025,.26);
+          orb('#ffafc9',px,.16,pz,.14,.12,.14);
+        } else if (sea) orb('#b8f3ea',px,.07,pz,.37,.018,.08);
+        else orb('#81a951',px,.94,pz,.61,.38,.57);
+      }
+    } else {
+      const y = elevation(id,z);
+      box(timber,x,y+.17,z,w*2,.34,d*2);
+      box(snow ? cream : '#68945e',x,y+.37,z,w*2,.17,d*2);
+      const length = Math.max(w,d);
+      for (let i = -length+.42; i < length; i += .76) {
+        const px = x + (w>d ? i : 0), pz = z + (w>d ? 0 : i);
+        orb(snow ? '#e7f3ff' : '#8aba64',px,y+.47,pz,.32,.28,.32);
+        orb(glass ? '#d768ac' : snow ? '#d55440' : gold,px,y+.71,pz,.11,.12,.11);
+      }
+    }
+  }
+  for (const bridge of plan.bridges) {
+    const { x,z,halfWidth:w,halfDepth:d } = bounds(bridge);
+    for (let i = -4; i <= 4; i++) {
+      const px = tree ? x : x+i*w/4.5, pz = tree ? z+i*d/4.5 : z;
+      box(moon ? '#bf4943' : timber,px,elevation(id,pz)+.035,pz,tree ? 2*w : w/4.6,.085,tree ? .27 : 2*d,true).rotation.x = Math.atan(rise/2);
+    }
+    for (const side of [-1,1]) {
+      const dx = tree ? w*side : 0, dz = tree ? 0 : d*side;
+      const sx = tree ? 0 : w, sz = tree ? d : 0;
+      const bx = x+dx, bz = z+dz;
+      for (const end of [-1,1]) disc(timber,bx+end*sx,elevation(id,bz+end*sz)+.32,bz+end*sz,.075,.7);
+      m.tube(g, moon ? '#e85842' : '#f4cf91', [[bx-sx,rise+.62,bz-sz],[bx,rise/2+(moon ? .86 : .4),bz],[bx+sx,.62,bz+sz]],.055);
     }
   }
 
-  function facade(x: number, z: number, side: boolean, paint: string) {
+  function facade(x: number, z: number, paint: string) {
     const wall = new T.Group();
     wall.position.set(x, elevation(id, z), z);
-    if (side) wall.rotation.y = Math.PI / 2;
     g.add(wall);
     const b = m.box.bind(m, wall);
-    const w = side ? 6 : 7.5;
+    const w = 7.5;
     b(paint, 0, 1.32, 0, w, 2.65, .24);
     for (const dx of [-1.65, 1.65]) {
       b(timber, dx, 1.37, .14, 1.75, 1.63, .09);
@@ -93,16 +131,16 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     b(trim, 0, 2.78, 0, w + .56, .2, 1.4).rotation.x = .28;
     for (let i = 0; i < 16; i++) {
       const dx = (i - 7.5) * w / 16;
-      b(town && side && i % 2 ? cream : trim, dx, 2.9, 0, w / 16 - .015, .14, 1.48).rotation.x = .28;
+      b(trim, dx, 2.9, 0, w / 16 - .015, .14, 1.48).rotation.x = .28;
     }
     for (const dx of [-2.7, 2.7]) {
       b(timber, dx, 2.34, .49, .045, .54, .045);
       m.orb(wall, gold, dx, 2.03, .49, .2, .3, .2);
     }
   }
-  facade(-4.2, -7.15, false, town ? '#efa53c' : sea ? '#faf8e5' : tree ? '#ad7346' : '#e9b89b');
-  facade(4.2, -7.15, false, town ? '#5c9ebe' : sea ? '#f7f6ea' : tree ? '#bc8652' : '#c796a0');
-  if (!sea) facade(-8.12, 4, true, town ? '#e57a62' : tree ? '#ab7749' : '#d4a5a4');
+  const paints = town ? ['#efa53c','#e57a62','#5c9ebe'] : sea ? ['#faf8e5','#f7f6ea']
+    : tree ? ['#ad7346','#bc8652'] : snow ? ['#af7460','#b98b6a'] : ['#e9b89b','#c796a0'];
+  plan.facades.forEach((x,i) => facade(x,-10.26,paints[i]));
 
   function crown(x: number, z: number, h: number, size: number) {
     disc(timber, x, (h - .75) / 2, z, size * .23, h + .75);
@@ -113,112 +151,149 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     }
   }
   if (tree) {
-    crown(-7.6, -6.9, 4.8, 2.55);
-    crown(-8.55, -.9, 3.2, 1.48);
-    crown(6.8, -7.5, 4, 1.4);
-    disc(timber, -7.55, 1.85, -7.4, 1.2, 5.25);
-    for (const x of [-8.72, -7.9, -6.94]) {
-      m.tube(g, timber, [[-7.55, 2.8, -7.4], [x, 3.92, -7.5], [x + .55, 4.95, -7.14]], .28);
+    for (const [x,z,h,r] of [[-15.6,-7,4.1,2.1],[15.6,-8,4,2],[15.9,4,2.6,1.4],[-16,6,2.3,1.4],[0,-10.5,3.9,2]]) crown(x,z,h,r);
+    for (const x of [-11,-7,4,8]) {
+      m.tube(g,'#638546',[[x,4.3,-9.5],[x+.17,3.8,-9.5],[x,3.2,-9.5]],.04);
+      for (let i = 0; i < 4; i++) orb('#91be53',x+(i%2)*.21,4.1-i*.24,-9.45,.15,.18,.1);
     }
-    for (const x of [8.25, 8.82, 9.39]) {
-      orb('#688866', x, .42, -1.7, .72, 1.36, .87);
-      m.tube(g, x === 8.82 ? '#bbf5ee' : '#66c8d3', [[x, 1.85, -1.72], [x, 1.56, -.94], [x, -.39, -.31]], .25);
-    }
-    orb(water, 8.74, -.54, .31, 1.1, .16, 1.56);
-    const foam = Array.from({ length: 7 }, (_, i) => orb('#c7f8ee', 8.15 + i * .2, -.32, -.1, .22, .16, .23));
-    g.userData.waves = (t: number) => foam.forEach((bubble, i) => {
-      bubble.position.y = -.31 + .09 * Math.sin(t * 4 + i * 2);
-      bubble.position.z = -.08 + .17 * Math.cos(t * 3 + i);
-    });
-    for (const x of [-6, -5.55, -2, 2, 5.8]) {
-      m.tube(g, '#638546', [[x, 4.25, -6.55], [x + .16, 3.72, -6.48], [x, 3.2, -6.45]], .036);
-      for (let i = 0; i < 4; i++) orb('#91be53', x + (i % 2) * .21, 4 - i * .24, -6.44, .13, .18, .09);
-    }
+    for (const x of [-13,-8,-3,2,7,12]) disc(timber,x,-.4,9.98,.31,1.2);
   } else if (sea) {
-    for (let i = 0; i < 9; i++) box('#b58350', -8.72, -.08, -4.94 + i * .57, 1.56, .16, .54);
-    for (const z of [-4.9, -2.8, -.4]) disc(timber, -9.42, -.06, z, .1, 1.02);
-    for (const x of [-7.4, -6.91, -6.42, -5.93, -5.44, -4.95]) {
-      box(x === -7.4 || x === -6.42 || x === -5.44 ? trim : cream, x, 2.45, -6.54, .49, .13, 1.38).rotation.x = .3;
-    }
-    for (const [x, z] of [[-8.4, 5.5], [-8.55, 2], [8.6, -4]]) {
-      disc('#cc9860', x, .93, z, .16, 2.9);
+    for (const [x,z] of [[-15.5,6],[-15.7,1],[15.7,-6],[15.7,5],[-7.5,-10.4]]) {
+      disc('#cc9860',x,.93,z,.16,2.9);
       for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        orb(i % 2 ? '#5a9953' : '#95b955', x + Math.sin(a) * .72, 2.42, z + Math.cos(a) * .72, .29, .14, .98).rotation.set(.32, a, 0, 'YXZ');
+        const a = i*Math.PI/4;
+        orb(i%2 ? '#5a9953' : '#95b955',x+Math.sin(a)*.72,2.42,z+Math.cos(a)*.72,.29,.14,.98).rotation.set(.32,a,0,'YXZ');
       }
     }
-    for (let i = 0; i < 6; i++) disc(i % 2 ? '#cf5340' : cream, -8.57, i * .68, -6.35, .98 - i * .084, .7);
-    disc(trim, -8.57, 3.83, -6.35, .87, .18);
-    disc(gold, -8.57, 4.25, -6.35, .48, .7);
-    m.ear(g, '#d94e3c', -8.57, 4.87, -6.35, .99, .68, .99);
-    const waves = Array.from({ length: 24 }, (_, i) => orb('#cef5e4', -8.6 + (i % 12) * 1.53, -.46, i < 12 ? 7.6 : 8.24, .48, .04, .055));
-    g.userData.waves = (t: number) => waves.forEach((wave, i) => {
-      wave.position.z = (i < 12 ? 7.6 : 8.24) + Math.sin(t * 1.3 + i) * .28;
-      wave.scale.x = .38 + .2 * Math.cos(t + i);
+    for (let i=0; i<6; i++) disc(i%2 ? '#cf5340' : cream,-15.7,i*.65,-8,.96-i*.08,.68);
+    disc(trim,-15.7,3.62,-8,.87,.18);
+    disc(gold,-15.7,4.05,-8,.48,.7);
+    m.ear(g,'#d94e3c',-15.7,4.65,-8,.99,.68,.99);
+    const waves = Array.from({length:24},(_,i)=>orb('#cef5e4',-15+i*1.3,-.49,10.67,.48,.05,.085));
+    g.userData.waves = (t:number) => waves.forEach((wave,i) => {
+      wave.position.z = 10.68+Math.sin(t*1.3+i)*.26;
+      wave.scale.x = .4+.22*Math.cos(t+i);
     });
   } else if (moon) {
-    const moonLight = new T.Mesh(m.trackGeometry(new T.SphereGeometry(.96, 24, 16)),
-      m.trackMaterial(new T.MeshBasicMaterial({ color: '#ffe8b1' })));
-    moonLight.position.set(-4.5, 4.35, -7.88);
+    const moonLight = new T.Mesh(m.trackGeometry(new T.SphereGeometry(1.25,24,16)),
+      m.trackMaterial(new T.MeshBasicMaterial({color:'#ffe8b1'})));
+    moonLight.position.set(0,3.4,-10.45);
     g.add(moonLight);
-    for (let i = 0; i < 9; i++) {
-      const x = -7.4 + i * 1.85;
-      disc('#64845d', x, -.44, 8.03, .42, .04, .29);
-      orb('#ffb1be', x, -.33, 8.03, .13, .11, .13);
+    for (const x of [-15.65,15.65]) for (const z of [-7,5]) crown(x,z,2.8,1.68);
+    for (const x of [-3.7,3.7]) {
+      for (const dx of [-.78,.78]) disc('#b63a34',x+dx,1.04,-10.2,.11,2.4);
+      box('#d65844',x,1.74,-10.2,2.27,.15,.2);
+      box(trim,x,2.22,-10.2,2.67,.23,.37);
+      orb(gold,x,1.4,-10.2,.2,.28,.2);
     }
-    crown(-8.25, -5.4, 3.28, 2.05);
-    crown(8.5, -5.9, 2.9, 1.5);
-    for (const x of [1.5, 6.6]) {
-      for (const dx of [-.84, .84]) disc('#b63a34', x + dx, .85, 7.25, .105, 2.35);
-      box('#d65844', x, 1.66, 7.25, 2.27, .15, .2);
-      box(trim, x, 2.11, 7.25, 2.67, .23, .37);
-      orb(gold, x, 1.39, 7.25, .2, .28, .2);
+  } else if (town) {
+    for (const [index,x] of plan.facades.entries()) {
+      const color = ['#d45a41','#4d917a','#367da8'][index];
+      for (let i=0; i<14; i++) {
+        const px = x+(i-6.5)*.51;
+        box(i%2 ? cream : color,px,2.45,-9.55,.51,.11,1.25).rotation.x=.27;
+        orb(i%2 ? cream : color,px,2.26,-8.96,.255,.16,.09);
+      }
     }
+    for (const x of [-15.8,15.8]) for (const z of [-6,5]) crown(x,z,2.6,1.4);
+    for (const x of [-10,0,10]) {
+      for (const dx of [-4.9,4.9]) disc(timber,x+dx,.45,10.45,.07,1.9);
+      m.tube(g,timber,[[x-4.9,1.36,10.45],[x,.86,10.45],[x+4.9,1.36,10.45]],.022);
+      for (let i=-7;i<=7;i++) m.ear(g,['#e25f48',cream,'#3796a7'][(i+7)%3],x+i*.64,.68+.009*i*i,10.45,.29,.37,.05).rotation.z=Math.PI;
+    }
+  } else if (glass) {
+    for (let x=-12; x<=12; x+=6) {
+      box('#a2d5be',x,1.36,-10.26,6,2.76,.16);
+      for (const dx of [-3,-1.5,0,1.5,3]) box(trim,x+dx,1.36,-10.12,.084,2.77,.09);
+      for (const y of [.2,1.55,2.74]) box(trim,x,y,-10.1,6,.1,.12);
+      m.tube(g,trim,[[x-3,2.74,-10.1],[x,4.18,-10.1],[x+3,2.74,-10.1]],.09);
+      for (const dx of [-2,2]) {
+        disc(timber,x+dx,.45,-10.08,.42,.83);
+        for (let j=0;j<5;j++) orb(j%2 ? '#479166' : '#7eb663',x+dx+.19*(j-2),1.05,-9.98,.21,.65,.23).rotation.z=(2-j)*.34;
+        orb('#db65aa',x+dx,1.68,-9.94,.28,.26,.25);
+      }
+    }
+    for (const x of [-15.7,15.7]) for (const z of [-7,-2,3,8]) crown(x,z,2,1.06);
   } else {
-    // Café counter along the open side of the plaza.
-    box('#8c5342', -6.25, .14, 7.64, 3.1, 1.56, .88);
-    box(cream, -6.25, .96, 7.64, 3.28, .12, .98);
-    for (const x of [-7.72, -4.78]) disc(timber, x, 1.05, 7.92, .065, 2.38);
-    for (let i = 0; i < 10; i++) {
-      const x = -7.78 + i * .34;
-      box(i % 2 ? cream : '#e49a36', x, 2.16, 7.69, .34, .11, 1.33).rotation.x = .27;
-      orb(i % 2 ? cream : '#e49a36', x, 1.95, 8.31, .17, .17, .09);
+    for (const [x,z] of [[-15.7,-6],[-15.7,4],[15.65,-5],[15.65,6],[8,-10.4],[12,-10.4]]) {
+      disc(timber,x,.65,z,.23,2.1);
+      for (let i=0;i<3;i++) {
+        const r = 1.65-i*.32;
+        m.ear(g,'#40726b',x,1.4+i*.94,z,r,2.1,r);
+        m.ear(g,'#effaff',x,1.68+i*.94,z,r*.8,1.75,r*.8);
+      }
     }
-    for (const x of [-7.13, -6.25, -5.37]) {
-      disc('#ba794c', x, 1.06, 7.7, .3, .08);
-      orb('#ffce7f', x, 1.18, 7.7, .25, .13, .17);
+    for (const x of plan.facades) {
+      box('#f4fbff',x,3,-10.25,8.26,.17,1.55).rotation.x=.28;
+      box('#945744',x+2.7,3.37,-10.42,.6,1.22,.6);
+      box(cream,x+2.7,4,-10.42,.77,.16,.77);
     }
-    crown(-8.6, -4, 3.5, 1.3);
-    for (const x of [-7, -2, 2, 7]) {
-      disc(timber, x, .45, 7.39, .072, 2.4);
-      orb(gold, x, 1.68, 7.39, .16, .24, .16);
-    }
-    for (const x of [-4.5, 4.5]) {
-      m.tube(g, timber, [[x - 2.5, 1.6, 7.4], [x, 1.12, 7.4], [x + 2.5, 1.6, 7.4]], .022);
-      for (let i = -5; i <= 5; i++) m.ear(g, ['#e25f48', cream, '#3796a7'][(i + 5) % 3], x + i * .44, .96 + .015 * i * i, 7.4, .21, .35, .05).rotation.z = Math.PI;
-    }
+    const flakes = Array.from({length:42},(_,i)=>orb('#ffffff',14*Math.sin(i*3.8),0,9*Math.cos(i*1.23),.055,.055,.055));
+    g.userData.waves = (t:number) => flakes.forEach((flake,i) => {
+      flake.position.y = 4.4 - ((t*.63+i*.83)%4.4);
+    });
   }
-  for (let i = 0; i < 18; i++) {
-    const x = -8.7 + i * 1.02, z = 7.52 + Math.sin(i) * .29;
-    if (town && x < -4) continue;
-    orb(sea ? '#f5db93' : '#6a9950', x, -.32, z, .65, .49, .52);
-    orb(sea ? cream : i % 2 ? '#ef86a2' : gold, x, .14, z, .16, .12, .16);
+  if (!sea && !town) for (let i=0;i<28;i++) {
+    const x=-14.85+i*1.1, z=10.6+Math.sin(i)*.18;
+    orb(snow ? '#ecf9ff' : '#699755',x,-.24,z,.68,.47,.49);
+    if (!snow) orb(i%2 ? '#ef86a2' : gold,x,.19,z,.13,.11,.13);
   }
 
-  const { flowerbed: f, pond: p } = estateFeatures;
+  // Low paving and tracks mark routes without shrinking the walkable surface.
+  if (glass) {
+    for (let i = -11; i <= 11; i++) {
+      const angle = i * Math.PI * 2 / 23;
+      box('#e4d5ab', 8.8*Math.cos(angle), .024, -5 + 2.24*Math.sin(angle), 1.14, .05, .68)
+        .rotation.y = Math.atan2(-2.24*Math.cos(angle), -8.8*Math.sin(angle));
+    }
+    for (let i = 0; i < 9; i++) disc('#e9dfb9',0,.023,-8.56+i*.89,.44,.042,.36);
+  } else if (moon) {
+    for (let i = 0; i < 16; i++) {
+      const z = -8.5 + i*1.1;
+      disc(i%2 ? '#e7ccab' : '#d5c3b3',2*Math.sin(z*.41),.024,z,.6,.04,.47);
+    }
+    for (const side of [-1,1]) for (let i=1; i<5; i++) {
+      disc('#ead5b7',side*i*.91,.022,side<0 ? -1.15 : .25,.38,.04,.3);
+    }
+  } else if (snow || sea) {
+    for (let i=0; i<22; i++) {
+      const z = -8.6+i*.8;
+      const x = plan.areas.garden.x + Math.sin(.38*z)*1.87 + (i%2 ? .22 : -.22);
+      const tint = snow ? '#9ebed6' : '#deb073';
+      disc(tint,x,.016,z,.145,.025,.12);
+      for (const dx of [-.14,0,.14]) disc(tint,x+dx,.016,z-.19+Math.abs(dx)*.36,.053,.023);
+    }
+  } else if (town) {
+    for (const z of [2,8]) {
+      box('#c07e58',0,.018,z,29.9,.02,.14,true);
+      box(cream,0,.018,z+.17,29.9,.02,.09,true);
+    }
+    for (let i=0;i<16;i++) {
+      const angle = i*Math.PI/8;
+      box(i%2 ? '#c47b57' : cream,6+2.15*Math.cos(angle),.025,5+2.15*Math.sin(angle),.5,.03,.76,true).rotation.y=-angle;
+    }
+  } else {
+    for (const x of [5.25,5.81,6.37]) {
+      orb('#688866',x,.44,.06,.68,1.19,.65);
+      m.tube(g,x === 5.81 ? '#baf5f5' : '#65c7cf',[[x,1.62,-.72],[x,1.42,-.04],[x,.14,.84]],.23);
+    }
+    for (let i=0;i<6;i++) disc(cream,4.45+i*.84,.025,4.4+.38*Math.sin(i),.35,.044,.29);
+  }
+
+  const { flowerbed: f, pond: p } = plan.features;
   const cluster = new T.Group();
   cluster.position.set(f.x, 0, f.z);
   g.add(cluster);
   if (town) box(timber, f.x, .24, f.z, 1.43, .48, .95);
   for (let i = 0; i < 5; i++) {
     const x = (i % 3 - 1) * .4, z = Math.floor(i / 3) * .42 - .18;
-    if (tree) m.disc(cluster, cream, x, .21, z, .09, .42);
-    m.orb(cluster, tree ? '#df553a' : sea ? '#ffd5ac' : moon ? '#ffa5c4' : '#eda146', x, town ? .58 : tree ? .43 : .18, z, .21, .15, town ? .23 : .19);
+    if (tree || glass || snow) m.disc(cluster, cream, x, .21, z, .09, .42);
+    m.orb(cluster, tree ? '#df553a' : sea ? '#ffd5ac' : moon ? '#ffa5c4' : glass ? '#da5caa' : snow ? '#c74c48' : '#eda146', x, town ? .58 : tree || glass || snow ? .43 : .18, z, .21, .15, town ? .23 : .19);
     if (tree || moon) m.orb(cluster, cream, x, tree ? .56 : .32, z, .065, .045, .06);
   }
   featureReact.flowerbed = (t, active) => { cluster.rotation.y = active ? Math.sin(6 * t) * .21 : 0; };
-  disc(town ? cream : '#817465', p.x, .09, p.z, .81, .18, .53);
-  disc(water, p.x, .19, p.z, .72, .06, .45);
+  disc(town ? cream : '#817465', p.x, .09, p.z, 1.25, .18, .9);
+  disc(water, p.x, .19, p.z, 1.12, .06, .76);
   if (town || tree) {
     disc(town ? cream : '#788773', p.x, .44, p.z - .16, .17, .8);
     disc(town ? cream : '#788773', p.x, .82, p.z - .16, .39, .1);

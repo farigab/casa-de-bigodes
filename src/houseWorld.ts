@@ -17,7 +17,8 @@ import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
-import { areaIds, estatePlan, homePlan, roomAt, estateFeatures, houseFeatures, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
+import { estatePlan } from './estatePlans.ts';
+import { areaIds, homePlan, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseStyle, type CatPose } from './catArt.ts';
@@ -80,9 +81,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const model = new Models();
   const scene = new T.Scene();
   const estate = property !== 'home';
-  const plan = estate ? estatePlan : homePlan;
+  const plan = property === 'home' ? homePlan : estatePlan(property);
   const { areas, slots, slotById, halfWidth, halfDepth } = plan;
-  const features = estate ? estateFeatures : houseFeatures;
+  const features = plan.features;
   const theme = properties[property];
   const heightAt = (z: number) => elevation(property, z);
   const house = property === 'home' ? makeHouse(model) : makeEstate(model, property);
@@ -108,10 +109,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -14;
-  sun.shadow.camera.right = 14;
-  sun.shadow.camera.top = 13;
-  sun.shadow.camera.bottom = -13;
+  sun.shadow.camera.left = estate ? -19 : -14;
+  sun.shadow.camera.right = estate ? 19 : 14;
+  sun.shadow.camera.top = estate ? 17 : 13;
+  sun.shadow.camera.bottom = estate ? -17 : -13;
   sun.shadow.camera.far = 35;
   sun.shadow.normalBias = .027;
   sun.shadow.bias = -.0002;
@@ -120,7 +121,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
   const lookAt = new T.Vector3(0, .14, 0);
   // Keep a fixed front-facing view so the rooms read as a broad rectangle.
-  const offset = new T.Vector3(0, estate ? 11.8 : 16, 28);
+  const offset = new T.Vector3(0, 16, 28);
   const cameraRight = new T.Vector3();
   const cameraUp = new T.Vector3();
   const panOffset = new T.Vector3();
@@ -143,6 +144,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   const placements = new Map<SlotId, T.Group>();
   const destinationButtons = new Map<SlotId, HTMLButtonElement>();
+  const snapLabel = document.createElement('div');
+  snapLabel.className = 'snap-label';
+  snapLabel.hidden = true;
+  destinations.append(snapLabel);
   const placementGroup = new T.Group();
   scene.add(placementGroup);
   const catHighlight = new T.Mesh(new T.RingGeometry(.53, .63, 40),
@@ -154,7 +159,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let options: WorldOptions | undefined;
   let previousPlan = '';
   let previousDecor = '';
-  let obstacles = houseObstacles({});
+  let obstacles = houseObstacles({}, plan);
   let width = 1;
   let height = 1;
   let frame = 0;
@@ -211,7 +216,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       props.set(id, model3d);
       scene.add(model3d);
     }
-    obstacles = houseObstacles(game.layout, estate);
+    obstacles = houseObstacles(game.layout, plan);
   }
 
   function attachCatModel(actor: Actor) {
@@ -281,9 +286,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     label.textContent = catName(options?.game, id);
     labels.append(label);
     const room = areas[areaIds[n % areaIds.length]];
-    const start = nearestFloor(estate
-      ? { x: -4.75 + n * .48, z: 3.3 + (n % 2) * .9 }
-      : { x: room.x + (Math.floor(n / areaIds.length) % 2 ? 1.45 : -1.45), z: room.z + 1.35 }, obstacles);
+    const start = nearestFloor({ x: room.x + (Math.floor(n / areaIds.length) % 2 ? 1.45 : -1.45), z: room.z + 1.35 }, obstacles);
     cat.root.position.set(start.x, 0, start.z);
     cat.root.userData.pick = { kind: 'cat', id } satisfies MapPick;
     const hitArea = model.box(cat.root, '#ffffff', 0, .56, 0, .62, .95, .48) as T.Mesh;
@@ -603,18 +606,18 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     frame = requestAnimationFrame(animate);
     const dt = earlier ? Math.min(.055, (milliseconds - earlier) / 1000) : .016;
     earlier = milliseconds;
-    const cameraArea = !options?.editing && options?.view && options.view !== 'all' ? areas[options.view] : undefined;
+    const cameraArea = options?.view && options.view !== 'all' ? areas[options.view] : undefined;
     const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
     const cameraFactor = pan?.moved ? 1 : factor;
     const zoom = options?.zoom ?? 1;
     // Center on the selected room as the player zooms in, keeping the whole house in view at 1×.
-    const focus = clamp((zoom - 1) / .85, 0, 1);
+    const focus = cameraArea ? clamp((zoom - 1) / .85, 0, 1) : 0;
     lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus + panOffset.x, cameraFactor);
     lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus + panOffset.z, cameraFactor);
     scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
-    lookAt.y = estate ? 1.54 + heightAt(-2) * .5 * (1 - focus) + (heightAt(cameraArea?.z ?? 0) - .8) * focus : .68;
-    const extent = (estate ? Math.max(14.5 + heightAt(-2) * .65, 23 / ratio) : Math.max(13.7, 28.8 / ratio)) / scale;
+    lookAt.y = estate ? (1.55 + heightAt(-2)*.5) * (1-focus) + (.55 + heightAt(cameraArea?.z ?? 0))*focus : .68;
+    const extent = (estate ? Math.max(17.2 + heightAt(-2), 35.4 / ratio) : Math.max(13.7, 28.8 / ratio)) / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
@@ -649,7 +652,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const { x, z } = actor.root.position;
       actor.root.parent!.position.y = heightAt(z);
       const y = actor.root.position.y + heightAt(z);
-      const room = roomAt({ x, z }, plan);
+      const room = plan.roomAt({ x, z });
       if (room !== actor.room) {
         actor.room = room;
         onRoom(actor.id, room);
@@ -701,9 +704,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   function intersectFloor() {
     floor.constant = 0;
     if (!ray.ray.intersectPlane(floor, hit)) return false;
-    // Orthographic rays move one unit along z per unit of height.
+    // Intersect the sloped bridge using the actual angle of the orthographic ray.
     const rise = heightAt(-2);
-    const rampHeight = clamp((1 - hit.z) * rise / (2 + rise), 0, rise);
+    const slope = ray.ray.direction.z / ray.ray.direction.y;
+    const rampHeight = clamp((1 - hit.z) * rise / (2 + rise * slope), 0, rise);
     floor.constant = -rampHeight;
     return !!ray.ray.intersectPlane(floor, hit);
   }
@@ -717,13 +721,13 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const pick = pickTarget(objects);
     if (pick) { onPick(pick); return; }
     if (!intersectFloor()) return;
-    if (!options.editing && Math.abs(hit.x) <= 8 && Math.abs(hit.z) <= 7) {
-      const id = Math.abs(hit.x) <= halfWidth && Math.abs(hit.z) <= halfDepth && roomAt(hit, plan);
+    if (!options.editing) {
+      const id = Math.abs(hit.x) <= halfWidth && Math.abs(hit.z) <= halfDepth && plan.roomAt(hit);
       if (id && id !== options.view) onPick({ kind: 'area', id });
     }
     if (options.editing) {
-      const slot = slots.find(slot => placements.get(slot.id)?.visible && distance(slot, hit) < .83);
-      if (slot) onPick({ kind: 'slot', id: slot.id });
+      const id = closestSite(event.pointerType === 'touch' ? 22 : 16);
+      if (id && placements.get(id)?.visible) onPick({ kind: 'slot', id });
     }
   }
 
@@ -763,6 +767,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   function refreshPlacements() {
     if (!options) return;
     destinations.hidden = !options.editing;
+    snapLabel.hidden = !drag?.active;
+    if (drag?.active) {
+      const site = drag.target && slotById.get(drag.target);
+      const other = site && options.game.layout[site.id];
+      snapLabel.dataset.swap = String(!!other);
+      snapLabel.textContent = other ? 'Trocar com ' + furniture[other].name : site
+        ? areas[site.area].name + ' · ' + site.name : 'Solte para cancelar';
+    }
     const item = drag?.active ? drag.item : options.selected;
     const source = drag?.active ? drag.source : item ? findItem(options.game.layout, item) : undefined;
     for (const slot of slots) {
@@ -773,17 +785,38 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const inView = !!item || options.view === 'all' || options.view === slot.area;
       const marker = placements.get(slot.id)!;
       marker.visible = options.editing && canPlace && inView;
-      marker.scale.setScalar(drag?.active && drag.target === slot.id ? 1.55 : 1);
-      const label = `${areas[slot.area].name} · ${slot.name}${placed ? ` · ${furniture[placed].name}` : ''}`;
+      const active = drag?.active && drag.target === slot.id;
+      marker.scale.setScalar(active ? 2.2 : 1);
       const button = destinationButtons.get(slot.id)!;
+      button.classList.toggle('snap-target', !!active);
+      button.classList.toggle('snap-swap', !!active && !!placed);
+      const label = `${areas[slot.area].name} · ${slot.name}${placed ? ` · ${furniture[placed].name}` : ''}`;
       if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     }
+  }
+
+  function closestSite(radius = Infinity) {
+    let nearest: SlotId | undefined;
+    let nearestDistance = radius;
+    for (const slot of slots) {
+      projected.copy(placements.get(slot.id)!.position).project(camera);
+      if (Math.abs(projected.x) > .98 || Math.abs(projected.y) > .98) continue;
+      const gap = Math.hypot((pointer.x - projected.x) * width, (pointer.y - projected.y) * height) / 2;
+      if (gap < nearestDistance) { nearest = slot.id; nearestDistance = gap; }
+    }
+    return nearest;
   }
 
   function pointerDown(event: PointerEvent) {
     if (!options || event.button !== 0 || !event.isPrimary) return;
     setPointerRay(event.clientX, event.clientY);
-    const pick = pickTarget(options.editing ? Array.from(props.values()) : houseTargets());
+    let pick = pickTarget(options.editing ? Array.from(props.values()) : houseTargets());
+    // Thin legs and gaps in a model should not turn a grab at its base into a camera pan.
+    if (!pick && options.editing) {
+      const site = closestSite(event.pointerType === 'touch' ? 20 : 14);
+      const item = site && options.game.layout[site];
+      if (item) pick = { kind: 'item', id: item };
+    }
     if (pick?.kind !== 'item') {
       pan = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
         lastX: event.clientX, lastY: event.clientY, moved: false };
@@ -825,8 +858,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         const rect = renderer.domElement.getBoundingClientRect();
         const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, rect.height);
         panOffset.addScaledVector(cameraRight, -dx * worldPerPixel).addScaledVector(cameraUp, -dy * worldPerPixel);
-        panOffset.x = clamp(panOffset.x, -12, 12);
-        panOffset.z = clamp(panOffset.z, -12, 12);
+        panOffset.x = clamp(panOffset.x, -halfWidth, halfWidth);
+        panOffset.z = clamp(panOffset.z, -halfDepth, halfDepth);
       }
       pan.lastX = event.clientX;
       pan.lastY = event.clientY;
@@ -846,17 +879,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     setPointerRay(event.clientX, event.clientY);
     if (!intersectFloor()) return;
-    let nearest: SlotId | undefined;
-    let nearestDistance = Infinity;
-    for (const slot of slots) {
-      if (!placeable(drag.item, drag.source, slot.id)) continue;
-      const gap = distance(slot, hit);
-      if (gap < nearestDistance) { nearest = slot.id; nearestDistance = gap; }
-    }
-    drag.target = nearestDistance < 1 ? nearest : undefined;
+    const nearest = closestSite();
+    const inBounds = Math.abs(pointer.x) <= 1 && Math.abs(pointer.y) <= 1
+      && Math.abs(hit.x) <= halfWidth + .5 && Math.abs(hit.z) <= halfDepth + .5;
+    drag.target = inBounds && nearest && placeable(drag.item, drag.source, nearest) ? nearest : undefined;
     if (drag.target) {
       const destination = slotById.get(drag.target)!;
-      drag.root.position.set(destination.x, heightAt(destination.z), destination.z);
+      const occupied = options.game.layout[destination.id];
+      drag.root.position.set(destination.x, heightAt(destination.z) + (occupied ? .95 : .12), destination.z);
     } else {
       drag.root.position.set(clamp(hit.x, -halfWidth, halfWidth), heightAt(hit.z), clamp(hit.z, -halfDepth, halfDepth));
     }
@@ -871,7 +901,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       if (!finished.moved) click(event);
       return;
     }
-    if (!drag || drag.pointerId !== event.pointerId) { click(event); return; }
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 7) pointerMove(event);
     const finished = drag;
     drag = undefined;
     window.clearTimeout(finished.hold);
@@ -904,17 +935,19 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   return {
     sync(next: WorldOptions) {
+      if (options?.view !== next.view && !drag) panOffset.set(0, 0, 0);
       const previousRequest = options?.request;
       options = next;
       if (next.editing) showCatHighlight(undefined);
       const decor = JSON.stringify(slots.map(slot => next.game.layout[slot.id] ?? null));
       if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
-      const plan = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
-      if (plan !== previousPlan) { previousPlan = plan; setTargets(next.game); }
+      const planKey = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
+      if (planKey !== previousPlan) { previousPlan = planKey; setTargets(next.game); }
       if (next.request && next.request !== previousRequest) invite(next.request, next.game);
       refreshPlacements();
     },
     dispose() {
+      window.clearTimeout(drag?.hold);
       cancelAnimationFrame(frame);
       observer.disconnect();
       renderer.domElement.removeEventListener('pointerdown', pointerDown);

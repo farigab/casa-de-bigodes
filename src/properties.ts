@@ -11,6 +11,10 @@ export const properties = {
     flowerbed: 'Flor de cerejeira', pond: 'Lago de carpas', activity: 'Caçando pétalas', drink: 'Observando as carpas' },
   village: { name: 'Vila dos Bigodes', price: 500000, level: 5, bonus: 100, color: '#ca6041',
     flowerbed: 'Banca de pão', pond: 'Chafariz', activity: 'Farejando o pão quentinho', drink: 'Bebendo no chafariz' },
+  glass: { name: 'Estufa das Orquídeas', price: 750000, level: 5, bonus: 125, color: '#348875',
+    flowerbed: 'Orquídeas', pond: 'Espelho de água', activity: 'Cheirando as orquídeas', drink: 'Bebendo no espelho de água' },
+  snow: { name: 'Chalé da Neve', price: 1000000, level: 5, bonus: 150, color: '#6497c4',
+    flowerbed: 'Frutinhas de inverno', pond: 'Fonte termal', activity: 'Investigando as frutinhas', drink: 'Bebendo na fonte termal' },
 } as const;
 export type PropertyId = keyof typeof properties;
 export const propertyIds = Object.keys(properties) as PropertyId[];

@@ -1,4 +1,4 @@
-import { dimensions, estateFeatures, houseFeatures, houseWalls, homeWalls, islandCounter, verandaPosts, homePlan, estatePlan, type FloorPlan, type Obstacle, type Point } from './house.ts';
+import { dimensions, homePlan, type FloorPlan, type Obstacle, type Point } from './house.ts';
 import type { Layout } from './game.ts';
 
 const step = .5;
@@ -20,16 +20,10 @@ function inside(point: Point, { plan = homePlan }: Floor) {
 
 export const catBodyRadius = .22;
 
-export function houseObstacles(layout: Layout, estate = false) {
-  const plan = estate ? estatePlan : homePlan;
-  const obstacles = [...(!estate ? homeWalls : houseWalls.map(wall => wall.halfWidth > wall.halfDepth
-    ? { ...wall, halfDepth: 1 } : { ...wall, halfWidth: .42 })), ...Object.values(estate ? estateFeatures : houseFeatures).map(feature => ({
+export function houseObstacles(layout: Layout, plan: FloorPlan = homePlan) {
+  const obstacles = [...plan.obstacles, ...Object.values(plan.features).map(feature => ({
     x: feature.x, z: feature.z, halfWidth: feature.width / 2, halfDepth: feature.depth / 2,
   }))];
-  if (!estate) {
-    // Rear cabinetry and the bed occupy the last strip of floor.
-    obstacles.push(islandCounter, ...verandaPosts, { x: 0, z: -8.55, halfWidth: 12, halfDepth: .45 });
-  }
   for (const slot of plan.slots) {
     const item = layout[slot.id];
     if (!item || item === 'rug' || item === 'mat') continue;

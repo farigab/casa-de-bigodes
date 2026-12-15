@@ -4,7 +4,10 @@ import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath } from './catMovement.ts';
 import { furnitureIds } from './catalog.ts';
 import { furnitureUse, furnitureVisits } from './furnitureUse.ts';
-import { estatePlan, homePlan, houseFeatures, roomAt, slotById } from './house.ts';
+import { estatePlan } from './estatePlans.ts';
+import { applyAction, newGame, restoreGame } from './game.ts';
+import { propertyIds, properties } from './properties.ts';
+import { dimensions, homePlan, houseFeatures, slotById } from './house.ts';
 import { houseObstacles, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 
 const center = slotById.get('middle')!;
@@ -66,10 +69,9 @@ test('each property keeps its bounds and all home slots have a route from the li
   const floor = houseObstacles({});
   const start = homePlan.areas.living;
   assert.ok(passable({ x: 11, z: 7 }, floor));
-  assert.ok(!passable({ x: 11, z: 7 }, houseObstacles({}, true)));
-  assert.equal(estatePlan.slotById.get('middle')?.x, -4);
+  assert.ok(!passable({ x: 13, z: 7 }, floor));
   for (const slot of homePlan.slots) {
-    assert.equal(roomAt(slot, homePlan), slot.area);
+    assert.equal(homePlan.roomAt(slot), slot.area);
     assert.ok(passable(slot, floor), slot.id);
     const obstacles = houseObstacles({ [slot.id]: 'tower' as const });
     assert.ok(furnitureVisits('tower', slot, obstacles).some(visit =>
@@ -79,5 +81,59 @@ test('each property keeps its bounds and all home slots have a route from the li
     const target = { x: feature.x, z: feature.z + feature.depth / 2 + .42 };
     assert.ok(passable(target, floor));
     assert.ok(walkingRoute(start, target, floor).length);
+  }
+});
+
+for (const id of propertyIds) {
+  if (id === 'home') continue;
+  test(id + ' connects every furniture site and both attractions', () => {
+    const plan = estatePlan(id);
+    const start = plan.areas.living;
+    const obstacles = houseObstacles({}, plan);
+    assert.ok(passable(start, obstacles));
+    assert.equal(plan.slotById.size, 32);
+    for (const slot of plan.slots) {
+      assert.equal(plan.roomAt(slot), slot.area);
+      assert.ok(passable(slot, obstacles), slot.id);
+      const floor = houseObstacles({ [slot.id]: 'tower' as const }, plan);
+      assert.ok(furnitureVisits('tower', slot, floor).some(visit =>
+        walkingRoute(start, visit.ground, floor).length > 0), slot.id);
+    }
+    for (const feature of Object.values(plan.features)) {
+      const target = { x: feature.x, z: feature.z + feature.depth / 2 + .42 };
+      assert.ok(passable(target, obstacles));
+      assert.ok(walkingRoute(start, target, obstacles).length);
+    }
+  });
+}
+
+test('furniture footprints clear walls and attractions on every map', () => {
+  for (const id of propertyIds) {
+    const plan = id === 'home' ? homePlan : estatePlan(id);
+    const fixed = houseObstacles({}, plan);
+    for (const slot of plan.slots) {
+      assert.ok(plan.slots.every(other => other === slot || Math.hypot(slot.x - other.x, slot.z - other.z) >= 2),
+        [id, slot.id, 'spacing'].join(' '));
+    }
+    for (const slot of plan.slots) for (const item of furnitureIds) {
+      const [width, depth] = dimensions[item];
+      assert.ok(fixed.every(b => Math.abs(slot.x - b.x) >= b.halfWidth + width / 2
+        || Math.abs(slot.z - b.z) >= b.halfDepth + depth / 2), [id, slot.id, item].join(' '));
+    }
+  }
+});
+
+test('new properties keep their own furniture swaps after moving and reloading', () => {
+  for (const id of ['snow', 'glass'] as const) {
+    const game = newGame(1);
+    game.coins = properties[id].price;
+    game.album = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i, 1]));
+    const bought = applyAction(game, { type: 'buy-property', id });
+    assert.equal(bought.coins, 0);
+    const moved = applyAction(bought, { type: 'place', item: 'scratcher', slot: 'left' });
+    const home = applyAction(moved, { type: 'move-home', id: 'home' });
+    assert.deepEqual(home.layout, game.layout);
+    const restored = restoreGame(JSON.parse(JSON.stringify(home)))!;
+    assert.deepEqual(applyAction(restored, { type: 'move-home', id }).layout, { left: 'scratcher', back: 'pillow' });
   }
 });

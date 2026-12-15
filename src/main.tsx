@@ -592,6 +592,9 @@ function App() {
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties'>('house');
+  const swapDialog = useRef<HTMLDialogElement>(null);
+  const [swap, setSwap] = useState<{ item: FurnitureId; other: FurnitureId; slot: SlotId; source: SlotId } | null>(null);
+  useEffect(() => { if (swap) swapDialog.current?.showModal(); }, [swap]);
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
   const [zoom, setZoom] = useState(1);
@@ -741,6 +744,16 @@ function App() {
   }
 
   async function moveFurniture(item: FurnitureId, slot: SlotId) {
+    const other = game.layout[slot];
+    const source = findItem(game.layout, item);
+    if (other) {
+      if (source && source !== slot) setSwap({ item, other, slot, source });
+      return;
+    }
+    await commitMove(item, slot);
+  }
+
+  async function commitMove(item: FurnitureId, slot: SlotId) {
     if (await dispatch({ type: 'place', item, slot })) {
       const position = slotById.get(slot)!;
       setView(position.area);
@@ -864,6 +877,19 @@ function App() {
   }
 
   return <>
+    {swap && <dialog ref={swapDialog} className="swap-dialog" aria-labelledby="swap-title" onCancel={() => setSwap(null)}>
+      <h2 id="swap-title">Trocar de lugar?</h2>
+      <p>{furniture[swap.item].name} e {furniture[swap.other].name} vão trocar de posição.</p>
+      <div>
+        <button className="button" autoFocus onClick={() => setSwap(null)}>Cancelar</button>
+        <button className="button button--primary" onClick={() => {
+          setSwap(null);
+          if (game.layout[swap.slot] === swap.other && game.layout[swap.source] === swap.item) {
+            void commitMove(swap.item, swap.slot);
+          }
+        }}>Confirmar troca</button>
+      </div>
+    </dialog>}
     <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
       style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
@@ -916,7 +942,7 @@ function App() {
           </div>
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
-            <p className="edit-hint">Escolha um móvel abaixo e toque num espaço destacado para colocá-lo. Para reorganizar, arraste um móvel no mapa.</p>
+            <p className="edit-hint">Escolha um móvel abaixo e toque num espaço destacado para colocá-lo. Arraste até o círculo destacado. O dourado indica uma troca que você pode confirmar ou cancelar.</p>
             <DecorationInventory items={dockItems} game={game} selected={selected} showUnlocks={nextCatalogUnlocks.length > 0}
               onItem={chooseDecoration} onCatalog={() => changeTab('catalog')} />
             {purchaseItem && pendingPurchase && <div className="edit-status">
