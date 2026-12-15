@@ -2,11 +2,39 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { furniture } from './catalog.ts';
 import {
-  advanceGame, affectionProgress, applyAction, CARE_MS, CYCLE_MS, catProgress, houseProgress,
+  advanceGame, affectionProgress, applyAction, cafeUnlockRequirements, CARE_MS, CYCLE_MS, catProgress, gameAchievements, houseProgress,
   knownFavorites, MAX_AWAY_MS, memoryFor, newGame, residentLimit, restoreGame, type GameState,
 } from './game.ts';
+import { propertyIds, propertyMemoryFeatures } from './properties.ts';
 
 const start = 10 * MAX_AWAY_MS;
+
+test('property memories persist per map and only count toward exploration achievements', () => {
+  const visitHome = { type: 'visit-feature', property: 'home', feature: 'flowerbed' } as const;
+  const empty = newGame(start);
+  assert.equal(applyAction(empty, visitHome), empty);
+
+  const oldSave = restoreGame(twoResidents())!;
+  let state = { ...oldSave, otherHomes: Object.fromEntries(propertyIds.slice(1).map(id => [id, {}])) } as GameState;
+  assert.equal(state.propertyMemories, undefined);
+  for (const property of propertyIds) {
+    state = applyAction(state, { type: 'move-home', id: property });
+    for (const feature of propertyMemoryFeatures) {
+      const visit = { type: 'visit-feature', property, feature } as const;
+      state = applyAction(state, visit, start);
+      assert.equal(applyAction(state, visit, start + 1), state);
+    }
+  }
+  assert.equal(applyAction(state, visitHome), state);
+  const loaded = restoreGame(JSON.parse(JSON.stringify(state)))!;
+  for (const property of propertyIds) {
+    assert.deepEqual(loaded.propertyMemories?.[property], { flowerbed: start, pond: start });
+  }
+  assert.equal(gameAchievements(loaded).find(item => item.id === 'home-explorer')?.complete, true);
+  assert.equal(gameAchievements(loaded).find(item => item.id === 'map-explorer')?.complete, true);
+  assert.deepEqual(houseProgress(loaded), houseProgress(oldSave));
+  assert.equal(cafeUnlockRequirements(loaded).album, false);
+});
 
 function twoResidents() {
   const first = applyAction(newGame(start), { type: 'adopt-first-cat', cat: 'canela', appearance: 'canela', name: 'Canela' });

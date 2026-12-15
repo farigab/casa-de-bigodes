@@ -3,8 +3,8 @@ import {
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
   type CatGenes,
 } from './catalog.ts';
-import { slotById } from './house.ts';
-import { currentProperty, ownsProperty, properties, propertyIds, propertyLayout, type PropertyId } from './properties.ts';
+import { slotById, type HouseFeatureId } from './house.ts';
+import { currentProperty, ownsProperty, properties, propertyIds, propertyLayout, propertyMemoryFeatures, type PropertyId } from './properties.ts';
 
 export const CYCLE_MS = 60_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
@@ -55,6 +55,7 @@ export type GameState = {
   attributes: CatPoints;
   affection: CatPoints;
   album: Partial<Record<SceneId, number>>;
+  propertyMemories?: Partial<Record<PropertyId, Partial<Record<HouseFeatureId, number>>>>;
   recap: Recap | null;
   residents: CatId[];
   visitors: VisitorId[];
@@ -73,6 +74,7 @@ export type CareAction = { type: 'care'; cat: CatId } & (
   | { activity: 'explore'; item: FurnitureId }
 );
 export type GameAction =
+  | { type: 'visit-feature'; property: PropertyId; feature: HouseFeatureId }
   | { type: 'buy-property'; id: PropertyId }
   | { type: 'move-home'; id: PropertyId }
   | { type: 'buy'; item: FurnitureId }
@@ -247,11 +249,21 @@ export function gameAchievements(state: GameState) {
   const make = (id: string, title: string, story: string, progress: number, goal: number) => ({ id, title, story, progress: Math.min(progress, goal), goal, complete: progress >= goal });
   return [
     make('first-purr', 'O primeiro ronrom', 'Um cafuné e uma confiança que começa a nascer.', Number(state.album.bond !== undefined), 1),
-    make('album', 'Pequenas histórias, casa inteira', 'Cada cantinho guarda uma lembrança nova.', Object.keys(state.album).length, sceneIds.length),
+    make('album', 'Pequenas histórias, casa inteira', 'Guarde todas as cenas do álbum de convivência.', countAlbumScenes(state), sceneIds.length),
     make('bonds', 'Laços que florescem', 'A confiança cresce no tempo partilhado.', bonded, Math.min(4, catIds.length)),
     make('visitors', 'Porta sempre aberta', 'Cada bilhete pode virar um novo lugar à mesa.', state.residents.length, catIds.length),
     make('talents', 'Talentos em harmonia', 'Quatro jeitos de cuidar fazem a casa cantar.', masteredTraits, 4),
+    make('home-explorer', 'Primeiros passeios', 'Explore o canteiro e o lago da Casa de Bigodes.', countPropertyMemories(state, 'home'), propertyMemoryFeatures.length),
+    make('map-explorer', 'Patinhas pelo mapa', 'Registre as duas atrações de cada propriedade.', propertyIds.filter(id => countPropertyMemories(state, id) === propertyMemoryFeatures.length).length, propertyIds.length),
   ];
+}
+
+export function countAlbumScenes(state: GameState) {
+  return sceneIds.filter(id => state.album[id] !== undefined).length;
+}
+
+export function countPropertyMemories(state: GameState, property: PropertyId) {
+  return propertyMemoryFeatures.filter(feature => state.propertyMemories?.[property]?.[feature] !== undefined).length;
 }
 
 export function cafeUnlockRequirements(state: GameState) {
@@ -260,7 +272,7 @@ export function cafeUnlockRequirements(state: GameState) {
     { name: 'Calma', attribute: 'Calma' }, { name: 'Sociabilidade', attribute: 'Sociabilidade' },
   ];
   return {
-    album: Object.keys(state.album).length >= sceneIds.length,
+    album: countAlbumScenes(state) === sceneIds.length,
     residents: state.residents.length === catIds.length,
     bonds: state.residents.filter(id => affectionProgress(state, id).level >= 3).length >= 4,
     skills: traits.every(({ attribute }) => state.residents.some(id => cats[id].attribute === attribute && catProgress(state.attributes[id] ?? 1).level >= 2)),
@@ -475,6 +487,13 @@ export function advanceGame(state: GameState, now: number, returning = false): G
 }
 
 export function applyAction(state: GameState, action: GameAction, now = state.processedAt): GameState {
+  if (action.type === 'visit-feature') {
+    const { property, feature } = action;
+    const memories = state.propertyMemories?.[property];
+    if (property !== currentProperty(state) || !state.residents.length
+      || !propertyMemoryFeatures.includes(feature) || memories?.[feature] !== undefined) return state;
+    return { ...state, propertyMemories: { ...state.propertyMemories, [property]: { ...memories, [feature]: now } } };
+  }
   if (action.type === 'buy-property' || action.type === 'move-home') {
     const { id } = action;
     const current = currentProperty(state);

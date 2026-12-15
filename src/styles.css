@@ -1204,6 +1204,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .rarity-guide article[data-rarity="épico"] { background: #f8eadf; }
 .cat-notes > div { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(244px, 100%), 1fr)); }
 .album-heading { margin: 14px 0 26px; }
+.property-album { margin-bottom: 24px; }
+.property-album .collection-heading { margin: 0 0 12px; }
+.property-album .more-content { margin-top: 8px; padding: 10px 14px; border: 1px solid #e7e2d7; border-radius: 12px; background: var(--paper); }
+.property-album summary { color: var(--green); font-weight: 600; }
+.property-memories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.property-memories li { display: grid; gap: 4px; padding: 9px 12px; border-radius: 8px; background: var(--soft-green); }
+.property-memories span { font-size: 12px; }
 .achievement-shelf { max-width: 1000px; margin: 22px auto; border-block: 1px solid #e5dfd2; }
 .achievement-summary { display: flex; min-height: 48px; align-items: center; gap: 10px; color: #526348; cursor: pointer; list-style: none; }
 .achievement-summary::-webkit-details-marker { display: none; }
@@ -1222,6 +1229,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .achievement-card[data-achievement="bonds"] .achievement-art { background-position: 0 50%; }
 .achievement-card[data-achievement="visitors"] .achievement-art { background-position: 100% 50%; }
 .achievement-card[data-achievement="talents"] .achievement-art { background-position: 0 100%; }
+.achievement-card[data-achievement="home-explorer"] .achievement-art,
+.achievement-card[data-achievement="map-explorer"] .achievement-art { background-position: 100% 100%; }
 .achievement-copy { min-width: 0; padding: 0 4px 4px; }
 .achievement-copy h3 { margin: 0; font: 400 17px/1.1 var(--serif); }
 .achievement-copy p { margin: 4px 0 7px; color: var(--muted); font-size: 10px; line-height: 1.35; }

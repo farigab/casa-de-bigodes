@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { currentProperty } from './properties.ts';
+import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
 import { Sprite } from './Art.tsx';
 import { furniture, type CatId, type FurnitureId } from './catalog.ts';
 import type { HouseRequest } from './furnitureUse.ts';
 import { catName, findItem, type GameState } from './game.ts';
-import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
+import { areaIds, areas, homePlan, type AreaId, type HouseFeatureId, type HouseView } from './house.ts';
+import { estatePlan } from './estatePlans.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 import { dayPhaseAt } from './worldTime.ts';
 
@@ -14,6 +15,7 @@ type Props = {
   now: number;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
+  onFeatureVisit?: (id: HouseFeatureId) => void;
   onZoom: Dispatch<SetStateAction<number>>;
 };
 
@@ -24,29 +26,30 @@ function scaleZoom(zoom: number, factor: number) {
   return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
 }
 
-export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, now, onView, onPick, onRoom, onZoom }: Props) {
+export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, now, onView, onPick, onRoom, onZoom, onFeatureVisit }: Props) {
   const property = currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
   const [mode, setMode] = useState<'loading' | '3d' | 'plan'>('loading');
-  const options = { game, view, zoom, editing, selected, request };
+  const options = { game, view, zoom, editing, selected, request, onFeatureVisit };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
   const day = dayPhaseAt(now);
+  const plan = mode === 'plan' ? (property === 'home' ? homePlan : estatePlan(property)) : undefined;
   // Keep every room available as a destination while furniture is selected.
-  const valid = slots.filter(slot => {
+  const valid = plan?.slots.filter(slot => {
     const item = game.layout[slot.id];
     return (selected || view === 'all' || slot.area === view) &&
       (item ? !selected || (!!source && selected !== item) : !!selected);
-  });
+  }) ?? [];
   const visibleAreas = selected || view === 'all' ? areaIds : [view];
 
   useEffect(() => {
-    optionsRef.current = { game, view, zoom, editing, selected, request };
+    optionsRef.current = { game, view, zoom, editing, selected, request, onFeatureVisit };
     pickRef.current = onPick;
     world.current?.sync(optionsRef.current);
-  }, [game, view, zoom, editing, selected, request, onPick]);
+  }, [game, view, zoom, editing, selected, request, onPick, onFeatureVisit]);
 
   useEffect(() => {
     const host = mount.current;
@@ -113,7 +116,7 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
             <i style={{ background: areas[area].color }} />{areas[area].name}
           </button>
           <div className="plan-slots">
-            {slots.filter(slot => slot.area === area).map(slot => {
+            {plan?.slots.filter(slot => slot.area === area).map(slot => {
               const item = game.layout[slot.id];
               const enabled = preview ? false : editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
               const label = item ? furniture[item].name : slot.name;
@@ -125,6 +128,13 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
                 {invited && <small>Convite para {invited}</small>}
               </button>;
             })}
+            {plan && propertyMemoryFeatures.filter(id => plan.roomAt(plan.features[id]) === area).map(id => (
+              <button type="button" key={id} disabled={preview || editing || !game.residents.length}
+                onClick={() => onFeatureVisit?.(id)}>
+                {properties[property][id]}
+                <small>{game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
+              </button>
+            ))}
           </div>
         </section>)}
       </div>}

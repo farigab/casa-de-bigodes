@@ -29,7 +29,7 @@ export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: Furniture
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
-  selected: FurnitureId | null; request: HouseRequest | null };
+  selected: FurnitureId | null; request: HouseRequest | null; onFeatureVisit?: (id: HouseFeatureId) => void };
 
 type HouseVisit = FurnitureVisit & { feature?: HouseFeatureId };
 type MotionTarget = { ground: Point; visit?: HouseVisit; requested?: boolean };
@@ -494,7 +494,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const use = using ? furnitureUse(visit.item) : undefined;
     const kind = use?.kind === 'tunnel' && !visit?.exit ? 'sniff' : use?.kind;
     actor.usingItem = using && !visit.feature ? visit.item : undefined;
-    actor.usingFeature = using ? visit.feature : undefined;
+    const feature = using ? visit.feature : undefined;
+    const startedVisit = feature && feature !== actor.usingFeature;
+    actor.usingFeature = feature;
+    if (feature && startedVisit && !preview && options?.game.propertyMemories?.[property]?.[feature] === undefined) {
+      options?.onFeatureVisit?.(feature);
+    }
     if (using && !landing && !visit.exit) {
       const heading = Math.atan2(visit.focus.x - position.x, visit.focus.z - position.z);
       const turn = heading - actor.root.rotation.y;

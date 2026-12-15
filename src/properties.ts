@@ -1,4 +1,7 @@
 import type { GameState } from './game.ts';
+import type { HouseFeatureId } from './house.ts';
+
+export const propertyMemoryFeatures = ['flowerbed', 'pond'] as const satisfies readonly HouseFeatureId[];
 
 export const properties = {
   home: { name: 'Casa de Bigodes', price: 0, level: 1, bonus: 0, color: '#cf9661',

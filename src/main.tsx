@@ -5,16 +5,16 @@ import {
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
 import { PropertyShop } from './PropertyShop.tsx';
-import { currentProperty, properties } from './properties.ts';
+import { currentProperty, ownsProperty, properties, propertyIds, propertyMemoryFeatures } from './properties.ts';
 import { HouseMap } from './HouseMap.tsx';
 import { CatPlayDialog } from './CatPlayDialog.tsx';
-import { areas, slotById, type AreaId, type HouseView } from './house.ts';
+import { areas, slotById, type AreaId, type HouseFeatureId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { CatModelPreview } from './CatModelPreview.tsx';
@@ -208,7 +208,7 @@ function AlbumIllustration({ scene }: { scene: SceneId }) {
 }
 
 function Album({ game }: { game: GameState }) {
-  const albumIds = [...new Set(sceneIds)];
+  const albumIds = sceneIds;
   const entries = albumIds.filter(id => game.album[id] !== undefined)
     .sort((a, b) => game.album[b]! - game.album[a]!);
 
@@ -228,12 +228,42 @@ function Album({ game }: { game: GameState }) {
   });
   const visible = Math.max(3, houseProgress(game).next ?? entries.length);
   return <>
-    <div className="album-grid">{cards.slice(0, visible)}</div>
+    <PropertyAlbum game={game} />
     <AchievementShelf game={game} />
+    <div className="collection-heading"><h2>Álbum de convivência</h2>
+      <p>{entries.length} de {albumIds.length} cenas guardadas</p>
+    </div>
+    <div className="album-grid">{cards.slice(0, visible)}</div>
     {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
       <div className="album-grid">{cards.slice(visible)}</div>
     </details>}
   </>;
+}
+
+function PropertyAlbum({ game }: { game: GameState }) {
+  const current = currentProperty(game);
+  const total = propertyIds.reduce((sum, id) => sum + countPropertyMemories(game, id), 0);
+  return <section className="property-album" aria-labelledby="property-album-title">
+    <div className="collection-heading"><h2 id="property-album-title">Álbum de lugares</h2>
+      <p>{total} de {propertyIds.length * propertyMemoryFeatures.length} atrações exploradas</p>
+    </div>
+    {propertyIds.map(id => {
+      const property = properties[id];
+      const hint = id === current ? 'Toque na atração no mapa para um gato explorar.'
+        : ownsProperty(game, id) ? 'Volte a morar nesta propriedade para explorar.'
+          : `Adquira esta propriedade a partir do nível ${property.level}.`;
+      return <details className="more-content" key={id} open={id === current || undefined}>
+        <summary>{property.name} · {countPropertyMemories(game, id)}/{propertyMemoryFeatures.length}</summary>
+        <ul className="property-memories">{propertyMemoryFeatures.map(feature => {
+          const found = game.propertyMemories?.[id]?.[feature] !== undefined;
+          return <li key={feature}>
+            <strong>{property[feature]}</strong>
+            <span>{found ? 'Lembrança guardada' : hint}</span>
+          </li>;
+        })}</ul>
+      </details>;
+    })}
+  </section>;
 }
 
 function AchievementShelf({ game }: { game: GameState }) {
@@ -789,6 +819,7 @@ function App() {
 
   function pick(choice: MapPick) {
     if (choice.kind === 'feature') {
+      if (!game.residents.length) return;
       setFurnitureRequest({ feature: choice.id, nonce: Date.now() });
       setInspection(null);
       setStatus(`${properties[currentProperty(game)][choice.id]} · um gato foi explorar.`);
@@ -805,6 +836,15 @@ function App() {
       setStatus(`Segure e arraste ${furniture[choice.item].name.toLowerCase()} para outro lugar.`);
     }
     else inspect(choice);
+  }
+
+  async function recordFeatureVisit(feature: HouseFeatureId) {
+    const property = currentProperty(game);
+    if (game.propertyMemories?.[property]?.[feature] !== undefined) return;
+    if (await dispatch({ type: 'visit-feature', property, feature })) {
+      audio.play('achievement');
+      setFeedback({ at: Date.now(), text: `${properties[property][feature]} entrou no álbum de lugares.` });
+    }
   }
 
   async function storeSelected() {
@@ -960,7 +1000,7 @@ function App() {
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={now}
-                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} />
+                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit} />
             </section>
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
               skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={openPlay}
@@ -1058,7 +1098,7 @@ function App() {
         </> : <>
           <div className="collection-heading album-heading"><h1>Conquistas e lembranças</h1>
             <p>{progress.next ? `${progress.points - progress.start} de ${progress.next - progress.start} cenas guardadas neste nível`
-              : `${progress.points} de ${sceneIds.length} cenas guardadas`}</p>
+              : `${countAlbumScenes(game)} de ${sceneIds.length} cenas de convivência guardadas`}</p>
           </div>
           <Album game={game} />
         </>}
