@@ -981,8 +981,10 @@ function App() {
       style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
         <div className="header-inner">
-          {!atHome && <button className="back-home" onClick={() => changeTab('house')}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
-          {!atHome && screen !== 'catalog' && <button className="brand" onClick={() => changeTab('house')}>Casa de Bigodes</button>}
+          {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {
+            if (decorating) toggleEditing();
+            changeTab('house');
+          }}><span aria-hidden="true">←</span><span>{decorating ? 'Concluir' : 'Voltar para casa'}</span></button>}
           {decorating && <h1>Onde fica melhor?</h1>}
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
@@ -996,7 +998,6 @@ function App() {
                 {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
               </div>
             </div>}
-            {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
             <WakeLockControl />
             {(atHome && !decorating && !panel || screen === 'minigames') && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}

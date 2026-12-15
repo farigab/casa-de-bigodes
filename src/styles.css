@@ -973,7 +973,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-zoom { inset: auto 0 auto auto; gap: 6px; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .world-zoom button { width: 48px; height: 48px; border-radius: 100%; background: var(--paper); font-size: 21px; }
 .app--exploring .world-panel { position: static; }
-.app--exploring .world-toolbar { left: 0; top: 4px; }
+@media (min-width: 761px) {
+  .app--exploring .header-inner { min-height: 64px; }
+}
 .app--exploring .world-zoom { bottom: 30px; }
 .home-bottom {
   position: relative; align-self: stretch; display: flex; justify-content: center;
@@ -1423,6 +1425,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--exploring .header-inner, .app--editing .header-inner, .app--inspection .header-inner {
     display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px 5px;
   }
+  .app--editing .header-inner { grid-template-columns: auto minmax(0, 1fr) auto auto; }
   .app--house .header-tools { display: contents; }
   .app--house:not(.app--editing) .account-button { grid-column: -2 / -1; grid-row: 1; }
   .app--house:not(.app--editing) .wake-lock-toggle { grid-column: 2; grid-row: 1; }
@@ -1432,12 +1435,10 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
     grid-row: 2; grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px;
   }
   .app--editing .header h1 { font-size: 19px; }
-  .app:not(.app--house) .brand { display: none; }
   .back-home { justify-content: center; width: 44px; padding: 0; }
   .back-home span:first-child { font-size: 24px; }
   .back-home span:last-child { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
   .app--editing .wallet { font-size: 12px; }
-  .app--editing .finish-editing { min-height: 40px; padding-inline: 10px; }
   .main--home { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; }
   .home-summary { padding-top: clamp(4px, 2svh, 26px); }
@@ -1606,7 +1607,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   :root { --gutter: 10px; }
   .brand { font-size: 17px; }
   .app--editing .header h1 { font-size: 16px; }
-  .app--editing .finish-editing, .account-button { padding-inline: 8px; font-size: 12px; }
+  .account-button { padding-inline: 8px; font-size: 12px; }
   .main--home .world-toolbar .world-areas i { display: none; }
   .welcome-screen { padding: 10px 12px; }
   .header-home-note { padding-inline: 8px; font-size: 12px; }
