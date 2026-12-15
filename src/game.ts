@@ -206,6 +206,17 @@ export function rareVisitorReady(state: GameState, cat: VisitorId) {
 }
 
 export type VisitorUnlockStep = { label: string; done: boolean };
+const visitorItemClues: Record<VisitorId, readonly string[]> = {
+  canela: ['Um lugar para as patas alcançarem o alto', 'Algo que desperte a caça'],
+  nina: ['Um repouso macio junto à luz'],
+  bento: ['Um caminho para ganhar altura', 'O jantar que chama pelo cheiro'],
+  eclipse: ['Uma passagem para desaparecer no canto tranquilo'],
+  nuvem: ['Uma trama para amassar', 'Um abrigo macio para descansar'],
+  pingo: ['Um verde à espera do sol', 'Algo leve que dança no ar'],
+  moka: ['Um caminho para a bolinha correr', 'Uma caça de penas'],
+  salem: ['Um ninho macio', 'Um fio que se move ao toque'],
+};
+
 export function visitorUnlockSteps(state: GameState, cat: VisitorId): VisitorUnlockStep[] {
   const rule = visitors[cat];
   const steps: VisitorUnlockStep[] = rule.items.map((item, index) => {
@@ -214,7 +225,7 @@ export function visitorUnlockSteps(state: GameState, cat: VisitorId): VisitorUnl
       ? slots.find(slot => slot.feature === slotById.get(requiredSlot)?.feature && state.layout[slot.id] === item)
       : slots.find(slot => state.layout[slot.id] === item);
     const place = requiredSlot ? ` no ${slotById.get(requiredSlot)?.name ?? 'lugar indicado'}` : '';
-    return { label: `${furniture[item].name}${place}`, done: !!placedSlot };
+    return { label: visitorItemClues[cat]?.[index] ?? `${furniture[item].name}${place}`, done: !!placedSlot };
   });
   if (cats[cat].rarity === 'Raro') {
     steps.push({ label: 'Casa no nível 2', done: houseProgress(state).level >= 2 });

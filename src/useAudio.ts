@@ -131,14 +131,19 @@ function makeEngine(onTrackChange: (index: number) => void) {
   const master = context.createGain();
   const effects = context.createGain();
   const catVoices = context.createGain();
+  const meowAudio = new Audio('/sounds/cat-meow.mp3');
+  meowAudio.preload = 'auto';
+  const meowSource = context.createMediaElementSource(meowAudio);
   master.gain.value = .72;
   effects.gain.value = .45;
   effects.connect(master);
   catVoices.gain.value = .7;
   catVoices.connect(master);
+  meowSource.connect(catVoices);
   master.connect(context.destination);
   let trackIndex = 0;
   let musicEnabled = false;
+  let lastMeowAt = Number.NEGATIVE_INFINITY;
   const backgroundMusic = new Audio();
   backgroundMusic.preload = 'none';
   backgroundMusic.src = backgroundTracks[trackIndex].src;
@@ -208,11 +213,16 @@ function makeEngine(onTrackChange: (index: number) => void) {
       else if (voice === 'chirp') {
         meow(context, catVoices, now, pitch * 1.22, .25);
         meow(context, catVoices, now + .18, pitch * 1.42, .21);
-      } else meow(context, catVoices, now, pitch);
+      } else if (now - lastMeowAt >= 8) {
+        lastMeowAt = now;
+        meowAudio.currentTime = 0;
+        void meowAudio.play().catch(() => {});
+      }
     },
     dispose() {
       backgroundMusic.removeEventListener('ended', advanceWhenEnded);
       backgroundMusic.pause();
+      meowAudio.pause();
     },
   };
 }

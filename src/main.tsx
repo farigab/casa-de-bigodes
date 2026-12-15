@@ -662,20 +662,20 @@ function App() {
   }, [furnitureRequest]);
 
   useEffect(() => {
-    if (!audio.settings.effects || game.residents.length === 0) return;
+    if (!audio.settings.effects || game.residents.length === 0 || tab !== 'house') return;
     let timer = 0;
     const scheduleMeow = () => {
       timer = window.setTimeout(() => {
-        if (document.visibilityState === 'visible' && Math.random() < .72) {
+        if (document.visibilityState === 'visible' && Math.random() < .55) {
           const cat = game.residents[Math.floor(Math.random() * game.residents.length)];
           audio.playCat(cat, Math.random() < .72 ? 'meow' : 'chirp');
         }
         scheduleMeow();
-      }, 28_000 + Math.random() * 34_000);
+      }, 80_000 + Math.random() * 80_000);
     };
     scheduleMeow();
     return () => window.clearTimeout(timer);
-  }, [audio.settings.effects, residentKey]);
+  }, [audio.settings.effects, residentKey, tab]);
 
   function inspect(inspection: Inspection) {
     setFeedback(null);
