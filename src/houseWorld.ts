@@ -35,7 +35,7 @@ type HouseVisit = FurnitureVisit & { feature?: HouseFeatureId };
 type MotionTarget = { ground: Point; visit?: HouseVisit; requested?: boolean };
 type Jump = { from: T.Vector3; to: T.Vector3; elapsed: number; duration: number; arc: number };
 type Actor = ReturnType<typeof makeCat> & {
-  label: HTMLSpanElement; art: HTMLSpanElement; figure: HTMLSpanElement; illustration: HTMLSpanElement; room?: AreaId;
+  label: HTMLButtonElement; art: HTMLSpanElement; figure: HTMLSpanElement; illustration: HTMLSpanElement; room?: AreaId;
   id: CatId; appearance: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
   crossed: boolean; usingItem?: FurnitureId; usingFeature?: HouseFeatureId; randomSeed: number;
@@ -69,7 +69,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   host.append(renderer.domElement);
   const labels = document.createElement('div');
   labels.className = 'world-labels';
-  labels.setAttribute('aria-hidden', 'true');
+  labels.setAttribute('aria-label', 'Gatos no mapa');
+  labels.setAttribute('role', 'group');
   host.append(labels);
   const destinations = document.createElement('div');
   destinations.className = 'world-destinations';
@@ -121,7 +122,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const camera = new T.OrthographicCamera(-12, 12, 7, -7, .1, 100);
   const lookAt = new T.Vector3(0, .14, 0);
   // Keep a fixed front-facing view so the rooms read as a broad rectangle.
-  const offset = new T.Vector3(0, 16, 28);
+  const offset = new T.Vector3();
   const cameraRight = new T.Vector3();
   const cameraUp = new T.Vector3();
   const panOffset = new T.Vector3();
@@ -162,6 +163,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let obstacles = houseObstacles({}, plan);
   let width = 1;
   let height = 1;
+  let overviewHeight = 13.7;
   let frame = 0;
   let earlier = 0;
   let lastDaylightCheck = 0;
@@ -194,6 +196,13 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   function resize() {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
+    // A higher, slightly diagonal view makes better use of a tall canvas.
+    const ratio = width / height;
+    const portrait = estate ? 0 : T.MathUtils.smoothstep(1.85 - ratio, 0, .8);
+    offset.set(8 * portrait, 16 + 23 * portrait, 28);
+    overviewHeight = estate
+      ? Math.max(17.2 + heightAt(-2), 35.4 / ratio)
+      : Math.max(13.7 + 10 * portrait, (28.8 + 1.4 * portrait) / ratio);
     renderer.setSize(width, height, false);
   }
   const observer = new ResizeObserver(resize);
@@ -226,7 +235,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const bounds = new T.Box3().setFromObject(instance);
     const size = bounds.getSize(new T.Vector3());
     const center = bounds.getCenter(new T.Vector3());
-    const fit = .96 / Math.max(.001, size.y);
+    const fit = 1.09 / Math.max(.001, size.y);
     instance.scale.setScalar(fit);
     instance.position.set(-center.x * fit, -bounds.min.y * fit, -center.z * fit);
     instance.traverse(object => {
@@ -282,8 +291,13 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     figure.append(illustration);
     art.append(figure);
     labels.append(art);
-    const label = document.createElement('span');
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'world-cat-label';
     label.textContent = catName(options?.game, id);
+    if (!preview) label.addEventListener('click', () => {
+      if (!options?.editing) onPick({ kind: 'cat', id });
+    });
     labels.append(label);
     const room = areas[areaIds[n % areaIds.length]];
     const start = nearestFloor({ x: room.x + (Math.floor(n / areaIds.length) % 2 ? 1.45 : -1.45), z: room.z + 1.35 }, obstacles);
@@ -499,8 +513,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const label = use ? (featureActivity ?? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity))
       : visit && destination.requested ? `A caminho · ${visit.feature ? theme[visit.feature] : furniture[visit.item].name}` : '';
     const name = catName(options?.game, actor.id);
-    const caption = label ? `${name} · ${label}` : name;
+    const compact = actors.size > 1 && width < 700 && scale <= 1.2 && !destination.requested;
+    const caption = label && !compact ? `${name} · ${label}` : name;
     if (actor.label.textContent !== caption) actor.label.textContent = caption;
+    const disabled = preview || !!options?.editing;
+    if (actor.label.disabled !== disabled) actor.label.disabled = disabled;
     const seated = using && kind === 'rest' && (visit?.item === 'bench' || visit?.item === 'stool');
     actor.label.classList.toggle('is-using', !!using);
     actor.illustration.classList.toggle('is-walking', moving);
@@ -617,7 +634,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
     lookAt.y = estate ? (1.55 + heightAt(-2)*.5) * (1-focus) + (.55 + heightAt(cameraArea?.z ?? 0))*focus : .68;
-    const extent = (estate ? Math.max(17.2 + heightAt(-2), 35.4 / ratio) : Math.max(13.7, 28.8 / ratio)) / scale;
+    const extent = overviewHeight / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
     camera.top = extent / 2;
@@ -657,9 +674,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         actor.room = room;
         onRoom(actor.id, room);
       }
-      projected.set(x, y + (actor.modelRoot ? 1.12 : .8), z).project(camera);
+      projected.set(x, y + (actor.modelRoot ? 1.4 : .8), z).project(camera);
       actor.label.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
-      actor.label.style.transform = `translate(${(projected.x + 1) * width / 2}px, ${(1 - projected.y) * height / 2}px) translate(-50%, -100%)`;
+      // Keep long names inside the canvas without measuring text on each frame.
+      const labelX = (projected.x + 1) * width / 2;
+      const labelY = (1 - projected.y) * height / 2;
+      actor.label.style.transform = `translate(clamp(5px, ${labelX}px - 50%, ${width - 5}px - 100%), max(5px, ${labelY}px - 100%))`;
       if (!actor.modelRoot) {
         projected.set(x, y + .22, z).project(camera);
         actor.art.hidden = Math.abs(projected.x) > .97 || Math.abs(projected.y) > .97;
@@ -857,7 +877,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       if (pan.moved) {
         const rect = renderer.domElement.getBoundingClientRect();
         const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, rect.height);
-        panOffset.addScaledVector(cameraRight, -dx * worldPerPixel).addScaledVector(cameraUp, -dy * worldPerPixel);
+        // Project screen movement onto the floor so dragging tracks the pointer at any pitch.
+        panOffset.addScaledVector(cameraRight, -dx * worldPerPixel)
+          .addScaledVector(cameraUp, -dy * worldPerPixel / (1 - cameraUp.y ** 2));
         panOffset.x = clamp(panOffset.x, -halfWidth, halfWidth);
         panOffset.z = clamp(panOffset.z, -halfDepth, halfDepth);
       }

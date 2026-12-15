@@ -582,6 +582,14 @@ export function makeHouse(m: Models) {
     m.box(kitchen, '#dbc594', x, .52, -6.31, .21, .05, .04);
   }
   m.box(kitchen, '#fff0d0', -4.13, .79, -6.64, 6.73, .14, .64);
+  // Keep the herbs on the counter, clear of the furniture slots.
+  for (const x of [-7.08, -.99]) {
+    m.disc(kitchen, '#b76645', x, 1.01, -6.6, .19, .3);
+    m.disc(kitchen, '#ecaa78', x, 1.14, -6.6, .215, .08);
+    for (const side of [-1, 0, 1]) {
+      m.orb(kitchen, side ? '#549169' : '#86ad5a', x + side * .12, 1.28, -6.6, .09, .23, .12).rotation.z = -side * .65;
+    }
+  }
   // Cabinet fronts, brass pulls and a tiled backsplash give the kitchen a clear focal wall.
   for (const x of [-6.65, -5.81, -4.97, -4.13, -3.29, -2.45, -1.61]) {
     m.box(kitchen, '#91a789', x, .36, -6.333, .70, .46, .035);
@@ -603,11 +611,16 @@ export function makeHouse(m: Models) {
   m.box(bedroom, wood, 6.47, .34, -6.52, 2.16, .46, .86);
   m.box(bedroom, '#e2d8ec', 6.47, .60, -6.48, 2.08, .23, .89);
   m.box(bedroom, '#aa9abe', 6.86, .73, -6.47, 1.24, .12, .91);
+  for (const x of [6.38, 6.52]) m.box(bedroom, '#f7d7b5', x, .76, -6.47, .075, .09, .93);
   m.box(bedroom, '#faf1da', 5.75, .75, -6.50, .45, .13, .63);
   m.box(bedroom, wood, 7.49, .62, -6.54, .11, 1.06, .94);
   // Bedside drawers and a framed print add scale and detail to the bedroom.
   m.box(bedroom, '#9c866f', 4.72, .37, -6.47, .82, .62, .70);
   m.box(bedroom, '#c0a07c', 4.72, .69, -6.43, .88, .10, .76);
+  m.disc(bedroom, '#996745', 4.85, .78, -6.4, .16, .08);
+  m.disc(bedroom, '#996745', 4.85, .94, -6.4, .045, .32);
+  m.disc(bedroom, '#ffcb78', 4.85, 1.18, -6.4, .25, .3);
+  m.disc(bedroom, '#fff0b6', 4.85, 1.04, -6.4, .26, .045);
   for (const y of [.28, .48]) {
     m.box(bedroom, '#d8c39b', 4.72, y, -6.105, .30, .04, .035);
     m.orb(bedroom, '#80634e', 4.72, y, -6.075, .035, .035, .018);
@@ -632,6 +645,9 @@ export function makeHouse(m: Models) {
   }
   m.box(counter, cream, -.87, .965, 0, .68, .04, 1.32);
   for (const x of [-1.08, -.66]) m.box(counter, '#c9795d', x, .99, 0, .065, .02, 1.32);
+  // A flat woven runner along the island leaves the aisle walkable.
+  m.box(g, '#699b8a', -6, .02, -3.18, 3.1, .025, .86);
+  for (const x of [-7.35, -7.2, -4.8, -4.65]) m.box(g, cream, x, .037, -3.18, .07, .012, .84);
 
   // The veranda opens onto two branches of the path, one to each room.
   for (let i = 0; i < 9; i++) {

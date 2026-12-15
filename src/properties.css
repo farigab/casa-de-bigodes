@@ -35,9 +35,5 @@
   .estate-map .world-areas { justify-content: center; }
   .estate-info { padding: 16px; font-size: 14px; }
 }
-@media (max-width: 440px) {
-  .app--house .home-nav { flex-wrap: wrap; border-radius: 23px; }
-  .app--house .home-nav button { flex: 1 0 23%; min-height: 40px; font-size: 13px; }
-}
 .estate-map [data-property=glass], .main--home .world-stage[data-property=glass] { background: radial-gradient(ellipse, #afd9bd, transparent 72%); }
 .estate-map [data-property=snow], .main--home .world-stage[data-property=snow] { background: radial-gradient(ellipse, #b3d2ef, transparent 72%); }

@@ -40,6 +40,8 @@ const icons = {
   spark: <path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z" />,
   box: <><path d="m3 8 9-4 9 4v9l-9 4-9-4zM3 8l9 4 9-4m-9 4v9M7 6l9 4" /></>,
   door: <><path d="M5 21h14M7 21V5l10-2v18M13 12h1" /></>,
+  more: <path d="M5 12h.1m6.9 0h.1m6.9 0h.1" strokeWidth="3.5" />,
+  sofa: <path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M5 18v2m14-2v2M3 16v-4a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
 };
 
@@ -48,15 +50,10 @@ function Icon({ name }: { name: keyof typeof icons }) {
     strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
 }
 
-function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
+function useDisclosure() {
   const [open, setOpen] = useState(false);
   const control = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const { music, effects, musicVolume, catVolume } = audio.settings;
-  const mode = effects ? (music ? 'all' : 'cats') : music ? null : 'silent';
-  const modes: { id: SoundMode; label: string }[] = [
-    { id: 'all', label: 'Tudo' }, { id: 'cats', label: 'Só gatos' }, { id: 'silent', label: 'Silêncio' },
-  ];
   useEffect(() => {
     if (!open) return;
     function closeOnEscape(event: KeyboardEvent) {
@@ -64,19 +61,46 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
       setOpen(false);
       trigger.current?.focus();
     }
-    function closeOutside(event: PointerEvent) {
+    function closeOutside(event: Event) {
       if (event.target instanceof Node && !control.current?.contains(event.target)) setOpen(false);
     }
     document.addEventListener('keydown', closeOnEscape);
     document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
     return () => {
       document.removeEventListener('keydown', closeOnEscape);
       document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
     };
   }, [open]);
+  return { open, control, trigger, toggle: () => setOpen(value => !value) };
+}
+
+function MoreDestinations({ onSelect }: { onSelect: (tab: 'properties' | 'album' | 'minigames') => void }) {
+  const { open, control, trigger, toggle } = useDisclosure();
+  return <div className="home-more" ref={control}>
+    <button type="button" className="more-toggle" ref={trigger} aria-controls="more-destinations" aria-expanded={open} onClick={toggle}>
+      <Icon name="more" />Mais
+    </button>
+    <div id="more-destinations" className="more-destinations">
+      <button type="button" aria-label="Mapas e propriedades" onClick={() => onSelect('properties')}>Mapas</button>
+      <button type="button" onClick={() => onSelect('album')}>Álbum</button>
+      <button type="button" onClick={() => onSelect('minigames')}>Jogos</button>
+    </div>
+  </div>;
+}
+
+function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
+  const { open, control, trigger, toggle } = useDisclosure();
+  const { music, effects, musicVolume, catVolume } = audio.settings;
+  const mode = effects ? (music ? 'all' : 'cats') : music ? null : 'silent';
+  const modes: { id: SoundMode; label: string }[] = [
+    { id: 'all', label: 'Tudo' }, { id: 'cats', label: 'Só gatos' }, { id: 'silent', label: 'Silêncio' },
+  ];
+
   return <div className="sound-control" ref={control}>
     <button type="button" ref={trigger} className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-controls="house-sound"
-      aria-haspopup="dialog" onClick={() => setOpen(value => !value)}>
+      aria-haspopup="dialog" onClick={toggle}>
       <span aria-hidden="true">♪</span>
     </button>
     {open && <div className="sound-menu" id="house-sound" role="dialog" aria-labelledby="house-sound-title">
@@ -507,10 +531,10 @@ function WelcomeDialog({ onEnter, onLogin }: { onEnter: (cat: CatId, appearance:
   useEffect(() => { ref.current?.showModal(); }, []);
   return <dialog ref={ref} className="welcome-screen" aria-labelledby="welcome-title" onCancel={event => event.preventDefault()}>
     <div className="welcome-copy">
-      <span className="welcome-brand">Casa de Bigodes</span>
-      <span className="adoption-kicker">Sua primeira adoção <span>1 de 1</span></span>
+      <div className="welcome-brand">Casa de Bigodes
+        <button type="button" className="welcome-login" onClick={onLogin}>Já tenho conta</button>
+      </div>
       <h1 id="welcome-title">Quem vai ser seu primeiro gato?</h1>
-      <p>Escolha a personalidade, a aparência e um nome para começar a história de vocês.</p>
       <strong className="adoption-section-title">Personalidade inicial</strong>
       <div className="adoption-profiles" role="group" aria-label="Escolha o temperamento inicial">
         {starterCats.map(id => <button type="button" key={id} className={`adoption-profile${profile === id ? ' adoption-profile--selected' : ''}`}
@@ -519,21 +543,21 @@ function WelcomeDialog({ onEnter, onLogin }: { onEnter: (cat: CatId, appearance:
           <span className="adoption-check" aria-hidden="true">✓</span>
         </button>)}
       </div>
-      <div className="adoption-appearance-heading"><strong>Raça e pelagem</strong><span>{cats[appearance].breed} · {cats[appearance].coat}</span></div>
+      <strong className="adoption-section-title">Raça e pelagem</strong>
       <div className="adoption-choices" role="group" aria-label="Escolha a aparência">
         {catIds.map(id => <button type="button" key={id} className={`adoption-choice${appearance === id ? ' adoption-choice--selected' : ''}`}
+          aria-label={cats[id].breed + ' · ' + cats[id].coat} title={cats[id].breed + ' · ' + cats[id].coat}
           aria-pressed={appearance === id} onClick={() => setAppearance(id)}>
           <span className="adoption-art" data-tone={cats[id].color}><Sprite id={id} /></span>
-          <span className="adoption-choice-copy"><strong>{cats[id].breed}</strong><small>{cats[id].coat}</small></span>
           <span className="adoption-check" aria-hidden="true">✓</span>
         </button>)}
       </div>
+      <p className="adoption-appearance" aria-live="polite"><strong>{cats[appearance].breed}</strong> · {cats[appearance].coat}</p>
       <label className="adoption-name">Nome do gato
-        <input autoFocus maxLength={20} value={name} onChange={event => setName(event.currentTarget.value)} placeholder="Ex.: Amora" />
+        <input maxLength={20} value={name} onChange={event => setName(event.currentTarget.value)} placeholder="Ex.: Amora" />
       </label>
       <button className="button button--primary adoption-submit" disabled={!name.trim()} onClick={() => onEnter(profile, appearance, name.trim())}>Adotar {name.trim() || 'meu gato'}</button>
-      <button type="button" className="welcome-login" onClick={onLogin}>Já tenho uma conta · Entrar</button>
-      <small className="adoption-note">A aparência é visual. Outros gatos e raridades serão descobertos durante o jogo.</small>
+      <small className="adoption-note">A pelagem não muda a personalidade.</small>
     </div>
   </dialog>;
 }
@@ -890,7 +914,7 @@ function App() {
         }}>Confirmar troca</button>
       </div>
     </dialog>}
-    <div className={`app app--${screen}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
+    <div className={`app app--${screen}${atHome && !inScene && !decorating ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
       style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
         <div className="header-inner">
@@ -898,22 +922,24 @@ function App() {
           {screen !== 'catalog' && !decorating && <button className="brand" onClick={() => changeTab('house')}>Casa de Bigodes</button>}
           {decorating && <h1>Onde fica melhor?</h1>}
           <div className="header-tools">
-            {atHome && !decorating && !panel && <div className="header-home-note">
-              <i aria-hidden="true" style={{ '--level-progress': `${progress.next ? (progress.points - progress.start) / (progress.next - progress.start) * 100 : 100}%` } as CSSProperties} />
-              <span><strong>Nível {progress.level}</strong>{remaining ? ` · ${remaining} ${remaining === 1 ? 'cena' : 'cenas'} para o próximo` : ' · Nível máximo'}</span>
-            </div>}
-            {(atHome || screen === 'catalog' || screen === 'properties') && <div className="wallet">
-              {atHome && !decorating && !panel && <span className="wallet-level">Nv {progress.level} · </span>}
-              <span className="coin" aria-hidden="true"><Icon name="paw" /></span>
-              <strong>{number.format(game.coins)} moedas</strong>
-              {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
+            {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
+              {atHome && !decorating && !panel && <div className="header-home-note">
+                <i aria-hidden="true" style={{ '--level-progress': `${progress.next ? (progress.points - progress.start) / (progress.next - progress.start) * 100 : 100}%` } as CSSProperties} />
+                <span><strong>Nível {progress.level}</strong> · {remaining ? remaining === 1 ? 'Falta 1 cena' : `Faltam ${remaining} cenas` : 'Nível máximo'}</span>
+              </div>}
+              <div className="wallet">
+                <span className="coin" aria-hidden="true"><Icon name="paw" /></span>
+                <strong>{number.format(game.coins)} moedas</strong>
+                {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
+              </div>
             </div>}
             {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
             <WakeLockControl />
             {(atHome && !decorating && !panel || screen === 'minigames') && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
-              {auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}
+              <span className="account-full">{auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>
+              <span className="account-short">{auth.user ? 'Conta' : auth.status === 'loading' ? '…' : 'Salvar'}</span>
             </button>
           </div>
         </div>
@@ -928,7 +954,7 @@ function App() {
                 <button onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button> está {catRoom(game, id, rooms[id])}.
               </span>)}</h1>
               {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
-                : <p>Toque num móvel para convidar um gato a usá-lo, ou num gato para cuidar dele.</p>}
+                : <p>Toque em um gato para cuidar dele ou em um móvel para convidá-lo.</p>}
             </div>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
@@ -963,13 +989,11 @@ function App() {
               <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
-              <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}>Casa</button>
-              <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}>Mapas</button>
-              <button type="button" onClick={toggleEditing}>Decorar</button>
-              <button type="button" onClick={() => changeTab('catalog')}>Catálogo</button>
-              <button type="button" onClick={() => changeTab('cats')}>Gatos</button>
-              <button type="button" onClick={() => changeTab('album')}>Álbum</button>
-              <button type="button" onClick={() => changeTab('minigames')}>Jogos</button>
+              <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
+              <button type="button" onClick={toggleEditing}><Icon name="sofa" />Decorar</button>
+              <button type="button" onClick={() => changeTab('catalog')}><Icon name="box" />Catálogo</button>
+              <button type="button" onClick={() => changeTab('cats')}><Icon name="paw" />Gatos</button>
+              <MoreDestinations onSelect={changeTab} />
             </nav>
           </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}
