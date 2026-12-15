@@ -5,8 +5,8 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, BREED_COST, cafeMenu, cafeOrderStep, cafeOrderTip, cafeRoles, cafeSkill, cafeWorkerName, cafeUnlockRequirements, cafeUpgradeReady, CAFE_SUPPLY_COST, CARE_REWARD, careWait, catAppearance, catName, catProgress, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
-  type CafeRole, type CafeWorkerId, type CareAction, type GameAction, type GameState, type OfflineTaskKind, type Recap,
+  activityFor, affectionProgress, BREED_COST, CARE_REWARD, careWait, catAppearance, catName, findItem, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, rareVisitorReady, residentLimit, taskCoinsPerHour, taskReward, visitorReady, KITTEN_GROWTH_MS, MAX_AWAY_MS,
+  type CareAction, type GameState, type OfflineTaskKind, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
 import { useAudio, type SoundMode } from './useAudio.ts';
@@ -22,6 +22,7 @@ import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
 import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
+import { TankMiniGame } from './TankMiniGame.tsx';
 
 const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
@@ -474,130 +475,15 @@ function Nursery({ game, now, onBreed }: { game: GameState; now: number; onBreed
       {game.kittens.length > 0 && <div className="kitten-list">{game.kittens.map(kitten => <article className="kitten-card" key={kitten.id}>
       <span className="kitten-art" data-tone={cats[kitten.portrait].color}><Sprite id={kitten.portrait} /></span>
       <div><h3>{kitten.name}</h3><p>Filho de {catName(game, kitten.parents[0])} e {catName(game, kitten.parents[1])}</p>
-        <p className="kitten-stage">{kittenIsAdult(kitten, now) ? 'Cresceu e pode trabalhar no Cat Café.' : `Crescendo · ${Math.ceil((kitten.adultAt - now) / 60_000)} min para a vida adulta`}</p>
+        <p className="kitten-stage">{kittenIsAdult(kitten, now) ? 'Já chegou à vida adulta.' : `Crescendo · ${Math.ceil((kitten.adultAt - now) / 60_000)} min para a vida adulta`}</p>
         <ul>{genes(kitten).map(gene => <li key={gene}>{gene}</li>)}</ul></div>
     </article>)}</div>}
     {game.kittens.length === 0 && !game.litter && <p className="nursery-note">Os traços dos pais se misturam para formar o perfil de cada filhote.</p>}
-    <p className="nursery-note">Após {KITTEN_GROWTH_MS / 60_000} minutos, os filhotes crescem e podem assumir um posto no Cat Café. Seus genes influenciam a afinidade em cada função.</p>
+    <p className="nursery-note">Após {KITTEN_GROWTH_MS / 60_000} minutos, os filhotes chegam à vida adulta e passam a explorar a casa junto com os moradores.</p>
   </section>;
 }
 
-const cafeRoleInfo: Record<CafeRole, { title: string; stat: string; note: string }> = {
-  service: { title: 'Recepção', stat: 'Sociabilidade', note: 'Recebe clientes e faz a casa parecer acolhedora.' },
-  discovery: { title: 'Novidades', stat: 'Curiosidade', note: 'Descobre preferências e atrai visitantes recorrentes.' },
-  play: { title: 'Brincadeiras', stat: 'Brincadeira', note: 'Anima o salão e aumenta o movimento.' },
-  calm: { title: 'Cantinho tranquilo', stat: 'Calma', note: 'Mantém um espaço confortável para clientes e gatos.' },
-};
-
-function CafeService({ game, now, onAction }: { game: GameState; now: number; onAction: (action: GameAction) => void }) {
-  const nextGuestIn = Math.max(0, Math.ceil((game.cafe.lastGuestAt + 30_000 - now) / 1000));
-  return <>
-    <section className="cafe-menu-board">
-      <div className="cafe-section-heading"><div><p>O que sai da cozinha</p><h2>Cardápio do dia</h2></div><span>{game.cafe.menu.filter(entry => entry.enabled).length} itens ativos</span></div>
-      <div className="cafe-menu-grid">{game.cafe.menu.map(entry => <article className={`cafe-menu-item${entry.enabled ? '' : ' cafe-menu-item--off'}`} key={entry.id}>
-        <span className="cafe-menu-icon" aria-hidden="true">{cafeMenu[entry.id].icon}</span>
-        <div className="cafe-menu-copy"><strong>{cafeMenu[entry.id].name}</strong><small>{cafeMenu[entry.id].steps.join(' → ')}</small></div>
-        <label className="cafe-price">Preço<input aria-label={`Preço: ${cafeMenu[entry.id].name}`} type="number" min={5} max={40} step={1} value={entry.price}
-          onChange={event => onAction({ type: 'cafe-menu', item: entry.id, enabled: entry.enabled, price: Number(event.currentTarget.value) })} /></label>
-        <label className="cafe-menu-switch"><input type="checkbox" checked={entry.enabled} aria-label={`${entry.enabled ? 'Retirar' : 'Incluir'} ${cafeMenu[entry.id].name} do cardápio`}
-          onChange={event => onAction({ type: 'cafe-menu', item: entry.id, enabled: event.currentTarget.checked, price: entry.price })} /><span>{entry.enabled ? 'No cardápio' : 'Pausado'}</span></label>
-      </article>)}</div>
-    </section>
-    <section className="cafe-service-floor" aria-labelledby="cafe-orders-title">
-      <div className="cafe-section-heading"><div><p>Atendimento ao vivo</p><h2 id="cafe-orders-title">Salão de clientes</h2></div>
-        <span>{game.cafe.orders.length}/3 pedidos na fila</span></div>
-      {!game.cafe.open ? <p className="cafe-empty">Abra o salão para receber clientes e preparar os pedidos.</p>
-        : game.cafe.orders.length === 0 ? <p className="cafe-empty">Aguardando o próximo cliente · chega em até {nextGuestIn}s.</p>
-          : <div className="cafe-order-list">{game.cafe.orders.map(order => {
-            const recipe = cafeMenu[order.item];
-            const complete = order.step >= recipe.steps.length;
-            const timeLeft = Math.max(0, Math.ceil((order.expiresAt - now) / 1000));
-            const progress = Math.round(order.step / recipe.steps.length * 100);
-            const menuEntry = game.cafe.menu.find(entry => entry.id === order.item);
-            return <article className="cafe-order" key={order.id}>
-              <div className="cafe-order-top"><span className="cafe-order-avatar" aria-hidden="true">{recipe.icon}</span><div><small>Pedido de {order.customer}</small><h3>{recipe.name}</h3></div>
-                <span className={`cafe-order-clock${timeLeft < 20 ? ' cafe-order-clock--urgent' : ''}`}>◷ {timeLeft}s</span></div>
-              <div className="cafe-order-progress" aria-label={`${order.step} de ${recipe.steps.length} etapas`}><span style={{ width: `${progress}%` }} /></div>
-              <p className="cafe-order-step">{complete ? 'Pedido pronto para entregar!' : `Próxima etapa: ${cafeOrderStep(order)}`}</p>
-              <div className="cafe-order-actions">{!complete ? <button className="button button--primary" onClick={() => onAction({ type: 'cafe-prep', order: order.id })}>Preparar próxima etapa</button>
-                : <button className="button button--primary" onClick={() => onAction({ type: 'cafe-serve', order: order.id })}>Entregar · +{Math.max(0, (menuEntry?.price ?? 0) + cafeOrderTip(game) - CAFE_SUPPLY_COST[order.item])} moedas líquidas</button>}
-                <span>Etapa {Math.min(order.step + 1, recipe.steps.length)} de {recipe.steps.length}</span></div>
-            </article>;
-          })}</div>}
-    </section>
-  </>;
-}
-
-function CafePage({ game, now, onAction }: { game: GameState; now: number; onAction: (action: GameAction) => void }) {
-  const rarityRequirements: Record<string, string> = {
-    Comum: 'Pistas e móveis certos.', Incomum: 'Móveis de nível intermediário.',
-    Raro: 'Casa nível 2 e um vínculo nível 2.', Épico: 'Casa nível 3, dois vínculos nível 3 e um gato nível 2.',
-  };
-  const requirements = cafeUnlockRequirements(game);
-  const checks = [
-    ['Completar o álbum da casa', requirements.album],
-    ['Receber os seis gatos', requirements.residents],
-    ['Criar laços fortes com quatro gatos', requirements.bonds],
-    ['Treinar agilidade, curiosidade, calma e sociabilidade até o nível 2', requirements.skills],
-    [`Reunir 500 moedas · ${game.coins}/500`, requirements.coins],
-  ] as const;
-  return <>
-    <div className="cafe-hero"><span className="cafe-mark" aria-hidden="true">☕</span>
-      <div><p>Um projeto para o fim da jornada</p><h1>Cat Café</h1>
-        <p>Clientes humanos chegam para pedir. Ajuste o cardápio, prepare cada receita e conte com os gatos da equipe.</p></div>
-    </div>
-    {game.cafe.level === 0 ? <section className="cafe-unlock">
-      <p className="cafe-eyebrow">Projeto fechado</p><h2>Conquiste as chaves do café</h2>
-      <p>O café só abre quando a casa, os vínculos e as habilidades dos moradores estiverem prontos.</p>
-      <ul className="cafe-checklist">{checks.map(([label, done]) => <li key={label} data-done={done}>
-        <span aria-hidden="true">{done ? '✓' : '○'}</span>{label}</li>)}</ul>
-      <button className="button button--primary" disabled={!Object.values(requirements).every(Boolean)}
-        onClick={() => onAction({ type: 'cafe-unlock' })}>Abrir o café · 500 moedas</button>
-    </section> : <>
-      <section className="cafe-management">
-        <div className="cafe-level"><span>Nível {game.cafe.level} de 3</span><strong>{game.cafe.orders.length}/3</strong><small>pedidos aguardando</small></div>
-        <div><p>{game.cafe.open ? 'Salão aberto. Receba clientes e conclua os pedidos antes que eles percam a paciência.' : 'Salão fechado. Abra para começar a receber clientes.'}
-          {' '}Os traços da equipe ajudam no atendimento e na cozinha.</p>
-          <button className={`button ${game.cafe.open ? 'button--outline' : 'button--primary'}`} onClick={() => onAction({ type: 'cafe-toggle' })}>
-            {game.cafe.open ? 'Fechar o salão' : 'Abrir o salão'}</button></div>
-      </section>
-      <CafeService game={game} now={now} onAction={onAction} />
-      <div className="cafe-crew">{cafeRoles.map((role, index) => {
-        const info = cafeRoleInfo[role];
-        const cat = game.cafe.crew[role];
-        const open = index < game.cafe.level + 1;
-        const assignedElsewhere = Object.entries(game.cafe.crew).filter(([key]) => key !== role).map(([, id]) => id);
-        return <section className={`cafe-role${open ? '' : ' cafe-role--locked'}`} key={role}>
-          <div><span>{open ? `Posto ${index + 1}` : `Desbloqueia no nível ${index}`}</span><h2>{info.title}</h2><p>{info.note}</p></div>
-          <label>Gato responsável · {info.stat}<select value={cat ?? ''} onChange={event => onAction({ type: 'cafe-assign', role, cat: (event.currentTarget.value || null) as CafeWorkerId | null })}>
-            <option value="">Sem responsável</option>
-            {game.residents.map(id => <option key={id} value={id} disabled={assignedElsewhere.includes(id)}>
-              {catName(game, id)} · nível {catProgress(game.attributes[id] ?? 1).level} · afinidade {cafeSkill(game, role, id)}
-            </option>)}
-            {game.kittens.filter(kitten => kittenIsAdult(kitten, now)).map(kitten => <option key={kitten.id} value={kitten.id} disabled={assignedElsewhere.includes(kitten.id)}>
-              {kitten.name} · recém-adulto · afinidade {cafeSkill(game, role, kitten.id)}
-            </option>)}
-          </select></label>
-          {cat && <p className="cafe-score">{cafeWorkerName(game, cat)} · afinidade e treino: {cafeSkill(game, role, cat)} pontos</p>}
-          {!open && <p className="cafe-lock-note">Você pode preparar a equipe antes de ampliar o salão.</p>}
-        </section>;
-      })}</div>
-      {game.cafe.level < 3 && <section className="cafe-upgrade">
-        <h2>Próxima expansão · nível {game.cafe.level + 1}</h2>
-        <p>{game.cafe.level === 1
-          ? 'Treine a recepção e o posto de novidades até o nível 2, com afinidade de pelo menos 65 pontos.'
-          : 'Treine brincadeiras e cantinho tranquilo até o nível 3, com afinidade de pelo menos 70 pontos.'}</p>
-        <button className="button button--primary" disabled={!cafeUpgradeReady(game)} onClick={() => onAction({ type: 'cafe-upgrade' })}>
-          Expandir · {game.cafe.level === 1 ? '900' : '1.800'} moedas</button>
-      </section>}
-    </>}
-    <section className="rarity-guide"><h2>Gatos e raridade</h2><p>Visitantes especiais exigem mais do que móveis: eles observam o progresso da casa e os vínculos que você construiu.</p>
-      <div>{(['Comum', 'Incomum', 'Raro', 'Épico'] as const).map(rarity => <article key={rarity} data-rarity={rarity.toLowerCase()}>
-        <strong>{rarity}</strong><span>{catIds.filter(id => cats[id].rarity === rarity).map(id => catName(game, id)).join(', ')}</span>
-        <small>{rarityRequirements[rarity]}</small>
-      </article>)}</div></section>
-  </>;
-}
+function MiniGamesPage({ playSound }: { playSound: ReturnType<typeof useAudio>['playArcade'] }) { return <TankMiniGame playSound={playSound} />; }
 
 function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -705,7 +591,7 @@ function App() {
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio();
-  const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'cafe' | 'properties'>('house');
+  const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties'>('house');
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
   const [zoom, setZoom] = useState(1);
@@ -1010,7 +896,7 @@ function App() {
             </div>}
             {decorating && <button className="button button--primary finish-editing" onClick={toggleEditing}>Concluir</button>}
             <WakeLockControl />
-            {atHome && !decorating && !panel && <SoundControl audio={audio} />}
+            {(atHome && !decorating && !panel || screen === 'minigames') && <SoundControl audio={audio} />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
               {auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}
@@ -1069,7 +955,7 @@ function App() {
               <button type="button" onClick={() => changeTab('catalog')}>Catálogo</button>
               <button type="button" onClick={() => changeTab('cats')}>Gatos</button>
               <button type="button" onClick={() => changeTab('album')}>Álbum</button>
-              <button type="button" onClick={() => changeTab('cafe')}>Café</button>
+              <button type="button" onClick={() => changeTab('minigames')}>Jogos</button>
             </nav>
           </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}
@@ -1153,8 +1039,8 @@ function App() {
             </button>)}</div>
           </details>}
           <Nursery game={game} now={now} onBreed={parents => void breed(parents)} />
-        </> : screen === 'cafe' ? <>
-          <CafePage game={game} now={now} onAction={action => void dispatch(action)} />
+        </> : screen === 'minigames' ? <>
+          <MiniGamesPage playSound={audio.playArcade} />
         </> : <>
           <div className="collection-heading album-heading"><h1>Conquistas e lembranças</h1>
             <p>{progress.next ? `${progress.points - progress.start} de ${progress.next - progress.start} cenas guardadas neste nível`

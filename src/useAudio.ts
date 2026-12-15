@@ -6,6 +6,7 @@ const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:
 type Settings = { music: boolean; effects: boolean; musicVolume: number; catVolume: number };
 export type SoundMode = 'all' | 'cats' | 'silent';
 export type SoundEffect = 'move' | 'adopt' | 'reward' | 'achievement';
+export type ArcadeEffect = 'player-shot' | 'enemy-shot' | 'brick' | 'metal' | 'impact' | 'explosion' | 'power' | 'base' | 'stage' | 'pause';
 export type CatVoice = 'meow' | 'purr' | 'chirp';
 
 const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
@@ -55,6 +56,23 @@ function tone(context: AudioContext, output: AudioNode, frequency: number, start
   gain.connect(output);
   oscillator.start(start);
   oscillator.stop(start + length + .025);
+}
+
+function noiseBurst(context: AudioContext, output: AudioNode, start: number, length: number, volume: number, cutoff: number) {
+  const size = Math.ceil(context.sampleRate * length);
+  const buffer = context.createBuffer(1, size, context.sampleRate);
+  const channel = buffer.getChannelData(0);
+  for (let i = 0; i < size; i++) channel[i] = Math.random() * 2 - 1;
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const envelope = context.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(cutoff, start);
+  envelope.gain.setValueAtTime(volume, start);
+  envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
+  source.connect(filter); filter.connect(envelope); envelope.connect(output);
+  source.start(start); source.stop(start + length + .01);
 }
 
 function meow(context: AudioContext, output: AudioNode, start: number, pitch: number, duration = .76) {
@@ -155,6 +173,30 @@ function makeEngine(onTrackChange: (index: number) => void) {
       };
       notesByEffect[effect].forEach((pitch, index) => tone(context, effects, pitch, now + index * .085, .24, .23, index ? 'sine' : 'triangle'));
     },
+    playArcade(effect: ArcadeEffect) {
+      const now = context.currentTime + .008;
+      if (effect === 'player-shot') tone(context, effects, 760, now, .075, .12, 'square');
+      else if (effect === 'enemy-shot') tone(context, effects, 330, now, .08, .065, 'square');
+      else if (effect === 'brick') noiseBurst(context, effects, now, .085, .12, 1_500);
+      else if (effect === 'metal') {
+        tone(context, effects, 620, now, .12, .11, 'square');
+        tone(context, effects, 920, now + .025, .13, .08, 'triangle');
+      } else if (effect === 'impact') {
+        noiseBurst(context, effects, now, .11, .14, 900);
+        tone(context, effects, 150, now, .13, .09, 'square');
+      } else if (effect === 'explosion') {
+        noiseBurst(context, effects, now, .22, .2, 620);
+        tone(context, effects, 170, now, .24, .13, 'sawtooth');
+        tone(context, effects, 90, now + .09, .22, .1, 'square');
+      } else if (effect === 'power') {
+        [660, 880, 1_100].forEach((pitch, index) => tone(context, effects, pitch, now + index * .07, .16, .14, 'square'));
+      } else if (effect === 'base') {
+        noiseBurst(context, effects, now, .42, .24, 380);
+        tone(context, effects, 130, now, .42, .15, 'sawtooth');
+      } else if (effect === 'stage') {
+        [392, 494, 587, 784].forEach((pitch, index) => tone(context, effects, pitch, now + index * .11, .2, .13, 'square'));
+      } else tone(context, effects, 420, now, .09, .1, 'square');
+    },
     playCat(cat: CatId, voice: CatVoice) {
       const pitch = voicePitch[cat];
       const now = context.currentTime + .012;
@@ -233,8 +275,12 @@ export function useAudio() {
     if (settings.effects) activate().playCat(cat, voice);
   }
 
+  function playArcade(effect: ArcadeEffect) {
+    if (settings.effects) activate().playArcade(effect);
+  }
+
   return {
-    settings, setMode, setMusicVolume, setCatVolume, play, playCat, skipTrack,
+    settings, setMode, setMusicVolume, setCatVolume, play, playCat, playArcade, skipTrack,
     currentTrack: { ...backgroundTracks[trackIndex], index: trackIndex, total: backgroundTracks.length },
   };
 }
