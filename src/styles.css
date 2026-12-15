@@ -1361,6 +1361,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .achievement-card[data-achievement="first-purr"] .achievement-art { background-position: 0 0; }
 .achievement-card[data-achievement="album"] .achievement-art { background-position: 100% 0; }
 .achievement-card[data-achievement="bonds"] .achievement-art { background-position: 0 50%; }
+.home-achievement[data-achievement="bonds"] .achievement-art, .achievement-card[data-achievement="bonds"] .achievement-art {
+  background: url('./assets/achievement-bonds.png') center / cover no-repeat;
+}
 .achievement-card[data-achievement="visitors"] .achievement-art { background-position: 100% 50%; }
 .achievement-card[data-achievement="talents"] .achievement-art { background-position: 0 100%; }
 .achievement-copy { min-width: 0; padding: 0 4px 4px; }
