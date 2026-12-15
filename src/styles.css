@@ -183,9 +183,12 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 }
 .mei-assistant--idle { --mei-row: 0%; --mei-speed: 2.2s; }
 .mei-assistant--roll { --mei-row: 33.333%; --mei-speed: 1.5s; }
-.mei-assistant--jump { --mei-row: 66.667%; --mei-speed: 1s; }
+.mei-assistant--reach { --mei-row: 66.667%; --mei-speed: 1.25s; animation: mei-assistant-reach .75s ease-in-out 2 alternate; transform-origin: 75% 90%; }
 .mei-assistant--sniff { --mei-row: 100%; --mei-speed: 1.8s; }
 @keyframes mei-assistant-frames { to { background-position-x: 100%; } }
+@keyframes mei-assistant-reach {
+  to { transform: translate(6px, 10px) rotate(4deg) scale(1.04); }
+}
 .world-stage {
   border-color: #b6c5a6;
   background:
@@ -1101,6 +1104,16 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .world-decorate svg { width: 17px; height: 17px; }
 .world-decorate:hover { background: #fff9e9; transform: translateY(-1px); }
+.world-toolbar-tools:has(.mei-assistant--reach) .world-decorate {
+  animation: mei-button-press 1.5s ease-in-out;
+}
+@keyframes mei-button-press {
+  0%, 100% { transform: translateY(0); box-shadow: inset 0 0 0 2px #fff9e9, 0 3px 9px #39412b18; }
+  38%, 58% { transform: translateY(2px) scale(.985); box-shadow: inset 0 2px 4px #72664220, 0 1px 4px #39412b18; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-assistant--reach, .world-toolbar-tools:has(.mei-assistant--reach) .world-decorate { animation: none; }
+}
 .world-toolbar .world-areas {
   flex-wrap: wrap; width: auto; margin: 0; padding: 4px;
   border-radius: 20px; background: var(--paper);

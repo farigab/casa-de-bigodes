@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
-type MeiAction = 'idle' | 'roll' | 'jump' | 'sniff';
+type MeiAction = 'idle' | 'roll' | 'reach' | 'sniff';
 
-const actions: MeiAction[] = ['idle', 'sniff', 'idle', 'roll', 'jump'];
+const actions: MeiAction[] = ['idle', 'sniff', 'idle', 'roll', 'reach'];
 
 export function MeiAssistant() {
   const [action, setAction] = useState<MeiAction>('idle');
@@ -16,15 +16,24 @@ export function MeiAssistant() {
     }
 
     let timer = 0;
+    let settleTimer = 0;
     let index = 0;
     const schedule = () => {
       timer = window.setTimeout(() => {
-        setAction(actions[index++ % actions.length]);
+        const nextAction = actions[index++ % actions.length];
+        setAction(nextAction);
+        window.clearTimeout(settleTimer);
+        if (nextAction === 'reach') {
+          settleTimer = window.setTimeout(() => setAction('idle'), 1500);
+        }
         schedule();
       }, 2600 + Math.random() * 1600);
     };
     schedule();
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(settleTimer);
+    };
   }, [reducedMotion]);
 
   return <span className={`mei-assistant mei-assistant--${action}`} role="img" aria-label="Mei, gata assistente">
