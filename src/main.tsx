@@ -959,7 +959,7 @@ function App() {
       <header className="header">
         <div className="header-inner">
           {!atHome && <button className="back-home" onClick={() => changeTab('house')}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
-          {screen !== 'catalog' && !decorating && <button className="brand" onClick={() => changeTab('house')}>Casa de Bigodes</button>}
+          {!atHome && screen !== 'catalog' && <button className="brand" onClick={() => changeTab('house')}>Casa de Bigodes</button>}
           {decorating && <h1>Onde fica melhor?</h1>}
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
