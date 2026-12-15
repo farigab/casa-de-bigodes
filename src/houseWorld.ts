@@ -21,6 +21,7 @@ import { areaIds, areas, estateFeatures, houseFeatures, slotById, slots, type Ar
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseStyle, type CatPose } from './catArt.ts';
+import { daylightAt } from './worldTime.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId } | { kind: 'feature'; id: HouseFeatureId }
   | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
@@ -99,7 +100,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   scene.add(sky);
   const lamps = new T.PointLight('#ffae50', 0, 10);
   lamps.position.set(2, 3, -4);
-  if (estate) scene.add(lamps);
+  scene.add(lamps);
   const sun = new T.DirectionalLight('#ffe7bb', 2.6);
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
@@ -153,6 +154,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let height = 1;
   let frame = 0;
   let earlier = 0;
+  let lastDaylightCheck = 0;
+  let currentDaylight = daylightAt(Date.now());
   let scale = 1;
   let drag: DragState | undefined;
   let mouseOverMap = false;
@@ -669,14 +672,17 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         }
       }
     }
-    if (estate) {
-      const daylight = reduce.matches ? .75 : .5 - .5 * Math.cos(Date.now() / 600000 * Math.PI * 2);
-      const light = property === 'moon' ? daylight * .38 : daylight;
-      sky.color.setRGB(.42 + .58 * light, .51 + .4 * light, .96 - .21 * light);
-      sky.intensity = 1.45 + light * .85;
-      sun.intensity = .65 + light * 1.95;
-      lamps.intensity = 18 * (1 - light);
+    const clockNow = Date.now();
+    if (clockNow - lastDaylightCheck >= 1_000) {
+      currentDaylight = daylightAt(clockNow);
+      lastDaylightCheck = clockNow;
     }
+    const daylight = currentDaylight;
+    const light = property === 'moon' ? daylight * .38 : daylight;
+    sky.color.setRGB(.18 + .77 * light, .24 + .66 * light, .42 + .38 * light);
+    sky.intensity = .55 + light * 1.7;
+    sun.intensity = .08 + light * 2.52;
+    lamps.intensity = (estate ? 18 : 10) * (1 - daylight);
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(animate);

@@ -6,6 +6,7 @@ import type { HouseRequest } from './furnitureUse.ts';
 import { catAppearance, catName, findItem, offlineTaskInfo, offlineTaskKinds, taskReward, type GameState, type OfflineTaskKind } from './game.ts';
 import { areaIds, areas, slots, type AreaId, type HouseView } from './house.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
+import { dayPhaseAt } from './worldTime.ts';
 
 type Props = {
   preview?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
@@ -35,6 +36,7 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
   const [previewAt, setPreviewAt] = useState(now);
   useEffect(() => { setPreviewAt(now); }, [taskMode, taskKind]);
   const source = selected && findItem(game.layout, selected);
+  const day = dayPhaseAt(now);
   // Keep every room available as a destination while furniture is selected.
   const valid = slots.filter(slot => {
     const item = game.layout[slot.id];
@@ -101,6 +103,9 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
       </div>
+      {!preview && <div className="world-time" aria-label={`${day.label}, ${day.time}`}>
+        <span aria-hidden="true">{day.icon}</span><strong>{day.label}</strong><time>{day.time}</time>
+      </div>}
       {!preview && !editing && game.residents.length > 0 && <div className={`world-task-tools${taskMode ? ' world-task-tools--active' : ''}`}>
         <button type="button" className="world-task-toggle" aria-pressed={taskMode} onClick={() => onTaskMode(!taskMode)}>
           {taskMode ? 'Fechar tarefas' : 'Delegar tarefa'}

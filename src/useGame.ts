@@ -11,6 +11,12 @@ function readSave(key = SAVE_KEY): GameState | null {
   return null;
 }
 
+function sameGame(a: GameState, b: GameState) {
+  // restoreGame parses a fresh object each time, so reference equality alone
+  // makes the one-second progress tick look like a real game change.
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
 export type CloudStatus = 'loading' | 'guest' | 'saved' | 'saving' | 'error';
 
 export function useGame(user: Account | null, authLoading = false) {
@@ -60,7 +66,7 @@ export function useGame(user: Account | null, authLoading = false) {
           setSaveFailed(true);
         }
       }
-      if (latest.current !== next) {
+      if (!sameGame(latest.current, next)) {
         latest.current = next;
         setGame(next);
       }
@@ -104,6 +110,8 @@ export function useGame(user: Account | null, authLoading = false) {
           localStorage.setItem(SAVE_KEY, JSON.stringify(hydrated));
         } catch { setSaveFailed(true); }
         latest.current = hydrated;
+        // Hydration has already loaded this state from the server.
+        skipCloudSave.current = hydrated;
         setGame(hydrated);
         setNow(Date.now());
         cloudReady.current = true;

@@ -6,7 +6,7 @@ import {
 import { slotById } from './house.ts';
 import { currentProperty, ownsProperty, properties, propertyIds, propertyLayout, type PropertyId } from './properties.ts';
 
-export const CYCLE_MS = 30_000;
+export const CYCLE_MS = 60_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
 export const CARE_MS = 60_000;
 export const CARE_REWARD = { pet: 2, play: 3, practice: 3, explore: 1 } as const;

@@ -164,6 +164,14 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .world-areas button[aria-pressed="true"] { color: #fffdf1; background: var(--green); }
 .world-areas button:hover:not([aria-pressed="true"]) { border-color: #aebc9d; background: #ecf1e4; }
 .world-areas i, .plan-title i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.world-time {
+  display: flex; width: max-content; max-width: 100%; align-items: center; gap: 7px; margin: 7px 4px;
+  padding: 6px 11px; border: 1px solid #e6e1d3; border-radius: 999px; color: #344935;
+  background: #fffaf0e8; box-shadow: 0 3px 12px #28301e12; font-size: 12px;
+}
+.world-time > span { font-size: 15px; line-height: 1; }
+.world-time strong { font-weight: 700; }
+.world-time time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .world-task-tools { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
 .world-task-tools button { min-height: 36px; padding: 0 14px; border: 1px solid #dce3d3; border-radius: 999px; color: var(--green); background: #f7f6eb; box-shadow: 0 3px 12px #28301e12; font-size: 12px; font-weight: 700; cursor: pointer; }
 .world-task-tools button:hover, .world-task-tools button[aria-pressed="true"] { color: #fffdf1; border-color: var(--green); background: var(--green); }
