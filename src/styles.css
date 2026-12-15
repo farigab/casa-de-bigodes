@@ -2077,6 +2077,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   background: #405443;
   box-shadow: inset 0 0 0 1px #cbbd8b;
 }
+.home-nav button[aria-current] { box-shadow: none; }
 .home-nav button[aria-current] { border-radius: 15px 18px 14px 17px; }
 .home-nav svg {
   display: block;

@@ -1253,7 +1253,7 @@ function App() {
               <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
-              <button type="button" aria-current={view === 'all' && zoom === 1 ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
+              <button type="button" aria-current={view === 'all' ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
               <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
               <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
               <button type="button" className="nav-games" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
