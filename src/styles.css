@@ -1278,6 +1278,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .achievement-card { display: grid; align-content: start; gap: 9px; min-width: 0; overflow: hidden; padding: 8px; border: 1px solid #e7e2d7; border-radius: 15px; background: #fffefa; }
 .achievement-card.is-complete { border-color: #cbd5b9; background: #f5f7ee; }
 .achievement-art { display: block; width: 100%; aspect-ratio: 1.53; border-radius: 10px; background-image: url('./assets/achievement-vignettes.png'); background-size: 200% 300%; background-repeat: no-repeat; }
+.achievement-card:not(.is-complete) .achievement-art { display: grid; place-items: center; border: 1px dashed #c7ceba; color: #7d8a6f; background: radial-gradient(ellipse, #eef1e4, #e4e9d8); font: 400 44px/1 var(--serif); }
 .achievement-card[data-achievement="first-purr"] .achievement-art { background-position: 0 0; }
 .achievement-card[data-achievement="album"] .achievement-art { background-position: 100% 0; }
 .achievement-card[data-achievement="bonds"] .achievement-art { background-position: 0 50%; }
@@ -1308,7 +1309,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   border: 0; border-radius: 50% 50% 24px 24px / 170px 170px 24px 24px; background: var(--paper); box-shadow: none;
 }
 .photo-card--locked { border: 2px dashed #778768; background: transparent; }
-.photo-art { min-height: 240px; aspect-ratio: auto; border-radius: 50% 50% 14px 14px / 155px 155px 14px 14px; background: var(--soft-green); }
+.photo-art { min-height: 240px; aspect-ratio: auto; overflow: hidden; border-radius: 50% 50% 14px 14px / 155px 155px 14px 14px; background: var(--soft-green); }
+.album-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
 .photo-art .sprite { width: min(200px, 88%); max-width: none; }
 .photo-card--locked .photo-art { background: transparent; }
 .photo-art > span:not(.sprite) { font: 400 76px var(--serif); color: var(--muted); }

@@ -46,7 +46,7 @@ export function artFor(id: CatId | FurnitureId) {
     : fromCatalog ? catalog[id as keyof typeof catalog] : original[id as keyof typeof original];
   return { fromCatalog, fromExtra, fromInteractive, paintedFurniture, paintedCat,
     style: { '--sprite-position': position, ...(paintedFurniture ? { backgroundImage: `url("${furnitureAtlas}")` }
-      : paintedCat ? { backgroundImage: `url("${catSpriteAtlas}")`, backgroundSize: '400% 200%' } : {}) } as CSSProperties };
+      : paintedCat ? { backgroundImage: `url("${catSpriteAtlas}")`, backgroundSize: '400% 200%' } : {}) } as CSSProperties & { '--sprite-position': string } };
 }
 
 export function Sprite({ id, className = '' }: { id: CatId | FurnitureId; className?: string }) {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { createRoot } from 'react-dom/client';
 import {
   cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
-  type CatId, type FurnitureId, type SlotId, type VisitorId,
+  type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
   activityFor, affectionProgress, BREED_COST, CARE_REWARD, careWait, catAppearance, catName, findItem, gameAchievements, houseProgress, kittenIsAdult, knownFavorites, memoryFor, offlineTaskInfo, offlineTaskKinds, residentLimit, taskCoinsPerHour, taskReward, visitorUnlockSteps, KITTEN_GROWTH_MS, MAX_AWAY_MS,
@@ -23,6 +23,7 @@ import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { TankMiniGame } from './TankMiniGame.tsx';
+import albumArtAtlas from './assets/album-watercolor.png';
 
 const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
@@ -171,6 +172,16 @@ function WakeLockControl() {
 const number = new Intl.NumberFormat('pt-BR');
 type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId };
 
+function AlbumIllustration({ scene }: { scene: SceneId }) {
+  const index = sceneIds.indexOf(scene);
+  const column = index % 3;
+  const row = Math.floor(index / 3);
+  return <span className="album-illustration" aria-hidden="true" style={{
+    backgroundImage: `url("${albumArtAtlas}")`, backgroundSize: '300% 700%',
+    backgroundPosition: `${column * 50}% ${row * (100 / 6)}%`,
+  }} />;
+}
+
 function Album({ game }: { game: GameState }) {
   const albumIds = [...new Set(sceneIds)];
   const entries = albumIds.filter(id => game.album[id] !== undefined)
@@ -184,7 +195,7 @@ function Album({ game }: { game: GameState }) {
         ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
         : personalize(scene.hint);
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        <div className="photo-art">{found ? <Sprite id={id === 'home' ? catAppearance(game, game.residents[0] ?? 'nina') : scene.art} /> : <span aria-hidden="true">?</span>}</div>
+        <div className="photo-art">{found ? <AlbumIllustration scene={id} /> : <span aria-hidden="true">?</span>}</div>
         <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward"><span className="coin"><Icon name="paw" /></span> +{scene.reward} moedas</span>}</div>
@@ -207,7 +218,7 @@ function AchievementShelf({ game }: { game: GameState }) {
     <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <strong>{completed} de {achievements.length} floresceram</strong></summary>
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
-      <span className="achievement-art" aria-hidden="true" />
+      <span className="achievement-art" aria-hidden="true">{item.complete ? null : '?'}</span>
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
         <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
