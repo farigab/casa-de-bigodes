@@ -152,11 +152,13 @@ function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
   const controls = useAnimationControls();
   const [visibleCount, setVisibleCount] = useState(1);
   const [movingRight, setMovingRight] = useState(true);
+  const [lap, setLap] = useState(0);
   const residentKey = cats.join(',');
 
   useEffect(() => {
     setVisibleCount(cats.length ? 1 : 0);
     setMovingRight(true);
+    setLap(0);
   }, [residentKey]);
 
   useEffect(() => {
@@ -165,6 +167,7 @@ function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
       if (!active) {
         setVisibleCount(cats.length ? 1 : 0);
         setMovingRight(true);
+        setLap(0);
       }
       return;
     }
@@ -179,6 +182,7 @@ function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
         await controls.start({ x: to, transition: { duration: 6.5, ease: 'linear' } });
         if (cancelled) return;
         setVisibleCount(count => Math.min(cats.length, count + 1));
+        setLap(current => current + 1);
         direction = direction === 'right' ? 'left' : 'right';
         setMovingRight(direction === 'right');
         controls.set({ x: direction === 'right' ? '-100%' : '100vw' });
@@ -192,16 +196,34 @@ function WakeLockChase({ active, cats }: { active: boolean; cats: CatId[] }) {
   if (!active || cats.length === 0) return null;
   const displayedCats = [...(prefersReducedMotion ? cats : cats.slice(0, visibleCount))];
   if (!movingRight) displayedCats.reverse();
+  const hoppingCat = cats.length ? cats[lap < cats.length ? lap : lap % cats.length] : null;
 
   return <div className={`wake-lock-chase${prefersReducedMotion ? ' wake-lock-chase--still' : ''}`} aria-hidden="true">
     <motion.div className="wake-lock-chase-party" initial={prefersReducedMotion ? false : { x: '-100%' }}
       animate={prefersReducedMotion ? undefined : controls}>
-      {displayedCats.map(id => {
+      {displayedCats.map((id, index) => {
         const sprite = walkingSprite[id];
         const isNewSheet = sprite.sheet === 'new';
         const row = isNewSheet ? sprite.row * 100 : sprite.row * 20;
-        return <span key={id} className={`wake-lock-runner${isNewSheet ? ' wake-lock-runner--new' : ''}${movingRight ? '' : ' wake-lock-runner--reverse'}`}
-          style={{ '--runner-row': `${row}%` } as CSSProperties} />;
+        return <motion.span key={`${id}-${id === hoppingCat ? lap : 'steady'}`} className="wake-lock-cat-unit"
+          animate={prefersReducedMotion || id !== hoppingCat ? { y: 0 } : { y: [0, -11, 0], scaleY: [1, .92, 1] }}
+          transition={prefersReducedMotion || id !== hoppingCat ? { duration: .12 } : { duration: .58, delay: 2.2, ease: 'easeOut' }}
+          style={{ '--stride-speed': `${.42 + (index % 3) * .06}s`, '--stride-delay': `${index * -.1}s` } as CSSProperties}>
+          {[0, 1].map(step => <motion.span key={step} className="wake-lock-paw"
+            style={{ left: movingRight ? '8%' : '92%', bottom: `${step * 7 + 3}px` }}
+            initial={prefersReducedMotion ? { opacity: .25, scale: .7 } : { opacity: 0, scale: .35 }}
+            animate={prefersReducedMotion ? { opacity: .25, scale: .7 } : {
+              opacity: [0, .42, 0], scale: [.35, .8, .55],
+              x: movingRight ? [0, -14] : [0, 14], y: [0, 4],
+            }}
+            transition={prefersReducedMotion ? undefined : {
+              duration: 1.3, delay: index * .22 + step * .4, repeat: Infinity, repeatDelay: .25, ease: 'easeOut',
+            }}>
+            <Icon name="paw" />
+          </motion.span>)}
+          <span className={`wake-lock-runner${isNewSheet ? ' wake-lock-runner--new' : ''}${movingRight ? '' : ' wake-lock-runner--reverse'}`}
+            style={{ '--runner-row': `${row}%` } as CSSProperties} />
+        </motion.span>;
       })}
     </motion.div>
   </div>;
