@@ -984,8 +984,7 @@ function App() {
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {
             if (decorating) toggleEditing();
             changeTab('house');
-          }}><span aria-hidden="true">←</span><span>{decorating ? 'Concluir' : 'Voltar para casa'}</span></button>}
-          {decorating && <h1>Onde fica melhor?</h1>}
+          }}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
               {atHome && !decorating && !panel && <div className="header-home-note">
