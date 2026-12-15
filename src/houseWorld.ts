@@ -53,9 +53,11 @@ function nextRandom(actor: Actor) {
 export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void, onRoom: (id: CatId, area: AreaId) => void, property: PropertyId = 'home', preview = false) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  // The room has a large canvas and animated models; cap internal resolution to
+  // keep GPU work reasonable on high-DPI displays.
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
@@ -101,7 +103,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const sun = new T.DirectionalLight('#ffe7bb', 2.6);
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -14;
   sun.shadow.camera.right = 14;
   sun.shadow.camera.top = 13;
