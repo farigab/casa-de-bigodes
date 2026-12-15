@@ -1753,14 +1753,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .main--collection .arcade-library > h1 { text-align: center; }
 
 .app--exploring .home-summary {
-  padding: clamp(14px, 1.7vw, 25px);
-  border: 1px solid #b19a6680;
-  border-radius: 17px 30px 17px 17px;
-  background: linear-gradient(145deg, #fff8e5e8, #f2e7cdb8);
-  box-shadow: inset 0 0 0 4px #fcf3dc7d, 0 8px 24px #4e4f2820;
+  width: 100%; max-width: none; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
 }
+.app--exploring .main--home { --intro-width: clamp(300px, 26vw, 390px); }
 .app--exploring .home-summary h1 { font-size: clamp(23px, 2.35vw, 36px); }
 .app--exploring .home-summary > p { margin-top: 12px; }
+.app--exploring .home-achievements { width: 100%; max-width: none; margin: 0; }
 .app--inspection .home-context:not(.arch) {
   padding: clamp(13px, 2vw, 24px);
   border: 1px solid var(--line);
@@ -1775,8 +1774,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 
 @media (max-width: 760px) {
   .app:not(.app--minigames) .main--collection { padding: 14px; border-radius: 15px; }
-  .app--exploring .home-summary { padding: 10px 14px; }
-  .app--exploring .home-achievements { max-width: 470px; margin-inline: auto; }
+  .app--exploring .home-summary { width: 100%; padding: 0; }
+  .app--exploring .home-achievements { width: 100%; max-width: none; margin: 0; }
   .home-achievement { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: 13px; align-items: center; }
   .home-achievement .achievement-art, .home-achievement .property-vignette, .home-achievement-art { width: 100%; height: auto; aspect-ratio: 1.25; }
   .home-achievement-copy h2 { font-size: 19px; }
