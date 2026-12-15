@@ -43,6 +43,7 @@ type Actor = ReturnType<typeof makeCat> & {
 };
 type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: number; startX: number; startY: number;
   active: boolean; startedInEdit: boolean; cancelled?: boolean; hold?: number; target?: SlotId };
+type PanState = { pointerId: number; startX: number; startY: number; lastX: number; lastY: number; moved: boolean };
 
 const clamp = T.MathUtils.clamp;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -119,6 +120,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   // A balanced orthographic camera gives the rooms the familiar 2D isometric read.
   const offset = new T.Vector3(14.8, 14.8, 14.8);
   const cameraRight = new T.Vector3();
+  const cameraUp = new T.Vector3();
+  const panOffset = new T.Vector3();
   const worldForward = new T.Vector3();
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
@@ -158,6 +161,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let currentDaylight = daylightAt(Date.now());
   let scale = 1;
   let drag: DragState | undefined;
+  let pan: PanState | undefined;
   let mouseOverMap = false;
   let hoveredCat: Actor | undefined;
   let nextHoverCheck = 0;
@@ -596,11 +600,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     earlier = milliseconds;
     const cameraArea = !options?.editing && options?.view && options.view !== 'all' ? areas[options.view] : undefined;
     const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
+    const cameraFactor = pan?.moved ? 1 : factor;
     const zoom = options?.zoom ?? 1;
     // Center on the selected room as the player zooms in, keeping the whole house in view at 1×.
     const focus = clamp((zoom - 1) / .85, 0, 1);
-    lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus, factor);
-    lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus, factor);
+    lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus + panOffset.x, cameraFactor);
+    lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus + panOffset.z, cameraFactor);
     scale = T.MathUtils.lerp(scale, zoom, factor);
     const ratio = width / height;
     lookAt.y = estate ? 1.54 + heightAt(-2) * .5 * (1 - focus) + (heightAt(cameraArea?.z ?? 0) - .8) * focus : .14;
@@ -614,6 +619,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     cameraRight.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
+    cameraUp.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
 
     if (mouseOverMap && !options?.editing && !drag && milliseconds >= nextHoverCheck) {
       nextHoverCheck = milliseconds + 40;
@@ -773,7 +779,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (!options || event.button !== 0 || !event.isPrimary) return;
     setPointerRay(event.clientX, event.clientY);
     const pick = pickTarget(options.editing ? Array.from(props.values()) : houseTargets());
-    if (pick?.kind !== 'item') return;
+    if (pick?.kind !== 'item') {
+      pan = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+        lastX: event.clientX, lastY: event.clientY, moved: false };
+      renderer.domElement.classList.add('is-panning');
+      renderer.domElement.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
     const source = findItem(options.game.layout, pick.id);
     const root = props.get(pick.id);
     if (!source || !root) return;
@@ -798,6 +811,21 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (event.pointerType === 'mouse') {
       mouseOverMap = true;
       mouse.set(event.clientX, event.clientY);
+    }
+    if (pan?.pointerId === event.pointerId) {
+      const dx = event.clientX - pan.lastX;
+      const dy = event.clientY - pan.lastY;
+      if (!pan.moved && Math.hypot(event.clientX - pan.startX, event.clientY - pan.startY) >= 5) pan.moved = true;
+      if (pan.moved) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const worldPerPixel = (camera.top - camera.bottom) / Math.max(1, rect.height);
+        panOffset.addScaledVector(cameraRight, -dx * worldPerPixel).addScaledVector(cameraUp, -dy * worldPerPixel);
+        panOffset.x = clamp(panOffset.x, -12, 12);
+        panOffset.z = clamp(panOffset.z, -12, 12);
+      }
+      pan.lastX = event.clientX;
+      pan.lastY = event.clientY;
+      return;
     }
     if (!drag || drag.pointerId !== event.pointerId || !options) return;
     if (!drag.active && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
@@ -831,6 +859,13 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function pointerUp(event: PointerEvent) {
+    if (pan?.pointerId === event.pointerId) {
+      const finished = pan;
+      pan = undefined;
+      renderer.domElement.classList.remove('is-panning');
+      if (!finished.moved) click(event);
+      return;
+    }
     if (!drag || drag.pointerId !== event.pointerId) { click(event); return; }
     const finished = drag;
     drag = undefined;
@@ -844,6 +879,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function pointerCancel(event: PointerEvent) {
+    if (pan?.pointerId === event.pointerId) {
+      pan = undefined;
+      renderer.domElement.classList.remove('is-panning');
+      return;
+    }
     if (!drag || drag.pointerId !== event.pointerId) return;
     window.clearTimeout(drag.hold);
     drag.root.position.set(slotById.get(drag.source)!.x, heightAt(slotById.get(drag.source)!.z), slotById.get(drag.source)!.z);

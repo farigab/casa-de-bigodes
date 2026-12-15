@@ -898,8 +898,8 @@ function App() {
         {atHome ? <>
           <div className="home-layout">
             {!inScene && !decorating && <div className="home-summary">
-              <h1>{residents.slice(0, 2).map((id, index) => <span key={id}>
-                <button onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>{index === 0 ? ' está ' : ', '}{catRoom(game, id, rooms[id])}.{index === 0 && ' '}
+              <h1>{residents.slice(0, 2).map(id => <span key={id}>
+                <button onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button> está {catRoom(game, id, rooms[id])}.
               </span>)}</h1>
               {furnitureRequest && feedback ? <p role="status">{feedback.text}</p>
                 : <p>Toque num móvel para convidar um gato a usá-lo, ou num gato para cuidar dele.</p>}

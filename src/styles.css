@@ -210,7 +210,8 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
   background: linear-gradient(145deg, #f2e8d6 0%, #e7e7d2 46%, #dce8ce 100%);
 }
 .world-canvas, .world-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.world-canvas canvas { display: block; cursor: pointer; }
+.world-canvas canvas { display: block; cursor: grab; }
+.world-canvas canvas.is-panning { cursor: grabbing; }
 .world-stage--editing .world-canvas canvas { cursor: grab; }
 .world-stage--editing .world-canvas canvas:active { cursor: grabbing; }
 .world-zoom { position: absolute; z-index: 1; right: 12px; bottom: 12px; display: flex; gap: 1px; overflow: hidden; border: 1px solid #c5cdb4; border-radius: 10px; background: #e5e9d9; }
@@ -912,6 +913,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .home-layout { flex: 1; display: grid; grid-template-columns: var(--intro-width) minmax(0, 1fr); align-items: center; gap: 16px; }
 .home-summary h1 { font: 400 clamp(29px, 2.8vw, 42px)/1.28 var(--serif); }
+.home-summary h1 > span { display: block; min-height: 2.56em; }
 .home-summary h1 button {
   border: 0; padding: 0; color: var(--muted); background: none; text-decoration: underline; text-underline-offset: .1em;
 }
