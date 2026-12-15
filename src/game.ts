@@ -127,7 +127,9 @@ export function restoreGame(value: unknown): GameState | null {
     || !Array.isArray(save.owned) || !save.layout || !save.attributes || !save.album) return null;
 
   if (save.version === 1) {
-    return stripRemovedFeatures({ ...newGame(save.processedAt!), ...save, affection: {}, customLooks: {}, version: 10 }) as GameState;
+    // Version 1 had two fixed residents and did not store a residents list.
+    return stripRemovedFeatures<GameState>({ ...newGame(save.processedAt!), ...save, version: 10,
+      residents: ['canela', 'nina'], affection: {}, customLooks: {} });
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;

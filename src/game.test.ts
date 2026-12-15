@@ -1,14 +1,35 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { furniture } from './catalog.ts';
 import {
   advanceGame, affectionProgress, applyAction, CARE_MS, CYCLE_MS, catProgress, houseProgress,
-  knownFavorites, MAX_AWAY_MS, memoryFor, newGame, restoreGame,
+  knownFavorites, MAX_AWAY_MS, memoryFor, newGame, residentLimit, restoreGame, type GameState,
 } from './game.ts';
 
 const start = 10 * MAX_AWAY_MS;
 
+function twoResidents() {
+  const first = applyAction(newGame(start), { type: 'adopt-first-cat', cat: 'canela', appearance: 'canela', name: 'Canela' });
+  return applyAction({ ...first, visitors: ['nina'] }, { type: 'adopt', cat: 'nina' });
+}
+
+test('a new home starts empty and allows exactly one first adoption', () => {
+  const empty = newGame(start);
+  assert.deepEqual(empty.residents, []);
+  const waiting = advanceGame(empty, start + 2 * CYCLE_MS, true);
+  assert.equal(waiting.coins, empty.coins);
+  assert.equal(waiting.recap, null);
+  const adopt = { type: 'adopt-first-cat', cat: 'nina', appearance: 'bento', name: ' Amora ' } as const;
+  const adopted = applyAction(waiting, adopt);
+  assert.deepEqual(adopted.residents, ['nina']);
+  assert.deepEqual(adopted.attributes, { nina: 1 });
+  assert.equal(adopted.customNames.nina, 'Amora');
+  assert.equal(adopted.customLooks.nina, 'bento');
+  assert.equal(applyAction(adopted, { ...adopt, cat: 'canela' }), adopted);
+});
+
 test('moving the cushion by the window unlocks a new scene on the next cycle', () => {
-  const initial = newGame(start);
+  const initial = twoResidents();
   const before = advanceGame(initial, start + CYCLE_MS);
   assert.equal(before.album.sun, undefined);
   assert.ok(before.album.high);
@@ -18,16 +39,20 @@ test('moving the cushion by the window unlocks a new scene on the next cycle', (
   const after = advanceGame(arranged, start + 2 * CYCLE_MS);
   assert.equal(after.album.sun, after.processedAt);
   assert.equal(after.attributes.nina, (before.attributes.nina ?? 0) + 1);
-  assert.equal(advanceGame(after, start + 3 * CYCLE_MS).coins, after.coins + 2);
+  const repeated = advanceGame(after, start + 3 * CYCLE_MS);
+  assert.equal(repeated.album.sun, after.album.sun);
+  assert.equal(repeated.coins, after.coins);
+  assert.equal(advanceGame(repeated, start + 4 * CYCLE_MS).coins, after.coins + 2);
 });
 
 test('an offline interval is credited once across reloads and recap dismissal', () => {
-  const initial = newGame(start);
+  const initial = twoResidents();
   const now = start + 10 * CYCLE_MS + 2_000;
   const after = advanceGame(initial, now, true);
-  assert.deepEqual(after.recap, { elapsedMs: 10 * CYCLE_MS, coins: 26, gains: { canela: 10, nina: 10 }, scenes: ['high'] });
+  assert.deepEqual(after.recap, { elapsedMs: 10 * CYCLE_MS, coins: 16, gains: { canela: 10, nina: 10 }, scenes: ['high'] });
 
-  const reloaded = JSON.parse(JSON.stringify(after));
+  const reloaded = restoreGame(JSON.parse(JSON.stringify(after)));
+  assert.ok(reloaded);
   assert.equal(advanceGame(reloaded, now, true), reloaded);
   const dismissed = applyAction(reloaded, { type: 'dismiss-recap' });
   assert.equal(advanceGame(dismissed, now + 1_000, true).recap, null);
@@ -36,7 +61,7 @@ test('an offline interval is credited once across reloads and recap dismissal', 
 
 test('long absences are capped without leaking the excess into a subsequent sync', () => {
   const now = start + MAX_AWAY_MS * 3 + 5_000;
-  const after = advanceGame(newGame(start), now, true);
+  const after = advanceGame(twoResidents(), now, true);
   assert.equal(after.recap?.elapsedMs, MAX_AWAY_MS);
   assert.equal(after.cycle, MAX_AWAY_MS / CYCLE_MS);
   assert.equal(after.processedAt, now - 5_000);
@@ -44,7 +69,7 @@ test('long absences are capped without leaking the excess into a subsequent sync
 });
 
 test('purchase, placement, swapping and storage preserve ownership and balance', () => {
-  const initial = newGame(start);
+  const initial = { ...newGame(start), coins: furniture.toy.cost + 5 };
   assert.equal(applyAction(initial, { type: 'buy', item: 'bed' }), initial);
   const bought = applyAction(initial, { type: 'buy', item: 'toy' });
   assert.equal(bought.coins, 5);
@@ -61,58 +86,84 @@ test('purchase, placement, swapping and storage preserve ownership and balance',
 });
 
 test('discoveries, including the first pet, unlock furniture at the next house level', () => {
-  const initial = { ...newGame(start), coins: 100 };
+  const initial = { ...twoResidents(), coins: 100 };
   assert.equal(applyAction(initial, { type: 'buy', item: 'steps' }), initial);
   const petted = applyAction(initial, { type: 'care', cat: 'nina', activity: 'pet' }, start);
   assert.equal(petted.album.bond, start);
   assert.equal(houseProgress(petted).level, 1);
-  const found = advanceGame(petted, start + CYCLE_MS);
+  const second = advanceGame(petted, start + CYCLE_MS);
+  assert.equal(houseProgress(second).level, 1);
+  assert.equal(applyAction(second, { type: 'buy', item: 'steps' }), second);
+  const arranged = applyAction(second, { type: 'place', item: 'pillow', slot: 'window' });
+  const found = advanceGame(arranged, start + 2 * CYCLE_MS);
+  assert.equal(houseProgress(found).points, 3);
   assert.equal(houseProgress(found).level, 2);
   const bought = applyAction(found, { type: 'buy', item: 'steps' });
   assert.ok(bought.owned.includes('steps'));
-  assert.equal(bought.coins, found.coins - 50);
+  assert.equal(bought.coins, found.coins - furniture.steps.cost);
 });
 
 test('training requires a placed favorite and shares a cooldown with petting', () => {
-  const initial = newGame(start);
+  const initial = { ...twoResidents(), attributes: { canela: 11, nina: 1 } };
   const practice = { type: 'care', cat: 'canela', activity: 'practice', item: 'scratcher' } as const;
   const stored = applyAction(initial, { type: 'store', item: 'scratcher' });
   assert.equal(applyAction(stored, practice, start), stored);
   assert.equal(applyAction(initial, { ...practice, item: 'pillow' }, start), initial);
   const trained = applyAction(initial, practice, start);
-  assert.equal(trained.attributes.canela, 6);
+  assert.equal(trained.attributes.canela, 14);
+  assert.equal(catProgress(trained.attributes.canela).level, 1);
   const pet = { type: 'care', cat: 'canela', activity: 'pet' } as const;
   assert.equal(applyAction(trained, pet, start + CARE_MS - 1), trained);
   const petted = applyAction(trained, pet, start + CARE_MS);
-  assert.equal(catProgress(petted.attributes.canela ?? 0).level, 2);
+  assert.equal(petted.attributes.canela, 15);
+  assert.equal(catProgress(petted.attributes.canela).level, 2);
 });
 
-test('a mastered favorite pays extra coins while other activities earn the normal rate', () => {
-  const initial = {
-    ...newGame(start),
-    attributes: { canela: 25, nina: 1 },
+test('passive income pays on even cycles for both favorite and ordinary activities', () => {
+  const initial: GameState = {
+    ...twoResidents(),
+    attributes: { canela: 45, nina: 1 },
+    owned: ['scratcher', 'pillow', 'toy'],
     album: { home: start, high: start, play: start },
-    layout: { back: 'scratcher', left: 'pillow', right: 'toy' } as const,
+    layout: { back: 'scratcher', left: 'pillow', right: 'toy' },
   };
-  const advanced = advanceGame(initial, start + 3 * CYCLE_MS);
-  assert.equal(advanced.coins, initial.coins + 8);
+  const second = advanceGame(initial, start + 2 * CYCLE_MS);
+  assert.equal(second.coins, initial.coins + 2);
+  const fifth = advanceGame(second, start + 5 * CYCLE_MS);
+  assert.equal(fifth.coins, initial.coins + 4);
+  const sixth = advanceGame(fifth, start + 6 * CYCLE_MS);
+  assert.equal(sixth.coins, fifth.coins + 2);
+  assert.deepEqual(sixth.attributes, { canela: 51, nina: 7 });
 });
 
 test('matching furniture attracts visitors offline and adoption checks house capacity', () => {
-  const initial = newGame(start);
-  const wrong = advanceGame({ ...initial, layout: { middle: 'tunnel' } }, start + 3 * CYCLE_MS, true);
-  assert.deepEqual(wrong.visitors, []);
-  const attracted = advanceGame({
-    ...initial,
+  const initial: GameState = {
+    ...newGame(start),
+    residents: ['canela', 'nina', 'bento', 'nuvem', 'moka'],
+    attributes: { canela: 45, nina: 20, bento: 15, nuvem: 13, moka: 13 },
+    affection: { canela: 36, nina: 36, bento: 36, nuvem: 36, moka: 36 },
+    album: { home: start, high: start, sun: start, hide: start, play: start, bond: start,
+      climb: start, snack: start, rug: start, chase: start, 'memory-canela': start, 'memory-nina': start,
+      'memory-bento': start, 'memory-nuvem': start, 'memory-moka': start },
+    owned: ['pillow', 'scratcher', 'grass', 'tunnel', 'toy'],
     layout: { window: 'grass', quiet: 'tunnel', middle: 'toy' },
-  }, start + 3 * CYCLE_MS, true);
+  };
+  assert.equal(houseProgress(initial).level, 4);
+  assert.equal(residentLimit(initial) - initial.residents.length, 1);
+  const now = start + 3 * CYCLE_MS;
+  const wrong = advanceGame({ ...initial, layout: { middle: 'tunnel', left: 'grass', back: 'toy' } }, now, true);
+  assert.deepEqual(wrong.visitors, []);
+  assert.deepEqual(advanceGame({ ...initial, affection: {} }, now, true).visitors, []);
+  const attracted = advanceGame(initial, now, true);
   assert.ok(attracted.visitors.includes('eclipse'));
   assert.ok(attracted.visitors.includes('pingo'));
   assert.ok(attracted.recap?.visitors?.includes('eclipse'));
+  assert.ok(attracted.recap?.visitors?.includes('pingo'));
   const adopted = applyAction(attracted, { type: 'adopt', cat: 'eclipse' });
   assert.ok(adopted.residents.includes('eclipse'));
   assert.equal(adopted.attributes.eclipse, 1);
   assert.ok(adopted.visitors.includes('pingo'));
+  assert.equal(adopted.residents.length, residentLimit(adopted));
   assert.equal(applyAction(adopted, { type: 'adopt', cat: 'pingo' }), adopted);
   assert.ok(advanceGame(adopted, start + 4 * CYCLE_MS).album.tunnel);
 });
@@ -125,7 +176,7 @@ test('version one saves retain their layout, wallet, experience and offline reca
   };
   const migrated = restoreGame(JSON.parse(JSON.stringify(old)));
   assert.ok(migrated);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 10);
   assert.deepEqual(migrated.affection, {});
   assert.deepEqual(migrated.residents, ['canela', 'nina']);
   assert.equal(migrated.coins, 89);
@@ -141,7 +192,7 @@ test('version two saves retain adopted cats and cooldowns while initializing aff
     lastCare: { bento: start }, visitors: ['eclipse'] };
   const migrated = restoreGame(old);
   assert.ok(migrated);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 10);
   assert.deepEqual(migrated.residents, old.residents);
   assert.deepEqual(migrated.visitors, old.visitors);
   assert.deepEqual(migrated.attributes, old.attributes);
@@ -150,7 +201,7 @@ test('version two saves retain adopted cats and cooldowns while initializing aff
 });
 
 test('manual affection reveals the favorites gradually without idle cycles earning affection', () => {
-  const initial = newGame(start);
+  const initial = twoResidents();
   const pet = { type: 'care', cat: 'canela', activity: 'pet' } as const;
   const first = applyAction(initial, pet, start);
   assert.equal(first.affection.canela, 3);
@@ -161,13 +212,18 @@ test('manual affection reveals the favorites gradually without idle cycles earni
   const offline = advanceGame(second, start + 8 * CYCLE_MS, true);
   assert.ok((offline.attributes.canela ?? 0) > (second.attributes.canela ?? 0));
   assert.equal(offline.affection.canela, 6);
-  const third = applyAction(offline, pet, start + 8 * CYCLE_MS);
-  const fourth = applyAction(third, pet, start + 8 * CYCLE_MS + CARE_MS);
-  assert.deepEqual(knownFavorites(fourth, 'canela'), ['scratcher', 'steps']);
+  let game = offline;
+  for (let step = 0; step < 3; step++) {
+    game = applyAction(game, pet, offline.processedAt + step * CARE_MS);
+    assert.deepEqual(knownFavorites(game, 'canela'), ['scratcher']);
+  }
+  const trusted = applyAction(game, pet, offline.processedAt + 3 * CARE_MS);
+  assert.equal(trusted.affection.canela, 18);
+  assert.deepEqual(knownFavorites(trusted, 'canela'), ['scratcher', 'steps']);
 });
 
 test('experiments require a placed object and award XP only when the cat likes it', () => {
-  const initial = newGame(start);
+  const initial = twoResidents();
   const experiment = { type: 'care', cat: 'canela', activity: 'explore' } as const;
   assert.equal(applyAction(initial, { ...experiment, item: 'toy' }, start), initial);
   const neutral = applyAction(initial, { ...experiment, item: 'pillow' }, start);
@@ -176,19 +232,23 @@ test('experiments require a placed object and award XP only when the cat likes i
   assert.equal(applyAction(neutral, { ...experiment, item: 'scratcher' }, start), neutral);
   const favorite = applyAction(neutral, { ...experiment, item: 'scratcher' }, start + CARE_MS);
   assert.equal(favorite.affection.canela, 3);
-  assert.equal(favorite.attributes.canela, 6);
+  assert.equal(favorite.attributes.canela, 4);
 });
 
 test('a bonded cat unlocks one distinct album reward at affection level four', () => {
-  let game = newGame(start);
+  let game = twoResidents();
   const record = { type: 'care', cat: 'nina', activity: 'memory' } as const;
   assert.equal(applyAction(game, record), game);
-  for (let step = 0; step < 6; step++) {
+  for (let step = 0; step < 11; step++) {
     game = applyAction(game, { type: 'care', cat: 'nina', activity: 'pet' }, start + step * CARE_MS);
   }
+  assert.equal(affectionProgress(game, 'nina').level, 3);
+  assert.equal(applyAction(game, record, start + 10 * CARE_MS), game);
+  const now = start + 11 * CARE_MS;
+  game = applyAction(game, { type: 'care', cat: 'nina', activity: 'pet' }, now);
   assert.equal(affectionProgress(game, 'nina').level, 4);
-  const recorded = applyAction(game, record, start + 5 * CARE_MS);
-  assert.equal(recorded.album[memoryFor('nina')], start + 5 * CARE_MS);
+  const recorded = applyAction(game, record, now);
+  assert.equal(recorded.album[memoryFor('nina')], now);
   assert.equal(recorded.album[memoryFor('canela')], undefined);
   assert.equal(recorded.coins, game.coins + 12);
   assert.equal(applyAction(recorded, record), recorded);

@@ -30,7 +30,7 @@ Os gatos escolhem novos destinos a cada poucos segundos: passeiam pelos quatro a
 
 O catálogo tem 24 objetos. Os gatos podem cochilar na rede, atravessar o túnel, beber na fonte e brincar com objetos como o novelo e o circuito de bolinha. Para ver uma interação no mapa, abra a ficha de um objeto posicionado, escolha um gato e use **Convidar**.
 
-Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP e, a partir do nível 3, as atividades com favoritos rendem moedas extras.
+Clique em um gato para ver seu traço, atributo e nível de afeto. Faça carinho ou apresente um objeto para ver a reação dele. Carinho rende mais afeto, enquanto acertar um favorito rende mais XP. A ficha revela um favorito no nível 2 de afeto, outro no nível 3 e uma cena especial no nível 4. O nível do atributo sobe com XP. Nos ciclos pares, cada gato que usa um móvel rende uma moeda, além do bônus da propriedade, quando houver.
 
 Em **Jogos**, a primeira atividade é **Meow City**, uma aventura de gatos em canvas. Defenda a águia em duas fases, enfrente quatro tipos de ratos, quebre tijolos, colete seis tipos de power-up e melhore seu armamento. O gato se move e dispara com controles de teclado ou de toque. Efeitos arcade sintetizados acompanham disparos, impactos, explosões, power-ups e mudanças de fase; eles respeitam as configurações de som do jogo.
 
