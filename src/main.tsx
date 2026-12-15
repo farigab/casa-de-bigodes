@@ -994,7 +994,7 @@ function App() {
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
   const inScene = welcome || !!recap || !!panel;
   const exploring = atHome && !inScene && !decorating;
-  const showClockInHeader = exploring || decorating;
+  const showClockInHeader = exploring || decorating || (!!panel && !visitorOpen);
   const residents = [...game.residents].sort((a, b) => Number(b === 'nina') - Number(a === 'nina'));
   const otherCats = visitorIds.filter(id => !game.residents.includes(id) && !game.visitors.includes(id));
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
