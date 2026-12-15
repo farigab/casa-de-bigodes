@@ -282,11 +282,20 @@ function draw(ctx:CanvasRenderingContext2D,g:Game) {
 const keyDirection:Record<string,Direction>={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
 function formatScore(n:number){return String(n).padStart(6,'0');}
 
-export function TankMiniGame({playSound}:{playSound:(effect:ArcadeEffect)=>void}) {
+export function TankPreview() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const context = canvas.current?.getContext('2d');
+    if (context) draw(context, makeLevel(0, { lives: 3, score: 0, weapon: 0 }));
+  }, []);
+  return <canvas ref={canvas} width={WORLD} height={WORLD} role="img" aria-label="Prévia da arena de Meow City em pixel art" />;
+}
+
+export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect)=>void; onExit:()=>void}) {
   const canvasRef=useRef<HTMLCanvasElement>(null),gameRef=useRef<Game|null>(null);
   if(gameRef.current===null)gameRef.current=makeLevel(0,{lives:3,score:0,weapon:0});
   const input=useRef({stack:[] as Direction[],fire:false});
-  const [phase,setPhase]=useState<Phase>('menu');
+  const [phase,setPhase]=useState<Phase>('play');
   const [hud,setHud]=useState({level:1,lives:3,score:0,remaining:20,weapon:0});
   const phaseRef=useRef(phase);phaseRef.current=phase;
   const soundRef=useRef(playSound);soundRef.current=playSound;
@@ -341,7 +350,10 @@ export function TankMiniGame({playSound}:{playSound:(effect:ArcadeEffect)=>void}
   return <section className="minigame-page" aria-labelledby="minigame-title">
     <header className="minigame-heading"><div><p className="minigame-eyebrow">Missão 01 · Proteja a base</p><h1 id="minigame-title">Meow City</h1>
       <p>Defenda a águia, atravesse as linhas de ratos e conclua as duas fases.</p></div>
-      <button type="button" className="button button--primary" onClick={start}>{phase==='menu'?'Jogar':'Recomeçar'}</button></header>
+      <div className="minigame-actions">
+        <button type="button" className="button button--outline" onClick={onExit}>← Voltar aos jogos</button>
+        <button type="button" className="button button--primary" onClick={start}>Recomeçar</button>
+      </div></header>
     <div className="battle-layout"><div className="battle-console">
       <div className="battle-hud"><span>FASE <b>{String(hud.level).padStart(2,'0')}</b></span><span>INIMIGOS <b>{String(hud.remaining).padStart(2,'0')}</b></span><span>VIDAS <b>{String(hud.lives).padStart(2,'0')}</b></span><strong>{formatScore(hud.score)}</strong></div>
       <div className="battle-board"><canvas ref={canvasRef} width={WORLD} height={WORLD} role="img" aria-label="Arena Meow City em pixel art" />

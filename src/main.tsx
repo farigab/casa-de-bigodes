@@ -23,7 +23,7 @@ import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
 import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
-import { TankMiniGame } from './TankMiniGame.tsx';
+import { MiniGamesPage } from './MiniGamesPage.tsx';
 import albumArtAtlas from './assets/album-watercolor.png';
 import propertyArtAtlas from './assets/property-vignettes.png';
 
@@ -560,7 +560,6 @@ function RecapDialog({ recap, game, onCat, onClose }: { recap: Recap; game: Game
   </dialog>;
 }
 
-function MiniGamesPage({ playSound }: { playSound: ReturnType<typeof useAudio>['playArcade'] }) { return <TankMiniGame playSound={playSound} />; }
 
 function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);

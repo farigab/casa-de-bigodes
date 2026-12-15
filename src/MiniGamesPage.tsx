@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { TankMiniGame, TankPreview } from './TankMiniGame.tsx';
+import type { ArcadeEffect } from './useAudio.ts';
+import './arcadeLibrary.css';
+
+const games = [
+  { id: 'meow-city', title: 'Meow City', genre: 'Ação', mark: '◆', description: 'Defenda a águia, atravesse as linhas de ratos e conclua as duas fases.' },
+  { id: 'garden', title: 'Horta Secreta', genre: 'Quebra-cabeça', mark: '✿', description: 'Organize os canteiros e abra caminho para a colheita.' },
+  { id: 'rooftops', title: 'Salto no Telhado', genre: 'Plataforma', mark: '▲', description: 'Pule de telhado em telhado enquanto a cidade dorme.' },
+  { id: 'fishing', title: 'Pescaria Lunar', genre: 'Precisão', mark: '☾', description: 'Acerte o momento da fisgada sob a luz da lua.' },
+] as const;
+
+export function MiniGamesPage({ playSound }: { playSound: (effect: ArcadeEffect) => void }) {
+  const [selected, setSelected] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const entries = useRef<(HTMLButtonElement | null)[]>([]);
+  const returning = useRef(false);
+  const game = games[selected];
+  const available = game.id === 'meow-city';
+
+  useEffect(() => {
+    if (!playing && returning.current) {
+      entries.current[selected]?.focus();
+      returning.current = false;
+    }
+  }, [playing, selected]);
+
+  function launch(index = selected) {
+    if (games[index].id !== 'meow-city') return;
+    setSelected(index);
+    playSound('stage');
+    setPlaying(true);
+  }
+
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowRight': next = (index + 1) % games.length; break;
+      case 'ArrowUp':
+      case 'ArrowLeft': next = (index + games.length - 1) % games.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = games.length - 1; break;
+      case 'Enter':
+        event.preventDefault();
+        if (!event.repeat) launch(index);
+        return;
+      default: return;
+    }
+    event.preventDefault();
+    entries.current[next]?.focus();
+  }
+
+  if (playing) return <TankMiniGame playSound={playSound} onExit={() => {
+    returning.current = true;
+    setPlaying(false);
+  }} />;
+
+  return <section className="arcade-library" aria-labelledby="arcade-title">
+    <h1 id="arcade-title">Jogos</h1>
+    <div className="arcade-console">
+      <ul className="arcade-games" aria-label="Biblioteca de jogos">
+        {games.map((entry, index) => <li key={entry.id}>
+          <button type="button" ref={element => { entries.current[index] = element; }}
+            tabIndex={index === selected ? 0 : -1} aria-current={index === selected ? 'true' : undefined}
+            onFocus={() => setSelected(index)} onClick={() => setSelected(index)}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(index); }}
+            onKeyDown={event => navigate(event, index)}>
+            <span className={`arcade-game-mark arcade-game-mark--${entry.id}`} aria-hidden="true">{entry.mark}</span>
+            <span><strong>{entry.title}</strong><small>{entry.genre}</small></span>
+            <span className="arcade-cursor" aria-hidden="true">▶</span>
+          </button>
+        </li>)}
+      </ul>
+      <div className="arcade-detail">
+        <div className={`arcade-screen arcade-screen--${game.id}`}>
+          {available ? <TankPreview /> : <span className="arcade-preview-mark" aria-hidden="true">{game.mark}</span>}
+        </div>
+        <div className="arcade-info">
+          <div aria-live="polite"><h2>{game.title}</h2><p>{game.description}</p></div>
+          {available ? <button type="button" className="arcade-launch" onClick={() => launch()}>Jogar <span aria-hidden="true">▶</span></button>
+            : <span className="arcade-upcoming">Em breve</span>}
+        </div>
+      </div>
+    </div>
+  </section>;
+}
