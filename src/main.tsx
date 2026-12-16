@@ -28,6 +28,7 @@ import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
+import { LitterPage } from './LitterPage.tsx';
 import { albumArt } from './albumArt.ts';
 import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
 import walletCoin from './assets/wallet-coin.svg';
@@ -1082,7 +1083,7 @@ function App() {
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError, gift, dismissGift } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio(currentProperty(game));
   const [wakeLockEnabled, setWakeLockEnabled] = useState(false);
-  const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties'>('house');
+  const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties' | 'litter'>('house');
   const swapDialog = useRef<HTMLDialogElement>(null);
   const [swap, setSwap] = useState<{ item: FurnitureId; other: FurnitureId; slot: SlotId; source: SlotId } | null>(null);
   useEffect(() => { if (swap) swapDialog.current?.showModal(); }, [swap]);
@@ -1546,12 +1547,13 @@ function App() {
               <button type="button" aria-current={view === 'all' ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
               <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
               <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
+              <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
               <button type="button" className="nav-games" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
             </nav>
           </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}
           </nav>}
-        </> : screen === 'properties' ? <PropertyShop game={game} onMove={async (id, buying) => {
+        </> : screen === 'litter' ? <LitterPage game={game} onAction={dispatch} /> : screen === 'properties' ? <PropertyShop game={game} onMove={async (id, buying) => {
           const result = await dispatch({ type: buying ? 'buy-property' : 'move-home', id });
           if (!result) return false;
           setRooms({});

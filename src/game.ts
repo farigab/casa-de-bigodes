@@ -22,6 +22,11 @@ export type CafeMenuId = 'latte' | 'tea' | 'cake' | 'fish-cookie';
 export type CafeMenuEntry = { id: CafeMenuId; enabled: boolean; price: number };
 export type CafeOrder = { id: string; customer: string; item: CafeMenuId; createdAt: number; expiresAt: number; step: number; lastActionAt: number };
 export type CafeState = { level: number; open: boolean; crew: Partial<Record<CafeRole, CafeWorkerId>>; menu: CafeMenuEntry[]; orders: CafeOrder[]; orderSerial: number; lastGuestAt: number };
+export type KittenCare = 'warm' | 'feed' | 'play';
+export type KittenPattern = 'tabby' | 'points' | 'solid' | 'patches' | 'rosettes' | 'tuxedo';
+export type KittenAppearance = { coat: string; accent: string; pattern: KittenPattern; eyes: string; seed: number };
+export type LitterKitten = { id: string; name: string; appearance: KittenAppearance; care: KittenCare[]; adoptedAt?: number };
+export type Litter = { id: string; parents: [CatId, CatId]; createdAt: number; kittens: LitterKitten[]; completedAt?: number };
 export const cafeMenu: Record<CafeMenuId, { name: string; steps: readonly string[]; basePrice: number; icon: string }> = {
   latte: { name: 'Latte de mel', steps: ['Moer os grãos', 'Preparar espresso', 'Espumar o leite'], basePrice: 14, icon: '☕' },
   tea: { name: 'Chá de ervas', steps: ['Aquecer a água', 'Infundir as ervas', 'Servir na xícara'], basePrice: 10, icon: '🍵' },
@@ -65,6 +70,7 @@ export type GameState = {
   lureProgress: Partial<Record<VisitorId, number>>;
   lastCare: CatPoints;
   cafe: CafeState;
+  litters: Litter[];
   customNames: Partial<Record<CatId, string>>;
   customLooks: Partial<Record<CatId, CatId>>;
 };
@@ -93,6 +99,10 @@ export type GameAction =
   | { type: 'cafe-prep'; order: string }
   | { type: 'cafe-serve'; order: string }
   | { type: 'cafe-upgrade' }
+  | { type: 'litter-start'; parents: [CatId, CatId] }
+  | { type: 'litter-care'; litter: string; kitten: string; care: KittenCare }
+  | { type: 'litter-name'; litter: string; kitten: string; name: string }
+  | { type: 'litter-adopt'; litter: string; kitten: string }
   | { type: 'dismiss-recap' };
 
 export function newGame(now: number): GameState {
@@ -113,6 +123,7 @@ export function newGame(now: number): GameState {
     lureProgress: {},
     lastCare: {},
     cafe: { level: 0, open: false, crew: {}, menu: defaultCafeMenu(), orders: [], orderSerial: 0, lastGuestAt: now },
+    litters: [],
     customNames: {},
     customLooks: {},
   };
@@ -149,21 +160,71 @@ export function restoreGame(value: unknown): GameState | null {
     // Version 1 had two fixed residents and did not store a residents list.
     const residents: CatId[] = ['canela', 'nina'];
     return stripRemovedFeatures<GameState>({ ...newGame(save.processedAt!), ...save, version: 11,
-      residents, affection: {}, wellbeing: restoreWellbeing(undefined, residents), customLooks: {} });
+      residents, affection: {}, wellbeing: restoreWellbeing(undefined, residents), customLooks: {}, litters: [] });
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
   const residents = save.residents.filter(id => catIds.includes(id));
-  if (save.version === 2) return stripRemovedFeatures({ ...save, residents, affection: {}, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 3) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 4) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 5) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 6) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
-  if (save.version === 7) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
+  if (save.version === 2) return stripRemovedFeatures({ ...save, residents, affection: {}, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {}, litters: [] }) as GameState;
+  if (save.version === 3) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {}, litters: [] }) as GameState;
+  if (save.version === 4) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {}, litters: [] }) as GameState;
+  if (save.version === 5) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customNames: {}, customLooks: {}, litters: [] }) as GameState;
+  if (save.version === 6) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {}, litters: [] }) as GameState;
+  if (save.version === 7) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {}, litters: [] }) as GameState;
   if (!save.affection || !save.cafe || !save.customNames || !save.customLooks) return null;
   const cafe = upgradeCafe(save.cafe, save.processedAt!);
   if (save.property !== undefined && !propertyIds.includes(save.property)) return null;
-  return stripRemovedFeatures({ ...save, residents, version: 11, wellbeing: restoreWellbeing(save.wellbeing, residents), cafe }) as GameState;
+  return stripRemovedFeatures({ ...save, residents, version: 11, wellbeing: restoreWellbeing(save.wellbeing, residents), cafe,
+    litters: restoreLitters(save.litters) }) as GameState;
+}
+
+function restoreLitters(value: unknown): Litter[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is Litter => {
+    if (!entry || typeof entry !== 'object') return false;
+    const litter = entry as Partial<Litter>;
+    return typeof litter.id === 'string' && Array.isArray(litter.parents) && litter.parents.length === 2
+      && litter.parents.every(parent => catIds.includes(parent)) && Array.isArray(litter.kittens)
+      && Number.isFinite(litter.createdAt);
+  }).map(litter => ({ ...litter, kittens: litter.kittens.filter(kitten => !!kitten && typeof kitten.id === 'string'
+    && typeof kitten.name === 'string' && !!kitten.appearance && Array.isArray(kitten.care)) }));
+}
+
+const visualGenes: Record<CatId, Omit<KittenAppearance, 'seed'>> = {
+  canela: { coat: '#d98a4e', accent: '#f5dfbd', pattern: 'tabby', eyes: '#829445' },
+  nina: { coat: '#ead8b8', accent: '#786052', pattern: 'points', eyes: '#7196bd' },
+  bento: { coat: '#8e8a84', accent: '#ddd4c4', pattern: 'tabby', eyes: '#b48a45' },
+  eclipse: { coat: '#393735', accent: '#5b5752', pattern: 'solid', eyes: '#d2ad50' },
+  nuvem: { coat: '#e4ded2', accent: '#85868c', pattern: 'points', eyes: '#83a5c3' },
+  pingo: { coat: '#f0e2c9', accent: '#c7754b', pattern: 'patches', eyes: '#8a9b54' },
+  moka: { coat: '#ca9556', accent: '#704b35', pattern: 'rosettes', eyes: '#c8943e' },
+  salem: { coat: '#55514e', accent: '#eee8d9', pattern: 'tuxedo', eyes: '#c59b46' },
+};
+
+function litterSeed(parentA: CatId, parentB: CatId, serial: number, kitten: number) {
+  const pair = [parentA, parentB].sort().join(':');
+  const source = `${pair}:${serial}:${kitten}`;
+  let hash = 2166136261;
+  for (let i = 0; i < source.length; i++) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619);
+  return hash >>> 0;
+}
+
+function generatedAppearance(parentA: CatId, parentB: CatId, serial: number, kitten: number): KittenAppearance {
+  const a = visualGenes[parentA], b = visualGenes[parentB];
+  const seed = litterSeed(parentA, parentB, serial, kitten);
+  const choose = <T,>(values: readonly T[], shift: number) => values[((seed >>> shift) % values.length)];
+  const patterns: KittenPattern[] = a.pattern === b.pattern ? [a.pattern] : [a.pattern, b.pattern, 'patches'];
+  return { seed, coat: choose([a.coat, b.coat], 0), accent: choose([a.accent, b.accent], 5),
+    pattern: choose(patterns, 10), eyes: choose([a.eyes, b.eyes], 15) };
+}
+
+export function litterUnlockRequirements(state: GameState) {
+  return { house: houseProgress(state).level >= 2, residents: state.residents.length >= 2,
+    bonds: state.residents.filter(id => affectionProgress(state, id).level >= 2).length >= 2 };
+}
+
+export function litterReadyForHome(kitten: LitterKitten) {
+  return (['warm', 'feed', 'play'] as KittenCare[]).every(care => kitten.care.includes(care)) && !kitten.adoptedAt;
 }
 
 export function catAppearance(state: GameState, cat: CatId): CatId {
@@ -564,6 +625,48 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
     if (!state.visitors.includes(cat) || state.residents.includes(cat) || state.residents.length >= residentLimit(state)) return state;
     return { ...state, visitors: state.visitors.filter(id => id !== cat), residents: [...state.residents, cat],
       attributes: { ...state.attributes, [cat]: 1 }, wellbeing: { ...state.wellbeing, [cat]: { ...startingWellbeing } } };
+  }
+  if (action.type === 'litter-start') {
+    const [first, second] = action.parents;
+    const requirements = litterUnlockRequirements(state);
+    if (!requirements.house || !requirements.residents || !requirements.bonds || first === second
+      || !state.residents.includes(first) || !state.residents.includes(second)
+      || affectionProgress(state, first).level < 2 || affectionProgress(state, second).level < 2
+      || state.litters.some(litter => !litter.completedAt)) return state;
+    const serial = state.litters.length + 1;
+    const parents: [CatId, CatId] = [first, second].sort() as [CatId, CatId];
+    const kittens: LitterKitten[] = Array.from({ length: 3 }, (_, index) => ({
+      id: `litter-${serial}-kitten-${index + 1}`, name: `Filhote ${index + 1}`,
+      appearance: generatedAppearance(state.customLooks[parents[0]] ?? parents[0], state.customLooks[parents[1]] ?? parents[1], serial, index), care: [],
+    }));
+    return { ...state, litters: [...state.litters, { id: `litter-${serial}`, parents, createdAt: now, kittens }] };
+  }
+  if (action.type === 'litter-care' || action.type === 'litter-name' || action.type === 'litter-adopt') {
+    const litterIndex = state.litters.findIndex(litter => litter.id === action.litter && !litter.completedAt);
+    if (litterIndex < 0) return state;
+    const litter = state.litters[litterIndex];
+    const kittenIndex = litter.kittens.findIndex(kitten => kitten.id === action.kitten && !kitten.adoptedAt);
+    if (kittenIndex < 0) return state;
+    const kitten = litter.kittens[kittenIndex];
+    let nextKitten = kitten;
+    let coins = state.coins;
+    if (action.type === 'litter-care') {
+      if (!(['warm', 'feed', 'play'] as KittenCare[]).includes(action.care) || kitten.care.includes(action.care)) return state;
+      nextKitten = { ...kitten, care: [...kitten.care, action.care] };
+    } else if (action.type === 'litter-name') {
+      const name = action.name.trim().slice(0, 20);
+      if (!name) return state;
+      nextKitten = { ...kitten, name };
+    } else {
+      if (!litterReadyForHome(kitten)) return state;
+      nextKitten = { ...kitten, adoptedAt: now };
+      coins += 8;
+    }
+    const kittens = litter.kittens.map((candidate, index) => index === kittenIndex ? nextKitten : candidate);
+    const complete = kittens.every(candidate => candidate.adoptedAt !== undefined);
+    const litters = state.litters.map((candidate, index) => index === litterIndex
+      ? { ...candidate, kittens, ...(complete ? { completedAt: now } : {}) } : candidate);
+    return { ...state, litters, coins };
   }
   if (action.type === 'cafe-unlock') {
     const requirements = cafeUnlockRequirements(state);
