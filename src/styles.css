@@ -3033,37 +3033,43 @@ dialog.coin-gift {
 .unlock-notice {
   position: fixed;
   z-index: 95;
-  top: max(14px, env(safe-area-inset-top));
-  left: 50%;
+  top: max(88px, calc(env(safe-area-inset-top) + 76px));
+  right: clamp(12px, 2vw, 26px);
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 28px;
-  align-items: start;
-  gap: 10px;
-  width: min(420px, calc(100vw - 28px));
-  padding: 13px 12px;
-  border: 1px solid var(--gold-line);
-  border-radius: 18px 21px 17px 20px;
+  grid-template-columns: 38px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 11px;
+  width: min(370px, calc(100vw - 24px));
+  padding: 14px 13px 14px 15px;
+  border: 1px solid #cbb98f;
+  border-radius: 15px 19px 16px 21px;
   color: var(--green);
-  background: var(--paper);
-  box-shadow: 0 8px 24px var(--paper-shadow);
+  background: linear-gradient(145deg, #fffdf6 0%, #f8f1df 100%);
+  box-shadow: 0 5px 16px #2635252e, inset 0 0 0 3px #fffdf5b8;
   animation: unlock-notice-in .32s ease-out both;
-  transform: translateX(-50%);
 }
 .unlock-notice-mark {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   place-items: center;
   border-radius: 50%;
+  border: 1px solid #d4c28e;
   color: #765c24;
-  background: #eee3c4;
-  font-size: 19px;
+  background: #f0e6c8;
+  font-size: 20px;
 }
-.unlock-notice strong { display: block; font: 400 17px/1.2 var(--serif); }
-.unlock-notice ul { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; color: var(--muted); font-size: 13px; line-height: 1.35; list-style: none; }
-.unlock-notice button { width: 28px; height: 28px; border: 0; border-radius: 50%; color: var(--muted); background: transparent; font-size: 21px; line-height: 1; }
+.unlock-notice-copy { min-width: 0; }
+.unlock-notice-heading { display: block; margin-bottom: 5px; color: #7a6842; font-size: 11px; font-weight: 700; letter-spacing: .075em; line-height: 1.2; text-transform: uppercase; }
+.unlock-notice ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.unlock-notice li { display: grid; gap: 2px; }
+.unlock-notice-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.unlock-notice-kinds span { color: #667459; font-size: 10px; font-weight: 700; letter-spacing: .035em; line-height: 1.2; text-transform: uppercase; }
+.unlock-notice-kinds span + span::before { padding-right: 4px; content: '·'; }
+.unlock-notice li strong { color: var(--green); font: 400 18px/1.15 var(--serif); overflow-wrap: anywhere; }
+.unlock-notice button { width: 28px; height: 28px; border: 0; border-radius: 50%; color: #6d715f; background: transparent; font-size: 21px; line-height: 1; }
 .unlock-notice button:hover { background: var(--soft-green); }
-@keyframes unlock-notice-in { from { opacity: 0; translate: 0 -7px; } to { opacity: 1; translate: 0 0; } }
+@keyframes unlock-notice-in { from { opacity: 0; translate: 0 -5px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .unlock-notice { animation: none; }
 }

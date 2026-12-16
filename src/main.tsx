@@ -31,6 +31,12 @@ import { MiniGamesPage } from './MiniGamesPage.tsx';
 import { LitterPage } from './LitterPage.tsx';
 import { albumArt } from './albumArt.ts';
 import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
+
+type UnlockKind = 'achievement' | 'album' | 'place';
+type UnlockNoticeItem = { kinds: UnlockKind[]; title: string };
+const unlockKindLabels: Record<UnlockKind, string> = {
+  achievement: 'Conquista', album: 'Lembrança', place: 'Lugar',
+};
 import walletCoin from './assets/wallet-coin.svg';
 
 const icons = {
@@ -1108,7 +1114,7 @@ function App() {
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
-  const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: Array<{ kind: 'achievement' | 'album' | 'place'; title: string }> } | null>(null);
+  const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: UnlockNoticeItem[] } | null>(null);
   const progress = houseProgress(game);
   const day = dayPhaseAt(now);
   const seenLevel = useRef(progress.level);
@@ -1191,7 +1197,7 @@ function App() {
     const newScenes = sceneIds.filter(id => current.album.has(id) && !previous.album.has(id));
     const newPlaces = [...current.places].filter(id => !previous.places.has(id));
     const newAchievements = gameAchievements(game).filter(item => item.complete && !previous.achievements.has(item.id));
-    const items: Array<{ kind: 'achievement' | 'album' | 'place'; title: string }> = [
+    const events: Array<{ kind: UnlockKind; title: string }> = [
       ...newScenes.map(id => ({ kind: 'album' as const, title: scenes[id].title })),
       ...newPlaces.map(key => {
         const [property, feature] = key.split(':') as [typeof propertyIds[number], typeof propertyMemoryFeatures[number]];
@@ -1199,7 +1205,15 @@ function App() {
       }),
       ...newAchievements.map(item => ({ kind: 'achievement' as const, title: item.title })),
     ];
-    if (!items.length) return;
+    if (!events.length) return;
+
+    const groupedItems = new Map<string, Set<UnlockKind>>();
+    for (const event of events) {
+      const kinds = groupedItems.get(event.title) ?? new Set<UnlockKind>();
+      kinds.add(event.kind);
+      groupedItems.set(event.title, kinds);
+    }
+    const items: UnlockNoticeItem[] = [...groupedItems].map(([title, kinds]) => ({ title, kinds: [...kinds] }));
 
     audio.play('achievement');
     unlockNoticeSerial.current += 1;
@@ -1537,10 +1551,14 @@ function App() {
       {wakeLockEnabled && <WakeLockChase cats={game.residents.map(id => catAppearance(game, id))} />}
     {unlockNotice && <aside key={unlockNotice.id} className="unlock-notice" role="status" aria-live="polite" aria-atomic="true">
       <span className="unlock-notice-mark" aria-hidden="true">✦</span>
-      <div><strong>{unlockNotice.items.length === 1
-        ? unlockNotice.items[0].kind === 'achievement' ? 'Conquista desbloqueada' : unlockNotice.items[0].kind === 'place' ? 'Novo lugar no álbum' : 'Nova lembrança no álbum'
-        : `${unlockNotice.items.length} novidades no caderno`}</strong>
-        <ul>{unlockNotice.items.map((item, index) => <li key={`${item.kind}-${item.title}-${index}`}>{item.title}</li>)}</ul>
+      <div className="unlock-notice-copy">
+        <span className="unlock-notice-heading">{unlockNotice.items.length > 1 ? 'Novas histórias no caderno' : unlockNotice.items[0].kinds.length > 1
+          ? 'Conquista e lembrança' : unlockNotice.items[0].kinds[0] === 'achievement'
+            ? 'Conquista desbloqueada' : unlockNotice.items[0].kinds[0] === 'place' ? 'Lugar descoberto' : 'Lembrança guardada'}</span>
+        <ul>{unlockNotice.items.map(item => <li key={item.title}>
+          <span className="unlock-notice-kinds">{item.kinds.map(kind => <span key={kind}>{unlockKindLabels[kind]}</span>)}</span>
+          <strong>{item.title}</strong>
+        </li>)}</ul>
       </div>
       <button type="button" aria-label="Fechar aviso" onClick={() => setUnlockNotice(null)}>×</button>
     </aside>}
