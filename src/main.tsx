@@ -28,6 +28,7 @@ import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
 import albumArtAtlas from './assets/album-watercolor.png';
 import propertyArtAtlas from './assets/property-vignettes.png';
+import walletCoin from './assets/wallet-coin.svg';
 
 const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
@@ -503,21 +504,7 @@ function Wallet({ coins, announceRewards }: { coins: number; announceRewards: bo
   return <>
     <div className="wallet" role="img" aria-label={`${number.format(coins)} moedas`}>
       <span className={`wallet-coin${coinBumping ? ' wallet-coin--bump' : ''}`} aria-hidden="true">
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-          <defs>
-            <filter id="wallet-coin-pigment" x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
-              <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="2" seed="5" result="pigmentNoise" />
-              <feDisplacementMap in="SourceGraphic" in2="pigmentNoise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="unevenEdge" />
-              <feColorMatrix in="pigmentNoise" type="saturate" values="0" result="grainGray" />
-              <feComponentTransfer in="grainGray" result="softGrain"><feFuncA type="table" tableValues="0 .12" /></feComponentTransfer>
-              <feBlend in="unevenEdge" in2="softGrain" mode="multiply" />
-            </filter>
-          </defs>
-          <circle cx="20" cy="20" r="17.5" fill="#e6c071" stroke="#a97c34" strokeWidth="1.8" filter="url(#wallet-coin-pigment)" />
-          <ellipse cx="14.7" cy="13.5" rx="9.4" ry="7.2" fill="#f2d890" opacity=".75" />
-          <circle cx="20" cy="20" r="14.4" fill="none" stroke="#c39a4c" strokeWidth="1" strokeDasharray="1.2 2" />
-          <g transform="translate(10 9) scale(.85)" fill="#8c5f2a">{icons.paw}</g>
-        </svg>
+        <img src={walletCoin} alt="" />
       </span>
       <span className="wallet-copy" aria-hidden="true">
         <span className="wallet-number-stack"><strong className="wallet-amount">{number.format(displayedCoins)}</strong>

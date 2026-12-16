@@ -2175,6 +2175,8 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .app--house .control-ribbon .ribbon-dot { width: 11px; height: 11px; flex: 0 0 11px; border: 2px solid #554e3b; border-radius: 50%; }
 .app--house .control-ribbon .ribbon-dot.is-on { border-color: #3f5a43; background: #3f5a43; }
 .wallet-group { display: flex; min-height: 44px; align-items: center; gap: 10px; }
+.wallet .wallet-coin { display: block; flex: 0 0 auto; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.wallet .wallet-coin img { display: block; width: 100%; height: 100%; overflow: visible; background: transparent; object-fit: contain; }
 .app:not(.app--house) .wallet {
   min-height: 36px;
   gap: 7px;
@@ -2186,7 +2188,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   box-shadow: none;
 }
 .app:not(.app--house) .wallet .wallet-coin { width: 24px; height: 24px; flex-basis: 24px; }
-.app:not(.app--house) .wallet .wallet-coin svg { width: 24px; height: 24px; }
+.app:not(.app--house) .wallet .wallet-coin img { width: 24px; height: 24px; }
 .app:not(.app--house) .wallet-copy { display: inline-flex; align-items: baseline; gap: 5px; padding: 0; }
 .app:not(.app--house) .wallet-amount { color: #433c2e; font: 600 14px/1 var(--serif); font-variant-numeric: tabular-nums; }
 .app:not(.app--house) .wallet-label { color: #716957; font-size: 11px; font-weight: 500; }
@@ -2214,7 +2216,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   box-shadow: none;
   transform: none;
 }
-.app--house .wallet .wallet-coin svg { display: block; width: 36px; height: 36px; overflow: visible; filter: none; }
+.app--house .wallet .wallet-coin img { display: block; width: 36px; height: 36px; overflow: visible; filter: none; }
 .app--house .wallet .wallet-coin--bump { animation: wallet-coin-hop 500ms ease-out; }
 @keyframes wallet-coin-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-4px); } }
 .app--house .wallet-copy {
