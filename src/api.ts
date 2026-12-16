@@ -58,6 +58,21 @@ export const api = {
   async advanceGame(revision: number, returning: boolean) {
     return request<CloudCommand>('/game/advance', { method: 'POST', body: JSON.stringify({ revision, returning }) });
   },
+  async startGuest(legacyState?: unknown) {
+    const start = () => request<CloudSave>('/guest/session', { method: 'POST', body: JSON.stringify(legacyState ? { legacyState } : {}) });
+    return navigator.locks
+      ? navigator.locks.request('casa-de-bigodes:guest-session', start)
+      : start();
+  },
+  async claimGuest() {
+    return request<{ claimed: boolean }>('/guest/claim', { method: 'POST' });
+  },
+  async guestAction(action: unknown, revision: number) {
+    return request<CloudCommand>('/guest/actions', { method: 'POST', body: JSON.stringify({ action, revision }) });
+  },
+  async advanceGuest(revision: number, returning: boolean) {
+    return request<CloudCommand>('/guest/advance', { method: 'POST', body: JSON.stringify({ revision, returning }) });
+  },
   async createDotsRoom() { return request<DotsRoom>('/dots/rooms', { method: 'POST' }); },
   async joinDotsRoom(code: string) { return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}/join`, { method: 'POST' }); },
   async getDotsRoom(code: string) { return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}`); },

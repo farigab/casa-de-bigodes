@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, type Account, type CloudCommand, type CloudSave } from './api.ts';
-import { advanceGame, applyAction, LEGACY_SAVE_KEYS, newGame, restoreGame, SAVE_KEY, type GameAction, type GameState } from './game.ts';
+import { LEGACY_SAVE_KEYS, newGame, restoreGame, SAVE_KEY, type GameAction, type GameState } from './game.ts';
 
 function readSave(key = SAVE_KEY): GameState | null {
   try {
@@ -44,6 +44,8 @@ export function useGame(user: Account | null, authLoading = false) {
   const latest = useRef(game);
   const userRef = useRef(user);
   const cloudReady = useRef(false);
+  const guestReady = useRef(false);
+  const guestInit = useRef<Promise<void> | null>(null);
   const cloudOwner = useRef<string | null>(null);
   const revision = useRef(0);
   const serverAdvanceAt = useRef(0);
@@ -68,6 +70,12 @@ export function useGame(user: Account | null, authLoading = false) {
   const refreshCloudSave = useCallback(async () => {
     const remote = await api.getSave();
     if (cloudOwner.current !== userRef.current?.id) return null;
+    return setCanonicalSave(remote);
+  }, [setCanonicalSave]);
+
+  const refreshGuestSave = useCallback(async () => {
+    const remote = await api.startGuest();
+    if (userRef.current) return null;
     return setCanonicalSave(remote);
   }, [setCanonicalSave]);
 
@@ -113,43 +121,80 @@ export function useGame(user: Account | null, authLoading = false) {
       serverQueue.current = result.then(() => undefined, () => undefined);
       return result;
     }
-
-    const update = () => {
-      const saved = readSave();
-      const before = saved ?? latest.current;
-      const time = Date.now();
-      const advanced = advanceGame(before, time, returning);
-      const next = action ? applyAction(advanced, action, time) : advanced;
-      setNow(time);
-      if (next !== saved) {
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(next));
-          setSaveFailed(false);
-        } catch { setSaveFailed(true); }
+    if (authLoading || !guestReady.current) return null;
+    setNow(Date.now());
+    if (!action && !returning && Date.now() - serverAdvanceAt.current < 30_000) return null;
+    const result = serverQueue.current.then(async () => {
+      if (userRef.current || !guestReady.current) return null;
+      setCloudStatus('saving');
+      try {
+        const response: CloudCommand = action
+          ? await api.guestAction(action, revision.current)
+          : await api.advanceGuest(revision.current, returning);
+        if (userRef.current) return null;
+        const before = action ? (restoreGame(response.beforeState) ?? latest.current) : latest.current;
+        const after = setCanonicalSave(response);
+        setCloudError('');
+        setCloudStatus('guest');
+        return action && !sameGame(before, after) ? { before, after } : null;
+      } catch (reason) {
+        if (userRef.current) return null;
+        if (reason instanceof ApiError && reason.code === 'save_conflict') {
+          try {
+            const restored = await refreshGuestSave();
+            if (restored) {
+              setCloudError('O progresso de outra sessão foi carregado. Tente a ação novamente.');
+              setCloudStatus('guest');
+              return null;
+            }
+          } catch { /* Keep the original error if the guest save cannot be loaded. */ }
+        }
+        setCloudError(reason instanceof Error ? reason.message : 'Não foi possível sincronizar o progresso convidado.');
+        setCloudStatus(reason instanceof ApiError && reason.code === 'invalid_action' ? 'guest' : 'error');
+        return null;
       }
-      if (!sameGame(latest.current, next)) {
-        latest.current = next;
-        setGame(next);
-      }
-      return next === advanced ? null : { before: advanced, after: next };
-    };
-    return navigator.locks ? navigator.locks.request(SAVE_KEY, update) : update();
-  }, [refreshCloudSave, setCanonicalSave]);
+    });
+    serverQueue.current = result.then(() => undefined, () => undefined);
+    return result;
+  }, [authLoading, refreshCloudSave, refreshGuestSave, setCanonicalSave]);
 
   useEffect(() => {
     let active = true;
     cloudReady.current = false;
+    guestReady.current = false;
     cloudOwner.current = user?.id ?? null;
     revision.current = 0;
     serverAdvanceAt.current = 0;
     setCloudError('');
     if (!user) {
       setCloudStatus(authLoading ? 'loading' : 'guest');
+      if (!authLoading) {
+        setCloudStatus('loading');
+        guestInit.current = (async () => {
+          try {
+            const remote = await api.startGuest(readStoredSave() ?? undefined);
+            if (!active || userRef.current) return;
+            setCanonicalSave(remote);
+            guestReady.current = true;
+            setCloudStatus('guest');
+            void sync(true);
+          } catch (reason) {
+            if (!active) return;
+            setCloudError(reason instanceof Error ? reason.message : 'Não foi possível carregar o progresso convidado.');
+            setCloudStatus('error');
+          }
+        })();
+      }
       return () => { active = false; };
     }
     setCloudStatus('loading');
     void (async () => {
       try {
+        await guestInit.current;
+        await serverQueue.current;
+        if (!active) return;
+        await api.claimGuest();
+        if (!active) return;
         let remote = await api.getSave();
         if (!active) return;
         if (!isCurrentSave(remote.state)) {
@@ -215,10 +260,7 @@ export function useGame(user: Account | null, authLoading = false) {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== SAVE_KEY) return;
       if (userRef.current) { void refreshCloudSave(); return; }
-      const saved = readSave();
-      if (!saved) return;
-      latest.current = saved;
-      setGame(saved);
+      if (guestReady.current) void refreshGuestSave();
     };
     const interval = window.setInterval(() => {
       if (visible && !document.hidden) void sync(false);
@@ -232,7 +274,7 @@ export function useGame(user: Account | null, authLoading = false) {
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('storage', onStorage);
     };
-  }, [refreshCloudSave, sync]);
+  }, [refreshCloudSave, refreshGuestSave, sync]);
 
   const dispatch = async (action: GameAction) => sync(false, action);
 
