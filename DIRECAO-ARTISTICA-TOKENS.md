@@ -1,242 +1,105 @@
-# Direção artística: adendo
+# Interface de Casa de Bigodes
 
-Estes blocos completam o guia atual sem substituí-lo. Onde colar:
+Este documento aplica a [direção artística](DIRECAO-ARTISTICA.md) aos controles, textos e superfícies. A pintura continua visível ao redor do jogo. O papel dá contraste à leitura e a tinta mais escura destaca a ação disponível.
 
-- **Tokens:** depois de "Princípios visuais".
-- **Componentes e texto da interface:** depois de "Interface".
-- **O que evitar:** antes de "Antes de entregar". Os itens novos da checklist ficam no final deste arquivo.
+Use as variáveis de [styles.css](src/styles.css) antes de criar cores ou componentes. Verifique o estilo computado na tela de destino, pois há declarações anteriores de `:root` e ajustes próprios da casa e do celular. Se a equipe alterar um valor do padrão, atualize a regra correspondente e este documento na mesma revisão.
 
-Os valores abaixo vieram da barra superior, do contador de moedas e da tela "Enquanto você estava fora". Onde aparece "substituta", há uma escolha provisória que deve ser trocada pelo recurso oficial do projeto.
+## Cores de uso geral
 
----
-
-## Tokens
-
-Os tokens dão números às ideias do guia. Eles não substituem o olho: se um valor fizer a imagem parecer digital, o guia vence.
-
-### Cor
-
-Pigmentos base. Use sempre misturados e em variações suaves, como pede o guia.
-
-| Nome | Valor | Uso |
+| Variável CSS | Valor | Uso |
 | --- | --- | --- |
-| Creme de papel | `#f4ecda` | Base de faixas, páginas e etiquetas |
-| Sálvia | `#7f9a7a` | Folhas preenchidas, estados ligados, áreas calmas |
-| Sálvia escuro | `#3f5a43` | Ação principal, contornos de folha, ponto de "ligado" |
-| Terracota | `#b8674a` | Avisos suaves (gota de tinta), detalhes quentes |
-| Rosa antigo | `#c98b8b` | Acentos afetivos, avatares |
-| Azul de entardecer | `#5e7391` | Foco do teclado, céu da madrugada |
-| Ouro de moeda | `#e6c071` | Base da moeda (aro `#a97c34`, patinha `#8c5f2a`) |
-| Moldura | `#7a6a48` | Molduras e costuras |
-| Tinta | `#33301f` | Texto principal |
-| Tinta suave | `#554e3b` | Texto de apoio |
+| `--canvas` | `#e4e7d3` | Fundo em sálvia quando a pintura não ocupa a página toda |
+| `--paper` | `#fdf7e9` | Cartões, páginas, diálogos e botões claros |
+| `--paper-light` | `#fffaf0` | Luz nas bordas do papel |
+| `--paper-shadow` | `#49462d1a` | Sombra translúcida do papel |
+| `--line` | `#d4c7a6` | Costuras e divisórias discretas |
+| `--green` | `#293b30` | Texto e ação principal nas páginas |
+| `--muted` | `#515e47` | Texto de apoio |
+| `--soft-green` | `#eaecda` | Manchas e fundos suaves |
+| `--accent` | `#667e49` | Destaques de sálvia |
+| `--gold-line` | `#b6a171` | Filetes dourados |
 
-Tons luminosos (sol, vaga-lumes, descobertas) continuam reservados a momentos especiais. Um preto puro ou um branco puro não entram na paleta.
+As cores acima organizam a interface. Uma paisagem continua a ter variações naturais de temperatura, transparência e pigmento. Evite aplicar uma redução uniforme de saturação à tela inteira.
+
+### Pigmentos da barra da casa
+
+| Cor | Uso |
+| --- | --- |
+| Creme `#f4ecda` | Faixa de papel e borda rasgada |
+| Tinta `#33301f` e tinta suave `#554e3b` | Período, hora, saldo e unidades |
+| Sálvia `#7f9a7a` e verde escuro `#3f5a43` | Vegetação, progresso e fundo do comando de salvar |
+| Terracota `#b8674a` e rosa antigo `#c98b8b` | Gota de alteração pendente e pequenos detalhes afetivos |
+| Azul `#5e7391` | Foco de teclado |
+| Ouro `#e6c071`, aro `#946a2a`, patinha `#7d5222` e tinta `#8c5f2a` | [Moeda de patinha](src/assets/wallet-coin.svg) e sublinhado do saldo |
 
 ### Períodos do dia
 
-Cada período troca as cinco manchas de aquarela da faixa e o céu da janela. A transição leva cerca de 0,8s.
+[worldTime.ts](src/worldTime.ts) determina a fase e a luz pela hora local. O relógio em [HouseMap.tsx](src/HouseMap.tsx) usa quatro pinturas em seis fases. As cinco manchas da barra são as variáveis `--bar-b1` a `--bar-b5` de [styles.css](src/styles.css). A madrugada e a noite compartilham uma paleta. O amanhecer e o entardecer compartilham outra.
 
-| Período | Manchas (1 a 5) | Céu (de cima para baixo) |
+| Início local | Fase | Relógio | Manchas na ordem da barra |
+| --- | --- | --- | --- |
+| 00h | Madrugada · `late-night` | [Lua](src/assets/clock/night.svg) | `#f0dcc0` `#e9d3c4` `#dfe3cc` `#efe0b8` `#e6d2d2` |
+| 05h | Amanhecendo · `dawn` | [Sol nascendo](src/assets/clock/dawn.svg) | `#ecc3b0` `#cdc3d4` `#efd4b4` `#e8bfae` `#c6c6d8` |
+| 07h | Manhã · `morning` | [Sol](src/assets/clock/sun.svg) | `#f4e2ae` `#e3e6c2` `#f3d6c0` `#f6e8bd` `#efd6c6` |
+| 12h | Tarde · `afternoon` | [Sol](src/assets/clock/sun.svg) | `#f1d6a4` `#efc9a4` `#dfe3c4` `#f4dca8` `#ecc7b4` |
+| 17h | Entardecer · `dusk` | [Pôr do sol](src/assets/clock/dusk.svg) | Mesmas do amanhecer |
+| 20h | Noite · `night` | [Lua](src/assets/clock/night.svg) | Mesmas da madrugada |
+
+## Tipografia e texto
+
+| Função | Família e peso | Referência de tamanho |
 | --- | --- | --- |
-| Madrugada | `#f0dcc0` `#e9d3c4` `#dfe3cc` `#efe0b8` `#e6d2d2` | `#5e7391` → `#b9a9c0` |
-| Manhã | `#f4e2ae` `#e3e6c2` `#f3d6c0` `#f6e8bd` `#efd6c6` | `#bcd3d9` → `#f6e2b0` |
-| Tarde | `#f1d6a4` `#efc9a4` `#dfe3c4` `#f4dca8` `#ecc7b4` | `#a9c6d6` → `#f2d6a0` |
-| Entardecer | `#ecc3b0` `#cdc3d4` `#efd4b4` `#e8bfae` `#c6c6d8` | `#7f87ad` → `#eab29a` |
+| Títulos e momentos narrativos | `var(--serif)`, que usa Georgia, Times New Roman e serifada do sistema, peso 400 | 25 px no título da lembrança |
+| Números e período | `var(--serif)`, peso 600 | 26 px no saldo e 22 px no período em tela ampla |
+| Instruções e texto corrido | Karla local, Segoe UI e sem serifa do sistema, pesos 400 a 600 | 14 a 16 px |
+| Comandos e rótulos | Karla, pesos 600 a 700 | 15 px para salvar, 14 px para a hora e 13 px para apoio |
 
-Os limites de hora de cada período ficam a decidir com o design.
+Use os [arquivos locais da Karla](public/fonts/). Para texto novo, mantenha pelo menos 13 px. Use `font-variant-numeric: tabular-nums` em valores que mudam.
 
-### Tipografia
+Escreva em português brasileiro, com maiúscula inicial e frases curtas. Use o infinitivo para ações, como “Salvar progresso”, e o particípio para confirmações, como “Progresso salvo”. Mantenha o mesmo vocabulário no botão, no estado e no anúncio. Em um erro, explique o que aconteceu e ofereça uma ação. Em uma coleção vazia, dê uma pista útil.
 
-| Papel | Uso | Peso |
+## Forma, textura e movimento
+
+- Use cantos levemente diferentes na mesma peça. Na barra, o botão de salvar usa `20px 24px 18px 26px / 24px 18px 26px 20px`, borda de 2 px em `#2d4331` e relevo interno de 4 px. Para separar itens de uma lista, experimente primeiro uma costura leve.
+- Preserve o grão discreto da faixa de papel. A textura atual usa ruído fractal com frequência 0,9, duas oitavas e 35% de opacidade em `multiply`. A borda inferior projeta sombra translúcida de `0 3px 4px rgba(70,60,50,.16)`. Ornamentos não interceptam cliques.
+- Reserve CSS e SVG para o papel, os estados, os filetes e símbolos simples. Use ilustrações pintadas em gatos, móveis, vinhetas e ambientes. Evite relevo plástico, brilho metálico, preto intenso e sombras pesadas.
+- Use espaçamentos de 8, 10, 14 ou 16 px conforme a densidade. Nos controles da barra, busque 48 px de área de toque. O botão principal tem 52 px de altura mínima na versão ampla.
+
+| Gesto | Duração de referência | Resultado |
 | --- | --- | --- |
-| Serifada | Títulos, momentos narrativos, valores de destaque (número de moedas, nível) | 500 a 600 |
-| Sem serifa | Controles, instruções, informações de progresso | 600 a 700 |
+| Passar o cursor | 150 ms | Elevação discreta |
+| Ganhar moedas | 500 ms | Salto da moeda de cerca de 4 px |
+| Contar valores ou revelar uma folha | 700 ms | Desaceleração suave |
+| Trocar a luz | 800 ms | Transição gradual entre períodos |
 
-Newsreader e Nunito Sans são substitutas até a definição das fontes oficiais. Sempre declare uma pilha de reserva (`Georgia, serif` e `system-ui, sans-serif`).
-
-| Escala | Tamanho | Exemplo |
-| --- | --- | --- |
-| Destaque grande | 64px | "+12" na tela de retorno |
-| Destaque | 26px | Número de moedas |
-| Título de peça | 20px | "Nível 3", período do dia |
-| Botão principal | 15px | "Salvar progresso" |
-| Rótulo | 14px | Controles |
-| Apoio | 13px | "Faltam 6 cenas", unidades |
-
-Nenhum texto fica abaixo de 13px. Números que mudam usam `font-variant-numeric: tabular-nums`. Texto em sentence case, sem caixa-alta decorativa.
-
-### Forma, borda e sombra
-
-- **Cantos irregulares:** raios diferentes em cada canto, como `border-radius: 16px 20px 14px 22px / 20px 14px 22px 16px`. Varie os valores de peça para peça e não repita a mesma forma em sequência.
-- **Borda:** 1,5px em `rgba(100,85,60,.42)` para peças de papel. A ação principal usa 2px em `#2d4331`.
-- **Relevo:** uma linha interna de 3 a 4px na base da peça (`inset 0 -3px 0`), em tom do próprio papel, no lugar de sombra projetada.
-- **Sombra projetada:** só sob a borda de papel da faixa, e sempre translúcida (`0 3px 4px rgba(70,60,50,.16)`). Nada de sombra pesada nem de faixa escura sob barras.
-
-### Medidas
-
-| Item | Valor |
-| --- | --- |
-| Altura das peças do HUD | 52px |
-| Área de toque mínima | 48px |
-| Espaço entre peças | 8, 10, 14 ou 16px (use o menor que mantenha a leitura) |
-| Foco do teclado | contorno de 3px em `#5e7391`, com deslocamento de 3px (dentro de peças recortadas, −4px) |
-
-### Textura
-
-- **Grão de papel:** ruído fractal (`baseFrequency 0,9`, 2 oitavas) em `multiply`, com 35% de opacidade, por cima da cor. Nunca captura clique.
-- **Pigmento:** filtro SVG com borda trêmula (`feDisplacementMap`, escala 2,6, `baseFrequency 0,07`) e grão de cor por cima, para ícones simples como a moeda.
-- **Quando usar pintura real e quando usar código:**
-  - **Pintura real:** gatos, móveis, cenários, vinhetas, conquistas e qualquer imagem em que o gesto precise aparecer.
-  - **Código:** papel, grão, manchas de faixa, bordas e ícones simples de interface. Isso poupa peso em celular e permite trocar o período do dia sem novas imagens.
-
-### Movimento
-
-| Evento | Duração | Observação |
-| --- | --- | --- |
-| Hover de botão | 150ms | Leve elevação |
-| Pulinho da moeda | 500ms | Cerca de 4px |
-| Contagem de valores | 700ms | Desaceleração suave |
-| Folha nova | 700ms | Nasce com um pequeno "pop" |
-| Troca de período | 800ms | Cor e céu juntos |
-
-Com `prefers-reduced-motion`, desligue todas as animações e transições e mostre os valores direto.
-
-### Acessibilidade
-
-- **Contraste:** 4,5:1 para texto e 3:1 para ícones e contornos, medidos sobre as manchas nos quatro períodos.
-- **Estado:** sempre por forma ou texto, além de cor. Por exemplo, ligado e desligado diferem por ponto preenchido, ícone e rótulo.
-- **Rótulos de tela:** valores visuais que animam recebem `aria-label` com o valor final, e mudanças importantes são anunciadas com `aria-live="polite"`.
-
----
+Com `prefers-reduced-motion`, exiba o valor final imediatamente e dispense os movimentos decorativos. Preserve a confirmação visual da ação.
 
 ## Componentes
 
-Cada componente mostra a regra e seus estados. Peças novas seguem a mesma lógica: só ganham caixa se precisarem de uma.
-
-### Faixa de papel do HUD
-
-A barra superior é a moldura da casa, não uma área narrativa, mas pode usar papel e manchas porque faz parte do mundo. Regras para isso valer:
-
-- Texto sempre em tinta escura sobre as manchas, com contraste verificado nos quatro períodos.
-- Ornamento não cobre texto nem controle.
-- **Uma única peça sólida** na barra, a ação principal. Todo o resto é papel, tinta ou transparência.
-- A borda inferior é rasgada e a sombra sob ela é translúcida. A cena aparece logo abaixo, sem cobrir os gatos.
-
-### Janela do céu
-
-Mostra o período e a hora no lugar de uma etiqueta.
-
-- Arco de 58×54px, moldura de 2,5px `#7a6a48`, peitoril de 6px.
-- O céu usa o par de cores do período e o ícone muda: lua com estrelas, sol nascendo, sol alto, pôr do sol.
-- Ao lado, período em serifada e hora em sem serifa. Em telas pequenas, a hora some primeiro, depois o nome.
-
-### Progresso (galho de folhas)
-
-Mostra quantas cenas faltam no nível sem usar barra de preenchimento.
-
-- Um caule curvo com uma folha por cena, alternadas acima e abaixo.
-- Cena concluída: folha preenchida em sálvia, com nervura clara. Pendente: só contorno tracejado.
-- O valor aparece também em texto ("Faltam 6 cenas") e em `aria-label`. A cor nunca é a única pista.
-- Folha nova nasce com "pop" de 700ms. Ao fechar o nível, o galho zera e o nível sobe, com anúncio.
-
-### Contador de moedas
-
-Sem caixa: a moeda e o número ficam direto no papel.
-
-- Moeda de 36px, pintada, sem brilho nem reflexo (veja "Pigmento").
-- Número em serifada de 26px, unidade em sem serifa de 13px, traço de tinta curvo sob o número.
-- Formato pt-BR, com separador de milhar. Suporta até 9 caracteres.
-- Ao ganhar moedas, o número conta até o novo valor e a moeda dá um pulinho.
-
-### Alternador (tela, música)
-
-| Estado | Visual | Texto |
-| --- | --- | --- |
-| Ligado | Fundo sálvia claro, ponto preenchido, ícone completo | "Tela ligada", "Música ligada" |
-| Desligado | Anel vazio, ícone aberto ou riscado | "Tela desligada", "Música desligada" |
-
-- Usa `aria-pressed`. A área de toque tem no mínimo 48px de altura.
-- Em telas médias, o rótulo some e o estado continua no ícone e no `aria-pressed`.
-
-### Fita de controles
-
-Agrupa controles secundários em uma só peça de papel, separados por costuras tracejadas. Evita transformar cada controle em uma caixinha. Configurações usa só ícone, com `aria-label` e `title`.
-
-### Botão principal
-
-Uma ação principal por tela.
-
-- Verde-escuro `#3f5a43`, borda de 2px, relevo interno, cantos irregulares, 52px de altura.
-- Se houver algo para confirmar, aparece uma **gota de tinta** terracota no canto, com `aria-label` completo.
-- Depois da ação, o texto muda para o particípio ("Progresso salvo") por cerca de 2,4s.
-- Em caso de falha, explica o que houve e oferece tentar de novo, e a gota continua.
-
-### Tela de retorno (página de caderno)
-
-Mostra o que aconteceu enquanto o jogador estava fora.
-
-- Página em arco, com papel texturizado, lavagens suaves e borda irregular.
-- Valor de destaque grande em serifada (como "+12 moedas"), que é o único momento animado.
-- Lista em linhas de caderno, separadas por traços tracejados, em vez de cartões iguais.
-- Cada gato aparece sobre uma mancha de aquarela, com a silhueta legível.
-- Um botão principal no final.
-
-### Texto da interface
-
-- **Voz:** português, frases curtas, sentence case, verbo direto. Não use eufemismo nem desculpa.
-- **Ações:** infinitivo ("Salvar progresso", "Ver a casa"). **Confirmações:** particípio ("Progresso salvo").
-- **Um nome por coisa:** o mesmo termo no botão, no estado e no anúncio ("Tela ligada" ou "Manter tela ligada", mas não os dois).
-- **Erros:** dizem o que houve e o que fazer ("Não foi possível salvar. Tentar de novo").
-- **Vazio:** convida a uma ação, sem sentimentalismo.
-
----
-
-## O que evitar
-
-Cada item mostra o problema e a alternativa. Para o guia visual, cada linha deve ganhar um par de miniaturas.
-
-| Evite | Faça no lugar |
+| Peça | Comportamento esperado |
 | --- | --- |
-| Brilho, relevo 3D e reflexo em ícones | Forma chapada pintada, com borda trêmula e grão de pigmento |
-| Pílulas e cartões iguais, com sombra pesada | Peças com cantos irregulares, só onde precisam de caixa |
-| Gradiente liso como acabamento | Manchas sobrepostas de aquarela com variação de pigmento |
-| Listras horizontais ou aspecto de metal escovado | Manchas circulares e quentes, com grão de papel |
-| Faixas escuras sob barras | Sombra translúcida na borda de papel |
-| Várias peças sólidas competindo | Uma ação principal sólida, o resto em papel ou tinta |
-| Folhas e ornamentos soltos, sem significado | Ornamento só quando indica algo (progresso, estado, divisão) |
-| Estado só pela cor | Forma, ícone e texto junto com a cor |
-| Caixa-alta e etiquetas em todo título | Sentence case e rótulo só quando informa |
-| Partículas brilhantes em eventos comuns | Movimento sutil, com brilho reservado a momentos especiais |
-| Texto sobre mancha sem medir contraste | Contraste verificado nos quatro períodos |
-| Nomes diferentes para a mesma coisa | Um termo por conceito, em todo o jogo |
+| Barra da casa | Deixe os gatos visíveis logo abaixo da borda. Agrupe controles secundários na fita com costuras. Dê o maior peso visual à ação principal. |
+| Relógio | Em tela ampla, ícone de 44 px dentro do espaço de 46 px, período em Georgia e hora em Karla. Em tela estreita, preserve a hora e o ícone. O nome acessível reúne período e hora. |
+| Galho do nível | Uma folha por cena. Preencha as concluídas e mantenha contorno nas pendentes. Informe o progresso também em texto, inclusive ao mudar de nível. |
+| Saldo | Moeda de 36 px em tela ampla, número com separador de milhar em pt-BR e traço de tinta. Confira saldos longos antes de ocultar a unidade no celular. |
+| Tela e música | Use ícone, rótulo e `aria-pressed` nos alternadores. Distinga “Manter tela ligada” de “Tela mantida ligada”. Identifique os controles que só mostram ícones. |
+| Salvar | Use gota terracota para alteração pendente. Confirme o sucesso em texto. Em falha, preserve o aviso e permita tentar novamente. |
+| Retorno à casa | Página de papel com lavagens suaves, saldo em destaque e acontecimentos em linhas de caderno. Preserve uma ação clara para continuar. |
+| Álbum | Preserve toda a ação no recorte. Apenas lembranças reveladas têm lupa. Na ampliação, reserve espaço para título e fechamento, inclusive no celular horizontal. |
 
----
+## Verificação da interface
 
-## Itens para "Antes de entregar"
+- [ ] Meça o contraste nas seis fases para elementos afetados pela luz. Use como metas 4,5:1 para texto e 3:1 para ícones e contornos essenciais.
+- [ ] Expresse estados também por texto, ícone ou forma. Para números animados, forneça o valor final ao leitor de tela. Use `aria-live="polite"` para alterações importantes.
+- [ ] Confira ordem de navegação, fechamento de diálogos e retorno do foco. A referência de foco é um contorno de 3 px em `#5e7391` com deslocamento de 3 px, voltado para dentro quando a borda recorta o controle.
+- [ ] Teste nomes longos, telas pequenas e movimento reduzido. Verifique se a textura preserva a leitura dos textos e se a navegação deixa o foco da pintura visível.
 
-Acrescente estes à checklist atual:
+## Arquivo de projeto
 
-- [ ] Valores de cor, tipografia, medidas e durações vêm dos tokens, sem números soltos.
-- [ ] Cada tela tem uma única peça sólida e nenhuma sombra pesada.
-- [ ] Estados, progresso e valores são legíveis sem depender da cor.
-- [ ] O contraste foi medido nos quatro períodos do dia.
-- [ ] Os textos seguem a voz do jogo e usam o mesmo nome para a mesma coisa.
-- [ ] Os gatos continuam visíveis logo abaixo da barra e da faixa de papel.
+<details>
+<summary>Protótipo histórico da barra superior</summary>
 
----
-
-## Apêndice: exemplo completo (barra superior)
-
-Código de referência da barra superior, em um único arquivo HTML. Serve para ver tudo funcionando junto (tokens, componentes e estados) e para copiar valores. Versão publicada: https://claude.ai/artifact/JrRvXTtFrPHQsPHQdFLsVd
-
-**Como ler este exemplo**
-
-- **Parte do produto:** o bloco `<header class="bar">`, o CSS da barra (de `.bar` até as regras de `@media`), o `<svg>` com o filtro `#wc` e o símbolo `#coin`, e as funções de JavaScript de estado (`setP`, `sprig`, `showCoins`, alternadores e salvar).
-- **Só demonstração:** o bloco `<main class="stage">` (cena, gatos de exemplo e botões de simulação) e o seletor de período, que no jogo vem da hora do aparelho. Os gatos em SVG são provisórios e devem ser trocados pelas ilustrações pintadas.
-- **Substitutas:** Newsreader e Nunito Sans no `<link>` e em `--serif` e `--sans`. A moeda e a janela do céu também podem ser trocadas por arte pintada, mantendo as medidas.
-- **Tela ligada:** o botão só alterna o estado visual. No jogo, ligue-o à API Wake Lock.
-- **Falha ao salvar:** não está implementada no exemplo (veja a seção de botão principal).
+O exemplo abaixo preserva o estudo original, com fontes provisórias, gatos esquemáticos e um relógio simplificado. Para desenvolver a interface atual, use as seções acima e os componentes em [main.tsx](src/main.tsx) e [HouseMap.tsx](src/HouseMap.tsx). A [demonstração externa](https://claude.ai/artifact/JrRvXTtFrPHQsPHQdFLsVd) também é histórica.
 
 ````html
 <!DOCTYPE html>
@@ -531,3 +394,5 @@ let tm;$("save").onclick=()=>{
 </body>
 </html>
 ````
+
+</details>

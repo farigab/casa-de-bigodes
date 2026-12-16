@@ -1,10 +1,12 @@
 # Revisão artística de Casa de Bigodes
 
+Este é o registro da revisão de dezembro de 2026. Para criar ou alterar arte, comece pelo [padrão visual vigente](DIRECAO-ARTISTICA.md). As medidas antigas nesta análise documentam problemas já corrigidos.
+
 ## O que guia o olhar
 
 Na visão geral, a primeira leitura precisa ser o gato e a ação que ele faz. Na segunda, o jogador deve perceber onde estão os objetos e as passagens. As flores, os livros e as manchas de tinta podem ficar para uma terceira olhada. A [direção de arte do projeto](DIRECAO-ARTISTICA.md) e os [tokens da interface](DIRECAO-ARTISTICA-TOKENS.md) orientaram as escolhas de cor, letra e escala.
 
-A [análise do Design Culture](https://designculture.com.br/a-bela-composicao-visual-do-game-child-of-light/) chama atenção para o encontro entre desenho simples e ambientes ricos em detalhes. Em Casa de Bigodes, a folhagem emoldura a casa pelas laterais e o piso fica livre para acompanhar a caminhada. A luz do quarto e a da cozinha vêm de fontes diferentes, mesmo quando o gato está na mesma posição da tela.
+A [análise do Design Culture](https://designculture.com.br/a-bela-composicao-visual-do-game-child-of-light/) chama atenção para o encontro entre desenho simples e ambientes ricos em detalhes. Em Casa de Bigodes, a folhagem emoldura a casa pelas laterais e o piso fica livre para acompanhar a caminhada. A luz no quarto e na cozinha muda com o ambiente, mesmo quando o gato ocupa a mesma posição na tela.
 
 [Nate Bauer](https://nabauer.com/archive/child-of-light-design-analysis) observou a moderação de cor em uma amostra de telas de *Child of Light*. O contraste aqui depende do assunto. O fundo tende ao azul, à sálvia e ao papel cru. O pelo da Canela, a pena que o jogador arrasta e a luz das janelas podem reter o calor do ocre e da terracota. Uma redução uniforme de saturação apagaria essas diferenças.
 
@@ -31,14 +33,23 @@ Nos [oito retratos](src/assets/retratos.webp), a folha passou de 1.774 × 887 pa
 
 As [21 cenas do álbum](src/assets/album-watercolor.png) passaram de recortes de 323 × 205 para 880 × 504 px. O sol da manhã e a luz de abajur têm temperaturas distintas. Azuis e verdes separam os planos e deixam o ocre para a pelagem e os pontos de luz. A prancha completa de 2.640 × 3.528 px fica no projeto. O navegador pede [as ilustrações em WebP](src/assets/album/) à medida que o jogador vê as cenas desbloqueadas. A lupa abre a mesma pintura em tamanho maior.
 
+## Como reconhecer uma regressão
+
+| Sintoma observado | Onde conferir | Correção aplicada |
+| --- | --- | --- |
+| O cenário perde nitidez ao abrir a casa | Compare as folhas e flores das margens com as do vale na mesma escala. | Cada propriedade recebeu uma imagem independente. |
+| O lugar perde o elemento que o identifica | Compare a prévia com a partida em 1.366 × 768 e em 390 × 844. | No Jardim da Lua, a lua e o reflexo foram reposicionados. O recorte da loja evita que os telhados cubram o astro. |
+| A silhueta parece correta em miniatura e estranha ao ampliar | Confira o rosto, as orelhas e a linha de movimento em [Salto de confiança](src/assets/album/memory-canela.webp). | A pintura recebeu uma segunda passagem para retirar uma forma que parecia uma terceira orelha. |
+| O título ou o comando de fechar cobre a pintura | Confira a ampliação com o celular em 568 × 320. | O diálogo reserva a altura do título e do comando antes de dimensionar a imagem. |
+
 ## As sete moradias
 
 | Moradia | Composição |
 | --- | --- |
 | Casa de Bigodes | Vale enevoado, pereira, cerejeira e flores claras nas margens. |
 | Refúgio na Árvore | Copa alta e encostas em sálvia. Hera acima da madeira. |
-| Ilha das Patinhas | Céu salmão, oceano, palmeiras e conchas. O farol do mapa continua em primeiro plano. |
-| Jardim da Lua | Ramos floridos e lago azulado. A lua pintada substitui a esfera que duplicava o astro. |
+| Ilha das Patinhas | Céu rosado, oceano, barco e conchas. O farol do mapa continua em primeiro plano. |
+| Jardim da Lua | Ramos floridos e lago azulado. A lua aparece uma única vez na pintura, à direita. |
 | Vila dos Bigodes | Beirais de terracota, trepadeiras e andorinhas em volta da praça. |
 | Estufa das Orquídeas | Vidro, verde diluído e folhas. Os arcos da estufa se destacam contra a bruma. |
 | Chalé da Neve | Galhos com neve, montanhas em azul e pequenos pontos quentes nas janelas. |

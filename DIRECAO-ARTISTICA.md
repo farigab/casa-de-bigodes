@@ -1,58 +1,76 @@
-# Direção artística
+# Direção artística de Casa de Bigodes
 
-Use este guia ao criar ilustrações, cenários, telas e animações para Casa de Bigodes. A identidade deve parecer uma história ilustrada em aquarela: íntima, luminosa, natural e acolhedora.
+**Este é o padrão visual do jogo inteiro.** Vale para pinturas, poses, animações, materiais 3D, interface, minijogos, capas e imagens de divulgação. Comece pela arte correspondente abaixo e compare o resultado no jogo. Se um protótipo, prompt antigo ou arquivo de estudo divergir deste guia, siga o guia e as pinturas vigentes.
 
-## Referência pictórica
+Casa de Bigodes deve parecer um conto de fadas doméstico pintado em aquarela. A primeira coisa que se percebe é o gato e o que ele está fazendo. Depois vêm a luz do ambiente, os móveis e as passagens. Os detalhes pequenos, como uma folha na janela ou o fio solto de uma almofada, recompensam um olhar mais demorado.
 
-Use *Child of Light* como referência de linguagem pictórica: aquarela em camadas, pigmento e papel visíveis, contornos desenhados à mão, luz difusa e ambientes que parecem páginas de um conto. A Ubisoft descreve o jogo como uma pintura interativa; essa ideia é uma referência de atmosfera e técnica, não um modelo para copiar personagens, cenários, composições ou elementos de interface. [Child of Light — Ubisoft](https://www.ubisoft.com/en-us/company/about-us/our-brands/child-of-light).
+## Referências que definem o acabamento
 
-Casa de Bigodes tem identidade própria. Traga essa abordagem para um pequeno lar de gatos: cenas cotidianas, afeto, curiosidade, plantas, móveis usados e luz que muda com o dia. Preserve o tom calmo e doméstico mesmo quando a cena for fantástica.
+[![Vale da Casa de Bigodes, com folhagem nas margens e névoa no centro](src/assets/vale.webp)](src/assets/vale.webp)
 
-## Princípios visuais
+**[O vale da casa inicial](src/assets/vale.webp) é a referência de qualidade para todos os mapas.** Preserve essa pintura ao criar outras moradias. Observe como os galhos próximos têm bordas definidas, as colinas distantes perdem contraste e o centro recebe a área de jogo. Cada nova paisagem deve ter identidade própria e o mesmo cuidado nas margens.
 
-| Elemento | Direção |
+| [Retratos dos moradores](src/assets/retratos.webp) | [Salto de confiança](src/assets/album/memory-canela.webp) |
 | --- | --- |
-| Cor | Use verdes de sálvia, creme, areia, terracota, rosa antigo e azuis de entardecer. Prefira cores misturadas e variações suaves às áreas muito saturadas. Reserve tons luminosos para sol, vaga-lumes, descobertas e momentos especiais. |
-| Pintura | Construa a imagem com lavagens sobrepostas, bordas orgânicas, textura de papel e pequenas variações de pigmento. Evite gradientes perfeitamente lisos como acabamento principal. |
-| Linha | Use contornos leves, desenho manual e detalhes seletivos. Nem toda forma precisa de um traço escuro uniforme; deixe cor, luz e silhueta definirem parte do volume. |
-| Luz | Crie profundidade com luz quente entrando por janelas, reflexos suaves e sombras coloridas. A iluminação pode dar destaque sem virar brilho forte ou efeito neon. |
-| Composição | Mantenha o gato e a ação fáceis de localizar. Combine áreas tranquilas com detalhes vegetais, objetos e camadas de fundo. Deixe espaço para respirar e para a decoração do jogador. |
-| Tipografia | Use a serifada do projeto em títulos e momentos narrativos. Use a sem serifa nos controles, instruções e informações de progresso. Priorize leitura rápida em telas pequenas. |
-| Forma | Prefira molduras, páginas, etiquetas e recortes com pequenas irregularidades. Evite transformar todos os elementos em caixas arredondadas iguais ou em cartões com sombra pesada. |
+| ![Oito gatos sentados com pelagens e silhuetas distintas](src/assets/retratos.webp) | ![Canela saltando nos braços de uma pessoa no jardim](src/assets/album/memory-canela.webp) |
+| Compare olhos, pelagem, proporções, bigodes e espaço entre silhuetas. | Compare o gesto, a luz no pelo e o fundo mais frio que destaca o salto. |
 
-## Interface
+| Para criar | Abra também | O que observar |
+| --- | --- | --- |
+| Cenário diurno ou noturno | [Refúgio na Árvore](src/assets/paisagens/refugio-na-arvore.webp) e [Jardim da Lua](src/assets/paisagens/jardim-da-lua.webp) | Profundidade em camadas, cor do ar e pontos de luz legíveis atrás dos controles. |
+| Lembrança | [Um raio só dela](src/assets/album/sun.webp) e [Ronrom compartilhado](src/assets/album/memory-nina.webp) | O mesmo gato em duas luzes e dois gestos. A ação precisa ser clara mesmo sem legenda. |
+| Móvel ou objeto | [Catálogo pintado](src/assets/furniture-watercolor.png) | Silhueta simples, material reconhecível, perspectiva coerente e sombra leve de contato. |
+| Conquista ou vinheta | [Guardados](src/assets/guardados.webp) e [Propriedades](src/assets/property-vignettes.png) | Uma pequena história que cabe no recorte. Preserve a leitura da atração principal. |
+| Brincadeira, minijogo ou capa | [Cômodos](src/assets/comodos.webp), [biblioteca](src/assets/arcade-watercolor.jpg) e [capa de compartilhamento](public/og-image.jpg) | Separe a área da ação dos elementos decorativos. Mantenha personagens, peças e controles fáceis de localizar. |
 
-- Dê prioridade à ilustração. Use uma cena ou vinheta pintada para contar o que está acontecendo; mantenha texto e controles como apoio.
-- Trate conquistas, lembranças e histórias como páginas de um caderno ilustrado. Use arte em aquarela em tamanho suficiente para que textura e gesto apareçam.
-- Integre indicadores ao mundo quando possível: uma trilha de folhas, pétalas, pontos bordados ou marcas de tinta pode mostrar progresso. Mantenha o valor e o estado legíveis sem depender apenas da cor ou da textura.
-- Use papel texturizado com moderação. Reserve bordas, ornamentos e manchas para áreas narrativas; não deixe que reduzam o contraste de botões ou textos.
-- Faça os elementos interativos parecerem tocáveis, mas não use ornamentos como substituto de rótulos, foco visível ou estados de seleção.
-- Em celular, preserve a ilustração e a ação principal; reduza ornamentos e textos antes de diminuir áreas de toque.
+A inspiração em *Child of Light* está na aquarela em camadas, no desenho delicado e na encenação dos livros ilustrados de contos de fadas. As personagens, os cenários e as composições de Casa de Bigodes são originais. A [análise da revisão](REVISAO-ARTISTICA.md) reúne as referências externas e explica as decisões.
 
-## Mundo, gatos e movimento
+## Como pintar
 
-- Dê a cada cômodo uma paleta e uma qualidade de luz próprias, mantendo a mesma linguagem de papel, pigmento e bordas suaves.
-- Faça os gatos continuarem reconhecíveis sobre fundos detalhados. Preserve silhueta, contraste e espaço ao redor do corpo durante caminhada, descanso e brincadeira.
-- Use movimento sutil: folhas balançando, poeira iluminada, luz oscilando devagar e pequenos gestos dos gatos. Reserve partículas brilhantes para acontecimentos especiais.
-- Evite movimentos rápidos ou repetitivos que concorram com a leitura e a interação. Respeite a configuração de movimento reduzido do sistema.
+| Elemento | Aplicação | Sinal de que precisa de ajuste |
+| --- | --- | --- |
+| Cor | Use sálvia, azul acinzentado, lavanda, areia e papel cru nos planos de fundo. Concentre ocre, terracota e rosa antigo no foco. | Laranja por toda a tela, verdes elétricos, sombras pretas ou uma névoa cinza que apaga todas as cores. |
+| Aquarela | Sobreponha lavagens translúcidas. Deixe aparecer o papel, bordas de pigmento acumulado e pequenos sangramentos. Varie a nitidez com a distância. | Superfície plástica, degradê liso, ruído uniforme ou filtro que desfoca olhos e bigodes. |
+| Desenho | Use traços finos e interrompidos em sépia ou na cor local. Deixe luz e sombra completar o contorno. | Contorno preto grosso, recorte branco em volta da figura ou hachuras que escondem a expressão. |
+| Luz | Defina a origem da luz e a hora. Use sombras coloridas e reflexos discretos. Reserve brilhos para sol, vaga-lumes e descobertas. | Brilho de metal, halo intenso, sombras duras ou o mesmo tom dourado em todas as lembranças. |
+| Composição | Dê ao gato uma silhueta limpa, com espaço na direção do olhar ou do salto. Desenhe folhas, tecidos e objetos próximos com mais detalhe. | A decoração compete com a ação, uma orelha coincide com uma moldura ou um controle cobre o ponto focal. |
 
-## Ilustrações novas
+## Regras por tipo de arte
 
-Ao produzir ou solicitar uma imagem, descreva o assunto e a ação primeiro. Depois indique a técnica e o clima: aquarela em papel granulado, formas desenhadas à mão, bordas pigmentadas, luz difusa e atmosfera de conto acolhedor. Defina também a composição, a proporção e o espaço livre necessário para a interface.
+### Mapas e cenários
 
-Use as imagens existentes como referência de paleta e acabamento, não como composição a repetir:
+- Para cada moradia, produza um panorama próprio em **2:1**, com pelo menos **1.774 × 887 px de detalhe nativo**. Entregue um WebP independente. Ampliar um recorte pequeno ou aplicar nitidez artificial não recupera o detalhe de uma pintura.
+- Na vista **Casa toda**, mantenha o miolo claro e de baixo contraste. Emoldure o tabuleiro com elementos do lugar. Confira a pintura com a casa, a barra de cômodos, o caderno e a navegação sobrepostos.
+- Ajuste o ponto de interesse por propriedade. Uma lua deve continuar redonda e visível na loja e durante a partida. Uma janela com vista deve mostrar a paisagem daquela moradia. Consulte [MAPAS.md](MAPAS.md) para a integração.
 
-- [Vinhetas de conquistas](src/assets/achievement-vignettes.png)
-- [Álbum em aquarela](src/assets/album-watercolor.png)
-- [Móveis pintados](src/assets/furniture-painted.png)
-- [Gatos pintados](src/assets/cats-new-painted.png)
+### Gatos, Mei e objetos
 
-Não peça uma cópia de *Child of Light* ou de uma obra específica. Traduza a referência em propriedades visuais gerais e mantenha gatos, objetos, cenários e composições originais de Casa de Bigodes.
+- Use [os retratos atuais](src/assets/retratos.webp) para preservar espécie, proporções, olhos, padrão da pelagem, cauda e expressão em todas as poses. Confira a identidade em movimento, na ficha, na adoção e no carregamento do modelo.
+- A folha dos oito retratos tem **4 colunas × 2 linhas**, com **672 × 672 px por gato** e transparência real. Mantenha as patas na mesma linha de apoio. Deixe folga para orelhas, bigodes e caudas. Teste em papel claro, fundo escuro e sobre a mancha da ficha.
+- Cada conjunto tem seu próprio recorte. Confira todos os quadros de cada ação, os gestos da Mei e os objetos alterados. Procure resíduos coloridos, bordas serrilhadas, invasão da célula vizinha e saltos de escala. Use o [inventário das artes](MAPA-ARTES-2D.md) para localizar os arquivos e mapeamentos.
+
+### Álbum, caderno e conquistas
+
+- Pinte o acontecimento descrito no [catálogo](src/catalog.ts). Antes de aprovar, confira personagem, objeto, ação e anatomia, incluindo patas, orelhas, cauda e mãos humanas. Varie a hora, o enquadramento e a luz entre lembranças.
+- Cada lembrança usa **880 × 504 px** em WebP, com uma imagem por identificador em [album/](src/assets/album/). A miniatura e a ampliação usam o mesmo arquivo. A [prancha de 21 pinturas](src/assets/album-watercolor.png) é a matriz de consulta e fica fora do pacote do jogo.
+- Mostre apenas o objeto fechado enquanto a cena estiver bloqueada. Verifique a revelação, a lupa, o título e o retorno do foco ao cartão. Evite qualquer faixa de uma cena vizinha.
+
+### Interface, 3D e movimento
+
+- Use papel creme, tinta verde escura, cantos levemente irregulares e hierarquia editorial. Use **Georgia** nos títulos e momentos narrativos e **Karla** nos comandos e textos de apoio. Consulte os [valores de cor, letra, contraste e movimento](DIRECAO-ARTISTICA-TOKENS.md).
+- Reserve a pintura detalhada para as ilustrações. CSS e SVG podem compor grão, manchas, molduras, símbolos e estados. Preserve as letras e os alvos de toque ao reduzir a tela.
+- No 3D, preserve o volume e a perspectiva. Use o [material de aquarela](src/watercolorMaterial.ts) e o [pigmento](src/assets/pigmento.webp) para aproximar a luz e a textura das pinturas. Confira a transição entre poses pintadas, modelo em aproximação e alternativa sem WebGL.
+- Use gestos curtos e naturais. O movimento ambiente deve deixar o gato e a ação fáceis de acompanhar. Respeite a preferência de movimento reduzido e mantenha os estados compreensíveis com a animação desligada.
 
 ## Antes de entregar
 
-- [ ] A cena parece pintada à mão, com textura e variação, sem perder a leitura dos gatos e das ações.
-- [ ] A paleta combina com o cômodo, o horário e o restante da casa.
-- [ ] Texto e controles permanecem legíveis sobre a arte em desktop e celular.
-- [ ] Ornamentos destacam a cena sem competir com navegação, progresso ou interação.
-- [ ] Movimento, foco visível, áreas de toque e movimento reduzido continuam funcionais.
+Aplique as verificações às peças afetadas. Se algo falhar, corrija a pintura, o recorte ou a integração no ponto de origem e repita a comparação.
+
+- [ ] Compare lado a lado com a referência desta página, em tamanho natural e na escala real do jogo. Identifique o assunto à primeira vista.
+- [ ] Inspecione cada peça e cada quadro alterado. Verifique anatomia, transparência, margens, nitidez e ausência de vazamento entre células.
+- [ ] Confira a tela com controles reais no computador e no celular. Como base, use 1.366 × 768 e 390 × 844. Para ampliações, inclua 568 × 320 na horizontal.
+- [ ] Verifique os horários que afetam a tela, o contraste, o foco por teclado e o movimento reduzido. Em mapas, confira a loja, a partida e o zoom. Em coleções, confira estados bloqueados e revelados.
+- [ ] Se a mudança atingir o jogo, execute `npm test` e `npm run build` na pasta `frontend`. Confira se a versão compilada carrega apenas os arquivos destinados ao jogo.
+- [ ] Registre a referência comparada e as vistas verificadas. Atualize o inventário quando um arquivo ou recorte mudar e os [prompts](PROMPTS-AQUARELA.md) quando houver nova geração.
+
+Uma mudança deliberada de direção deve atualizar este guia, as referências visuais e os documentos afetados na mesma revisão. Estudos antigos permanecem como histórico.

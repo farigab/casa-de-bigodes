@@ -1,5 +1,7 @@
 # Padrão de criação de mapas
 
+Aplique a [direção artística](DIRECAO-ARTISTICA.md) ao desenho, à pintura e aos materiais. Compare o acabamento com [o vale da casa inicial](src/assets/vale.webp) antes de definir a planta.
+
 Use as seis propriedades de 30 × 20 como referência para novos mapas. A Casa de Bigodes é a planta inicial, de 24 × 18, e tem modelo próprio. Para adicionar uma propriedade, siga o fluxo de `estatePlan` e `makeEstate`.
 
 ## Desenho e identidade
@@ -11,6 +13,22 @@ Escolha uma característica que mude o percurso dos gatos e outra que permita re
 - Varie a posição e a proporção dos ambientes, os acessos e a localização do quintal. Compare a planta com as existentes antes de detalhar o cenário.
 - Defina materiais de piso, cores, vegetação, arquitetura e duas atrações coerentes com o tema. Confira a composição com a decoração inicial de arranhador e almofada.
 - Use caminhos, marcas no piso e detalhes nas bordas para preencher áreas amplas. Reserve espaço para o jogador decorar. Se houver móveis fixos, registre a área que ocupam na navegação e deixe as passagens livres.
+
+## Paisagem de cada moradia
+
+A proporção da pintura é independente das dimensões da planta. O tabuleiro de 30 × 20 unidades fica sobre um panorama de **2:1**, com a resolução definida no [guia visual](DIRECAO-ARTISTICA.md). As sete pinturas atuais têm 1.774 × 887 px cada.
+
+| Moradia | Elemento a preservar no enquadramento |
+| --- | --- |
+| [Casa de Bigodes](src/assets/vale.webp) | Vale iluminado, galhos e flores nas margens. Preserve a imagem da casa inicial. |
+| [Refúgio na Árvore](src/assets/paisagens/refugio-na-arvore.webp) | Tronco e casa de pássaros à esquerda, com névoa entre as copas. |
+| [Ilha das Patinhas](src/assets/paisagens/ilha-das-patinhas.webp) | Barco no horizonte, conchas e vegetação da praia. Deixe o farol do tabuleiro em destaque. |
+| [Jardim da Lua](src/assets/paisagens/jardim-da-lua.webp) | Lua à direita, com reflexo no lago. Reserve espaço entre o astro, os telhados e a barra de cômodos. |
+| [Vila dos Bigodes](src/assets/paisagens/vila-dos-bigodes.webp) | Torre na encosta e telhas em terracota nas bordas. |
+| [Estufa das Orquídeas](src/assets/paisagens/estufa-das-orquideas.webp) | Arcos claros e orquídeas junto ao vidro. Preserve a leitura dos vasos do tabuleiro. |
+| [Chalé da Neve](src/assets/paisagens/chale-da-neve.webp) | Ramos nevados, frutos vermelhos e montanhas em planos azulados. |
+
+Crie uma pintura de borda a borda por propriedade. Deixe o centro livre para as ações e o mobiliário. Evite pintar no fundo uma segunda versão de um elemento já desenhado no mundo 3D. A antiga folha `lugares.webp` tinha apenas 724 × 362 px por cenário e fica fora do jogo.
 
 ## Planta e circulação
 
@@ -39,19 +57,23 @@ Confira a orientação da ponte em `makeEstate`. O Refúgio usa rampas ao longo 
 1. Em [properties.ts](src/properties.ts), escolha um ID estável e cadastre nome, preço, nível, bônus, cor, nomes das atrações e textos de atividade. A loja percorre `propertyIds` automaticamente. A progressão atual chega ao nível 5.
 2. Em [estatePlans.ts](src/estatePlans.ts), adicione a planta em `designs`. Confira as posições geradas por `buildPlan` e as dimensões de cada móvel em [house.ts](src/house.ts). Preserve o vínculo entre o ID de cada ponto e seu ambiente para manter os jogos salvos.
 3. Em [estateModels.ts](src/estateModels.ts), adicione a paleta e o cenário do tema. Revise os ramos condicionais para evitar herdar elementos de outro mapa. Use as coordenadas da planta para posicionar atrações e obstáculos. O renderizador atual desenha os obstáculos como divisórias ou canais. Se incluir mobiliário fixo, separe sua renderização dessas faixas e inclua suas colisões em [houseNavigation.ts](src/houseNavigation.ts) ou na lista de obstáculos da planta.
-4. Em [properties.css](src/properties.css), configure o fundo na prévia da loja e na tela principal. Em [houseWorld.ts](src/houseWorld.ts), confira o enquadramento, o foco por ambiente e as interações das atrações. Reutilize o arraste com encaixe destacado e confirmação de troca.
+4. Exporte o panorama em [src/assets/paisagens/](src/assets/paisagens/) e associe o ID ao WebP em [landscapes.ts](src/landscapes.ts). A casa inicial usa `vale.webp`. A partida em [main.tsx](src/main.tsx) e a loja em [PropertyShop.tsx](src/PropertyShop.tsx) recebem a pintura por `landscapeStyle`. A capa da faixa exclusiva herda o mesmo fundo da prévia.
+5. Defina `--focus` para o novo `data-property` em [styles.css](src/styles.css). Ajuste o ponto focal com `cover` para preservar proporções. Confira o recorte da loja em [properties.css](src/properties.css). As janelas com vista usam `landscapes[id]` em [estateModels.ts](src/estateModels.ts). O Jardim da Lua e o Chalé da Neve usam luz âmbar nas janelas.
+6. Em [houseWorld.ts](src/houseWorld.ts), confira o enquadramento, o foco por ambiente e as interações das atrações. Reutilize o arraste com encaixe destacado e a confirmação de troca. Atualize a tabela de paisagens e o [inventário](MAPA-ARTES-2D.md).
 
 ## Antes de entregar
 
-Na pasta `frontend`, execute os testes específicos e a compilação.
+Na pasta `frontend`, execute os testes e a compilação.
 
 ```sh
-node --experimental-strip-types --test src/furnitureUse.test.ts
+npm test
 npm run build
 ```
 
 Os testes percorrem as propriedades cadastradas. Verificam o espaçamento, as colisões e as rotas até os pontos de decoração e as atrações. Para uma propriedade nova, inclua também seu ID no teste de compra, mudança e recarga em [furnitureUse.test.ts](src/furnitureUse.test.ts).
 
+- [ ] Compare a pintura em tamanho real com o vale. Verifique se os detalhes das bordas continuam nítidos com a casa sobreposta e se o fundo mantém as proporções.
+- [ ] Confira dia e noite, janelas, pontos de interesse e capas musicais. Em tela estreita, preserve o elemento que identifica o lugar.
 - [ ] Compare a prévia da loja e o mapa jogável no computador e no celular, em **Casa toda** e com foco nos quatro ambientes.
 - [ ] Observe vários gatos atravessando as passagens com móveis instalados. Confira se nenhum atravessa obstáculos ou fica oculto atrás do cenário.
 - [ ] Teste as duas atrações, o arraste para um ponto livre, a confirmação e o cancelamento de uma troca.

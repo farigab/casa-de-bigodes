@@ -1,10 +1,39 @@
 # Pinturas de Casa de Bigodes
 
-O gerador de imagens integrado produziu as imagens. A conversão para WebP e JPEG foi local. Os caminhos abaixo apontam para os arquivos finais da aplicação. A folha de retratos usa o elenco existente como referência de identidade.
+## Para criar uma nova pintura
 
-## Pinturas em alta resolução
+Comece pela [direção artística](DIRECAO-ARTISTICA.md). Abra [o vale](src/assets/vale.webp) para comparar o acabamento e uma peça vigente do mesmo tipo para entender o enquadramento. Para os gatos, use [os oito retratos](src/assets/retratos.webp) como referência de identidade. Em uma lembrança, confira a ação em [catalog.ts](src/catalog.ts) e abra uma [cena individual](src/assets/album/home.webp).
 
-O gerador de imagens integrado usou [o vale da casa](src/assets/vale.webp) como referência de acabamento. Para o elenco e as lembranças, a primeira referência foi a versão anterior da respectiva folha. A segunda foi o vale. Cada seção traz o texto comum e os trechos variáveis na ordem em que foram usados. A montagem das folhas e a conversão para WebP foram feitas com Sharp.
+Substitua os campos entre chaves e descreva somente o que a pintura precisa mostrar. Se houver uma imagem de entrada, explique o que deve permanecer igual e o que precisa mudar.
+
+```text
+Crie uma ilustração original para Casa de Bigodes.
+Mostre {personagem ou lugar} durante {ação e momento do dia}.
+Preserve {identidade, pelagem, proporções ou motivo do lugar}.
+O olhar deve encontrar primeiro {foco}, depois {detalhes secundários}.
+Enquadre em {proporção e tamanho de destino}. Deixe {área} livre para {uso no jogo}.
+Use aquarela translúcida sobre papel de grão visível, bordas de pigmento,
+manchas irregulares, traços finos interrompidos e luz difusa de {origem}.
+Dê profundidade com planos frios em azul acinzentado e sálvia.
+Concentre o calor de {cor} em {foco}. Mantenha a leitura quando a arte for reduzida.
+Evite laranja generalizado, contornos pretos grossos, brilho plástico, neon,
+letras, marcas, molduras e controles incorporados à pintura.
+```
+
+| Peça | Complete o pedido com |
+| --- | --- |
+| Mapa | Uma única paisagem horizontal em 2:1, com pelo menos 1.774 × 887 px nativos. Pinte até as bordas. Concentre a vegetação e a arquitetura nas margens e considere a posição da barra de cômodos. |
+| Retrato | Fundo transparente, silhueta inteira, orelhas e cauda dentro da célula, olhos e marcas da pelagem fiéis, patas na linha de apoio. Reserve espaço para os bigodes na célula de 672 × 672 px. |
+| Lembrança | Um gesto claro em uma ilustração horizontal de 880 × 504 px. Preserve a anatomia de gatos e mãos. Varie a iluminação em relação às cenas próximas. |
+| Objeto ou vinheta | Indique o material, a perspectiva e o contorno que identificam o objeto em miniatura. Para uma folha, informe ordem, linhas, colunas e margens entre silhuetas. |
+
+Confira o arquivo gerado na escala original e dentro do jogo. O pedido de uma dimensão ao gerador não garante o tamanho do arquivo. Meça cada recorte antes da exportação e siga o [inventário técnico](MAPA-ARTES-2D.md). Para documentar uma nova pintura, anote a finalidade, as imagens de entrada, o pedido, os ajustes e o caminho do arquivo final.
+
+## Registro de geração
+
+O gerador de imagens integrado produziu as ilustrações abaixo. A conversão para WebP e JPEG foi local. Os textos de geração registram o processo da época. Para uma nova peça, use os arquivos vigentes indicados no início deste documento.
+
+A rodada de alta resolução usou [o vale da casa](src/assets/vale.webp) como referência de acabamento. Para o elenco e as lembranças, a primeira referência foi a versão anterior da respectiva folha. A segunda foi o vale. Cada seção traz o texto comum e os trechos variáveis na ordem em que foram usados. A montagem das folhas e a conversão para WebP foram feitas com Sharp.
 
 ### Seis panoramas
 
@@ -177,6 +206,8 @@ One precision correction to this watercolor painting for the album. Reproduce it
 
 ## Primeira rodada de pinturas
 
+Os estudos de retratos e de paisagens em uma só folha foram substituídos. Para essas duas categorias, use os exemplos em alta resolução acima.
+
 ### [jardim.webp](src/assets/jardim.webp)
 
 ```text
@@ -186,6 +217,9 @@ Top row, left to right: (1) a single mature airy twisted deciduous orchard tree 
 Bottom row, left to right: (4) one fir tree with snow-laden branches, (5) one low spreading rounded cluster of blue-green leaves, ferns, grasses and wild daisies with a few pale peach flowers, (6) one horizontal garland of trailing ivy and little cream pink roses cascading down from a pergola beam, just the foliage with no beam, no support.
 Real golden age storybook watercolor on softly grained paper INSIDE silhouettes only, authentic irregular transparent washes, cool shadow bleeds, visible brush texture and delicate lost and found fine pen lines; enchanting and lyrical, gentle and painterly, muted teal, grey sage, ochre, faded blush. No 3D, no cartoon geometry, no heavy stroke, no white edge, no matte, no extra marks, no text, no border, no outside background, true transparent PNG.
 ```
+
+<details>
+<summary>Estudos substituídos de retratos e mapas</summary>
 
 ### Estudo anterior dos retratos
 
@@ -207,6 +241,8 @@ Middle row left: a tranquil blue twilight lotus lake, small glowing moon high ri
 Bottom row left: misty pale aqua greenhouse garden, delicate iron arches overhead with lush leaves and little pink orchids framing the edges. Bottom row right: snowy fir branches and red berries at the edges, powder snow and mist hugging distant blue mountains under creamy sky.
 Traditional golden age fairy tale watercolor on cold press paper with lost and found sepia pen contours, wet-on-wet translucent washes, feathery layered brush marks, deliberate hand-painted detail and unmistakable watercolor granulation. Muted blue-greys, dusty sage, pale celadon, occasional accents of marigold light. Soft low saturation. No important foreground subjects, no people, no cats, no type or UI, no collage borders, no 3d, no neon.
 ```
+
+</details>
 
 ### [pigmento.webp](src/assets/pigmento.webp)
 
@@ -230,7 +266,7 @@ Style: charming old fairy tale book pen and watercolor miniature illustrations o
 
 ```text
 Use case: illustration-story
-Asset type: one ORIGINAL atlas of six hand-painted storybook still life miniatures for six unrevealed achievements in a cozy cat game. One single landscape image with a 3:2 aspect ratio. EXACTLY 2 equal columns and 3 equal rows, no gaps, all 6 panels wide landscape oriented. Perfect straight cuts at 50% horizontally and 33.33%, 66.66% vertically. No gutters, no borders, no framing lines. Scenes share subtle misty, silvery blue and light sage with creamy morning light and tiny warm accents. 
+Asset type: one ORIGINAL atlas of six hand-painted storybook still life miniatures for six unrevealed achievements in a cozy cat game. One single landscape image with a 3:2 aspect ratio. EXACTLY 2 equal columns and 3 equal rows, no gaps, all 6 panels wide landscape oriented. Perfect straight cuts at 50% horizontally and 33.33%, 66.66% vertically. No gutters, no borders, no framing lines. Scenes share subtle misty, silvery blue and light sage with creamy morning light and tiny warm accents.
 Every little scene centers on a CLOSED, mysterious keepsake held shut with a ribbon or a wax seal or clasp. Keep the entire subject in the middle 65% of its frame, space on all sides. Each composition seen in close-up. No letters or type, no logos, no people or cats. Subdued magical fairy-tale lighting.
 Row 1 left: a tiny cream drawstring pouch embroidered with a cat paw tied with a faded terracotta ribbon on a knitted ivory blanket by a window. Row 1 right: a thick closed sage linen photo album tied with a golden cord, dried little flowers sticking out of the pages, on a window seat.
 Row 2 left: two tiny blue and rose heart shaped lockets clasped shut, entwined with soft woven thread, on old lace. Row 2 right: a small wooden music box with a delicate golden clasp and tiny carved leaves, surrounded by dried flowers.
@@ -257,3 +293,28 @@ Vinheta horizontal 3 × 2 para uma lembrança fechada. Uma carta amarrada com ba
 ### [og-image.jpg](public/og-image.jpg)
 
 Ilustração panorâmica de compartilhamento de Casa de Bigodes. Em uma sala de campo com janela rendada, plantas, almofadas, livros e lâmpada acesa, um gato ruivo dorme enroscado e outros dois acompanham uma borboleta dourada. Um arco lateral dá para o jardim. Aquarela de livro de fábulas, pigmentos suaves, texturas de papel e pincel, contornos finos, luz âmbar sobre tons de sálvia, creme e azul acinzentado. Personagens importantes na região central do recorte de 1200 × 628. Sem texto, moldura ou logotipo.
+
+## Arquivo de estudos
+
+<details>
+<summary>Primeiras experiências da sala, caminhada e objetos</summary>
+
+Os pedidos abaixo foram preservados do README original para consulta histórica. As grades, a técnica e os tamanhos desses estudos já foram substituídos.
+
+A sala e a primeira folha de objetos correspondem a `legado/sala.webp` e `legado/sprites.webp` no histórico do Git.
+
+> Create a single polished landscape game environment illustration, stylized cozy indie cat interior, 3:2 aspect ratio. Frontal three-quarter view, looking slightly down, of an empty customizable vintage living room. It will be a full-width game board with six furniture slots overlaid separately. Large peaceful open warm honey oak plank floor occupies the BOTTOM 58% of the image, straight horizontal back wall/floor line around 42% from top. A large arched bay window is in the back wall left third and looks onto soft sage foliage and a blue spring sky, cream curtains, bright afternoon sunlight falling across the left floor. Muted sage green wainscoting, warm parchment walls, decorative small framed botanical print toward right, lush plants confined to extreme side edges. Clear playable floor from x=15% to x=85% and from y=45% to y=92%. No cats or play furniture, no rugs, no grid, no UI, no words, no borders. Beautiful crafted 2D painterly game art, soft gouache surface, fine wood grain and confident illustrative contours, spring interior atmosphere, crisp yet warm. Make the composition feel spacious and full-bleed.
+
+> Single transparent PNG sprite atlas, exact 3 columns by 2 rows, wide landscape 3:2. Six individual isolated game objects, each centered in its cell, huge transparent gutters, objects entirely inside their own cells (padding 12% of cell size on every side), no baselines touching. Top left: one small ginger orange striped shorthair cat, full body with curled tail, seated, green eyes, facing slightly right. Top center: one cream Siamese cat, full body with dark cocoa face/ears/legs/tail, blue eyes, seated facing slightly left. Top right: one jute scratching post with stacked wooden circular platforms and olive cushions, single tall object. Bottom left: one plump rounded green sage tufted pet cushion with piped edges, 3/4 angle. Bottom center: one honey wicker cat cave, open arched entrance with dark interior and cream blanket. Bottom right: one small terracotta reddish cat teaser toy with a little wood base and arching wire with feathers. Cozy hand-painted gouache video game prop art, 3/4 angle, warm soft light, clear readable silhouettes, gentle grounding shadows kept close to each object. No backgrounds, no walls, no room, no text, no paws or decorative elements, no borders.
+
+O estudo de caminhada e cochilo usou a primeira folha como entrada e ficou registrado como `legado/gatos-animados.webp`.
+
+> Create one new transparent 2D animation sprite sheet matching the two cat designs from the reference atlas. Exactly four equal columns and two equal rows, wide 2:1 canvas. The only subjects are the two illustrated cats, no objects. TOP ROW: orange striped shorthair Canela, green eyes. BOTTOM ROW: cream Siamese Nina with deep brown face mask, paws, tail and ears, blue eyes. In EACH row, left to right: (1) side-profile walk contact pose, far front paw forward; (2) passing walk pose, one bent front paw beneath shoulder; (3) opposite contact walk pose, near front paw far forward; (4) the same cat curled as a small oval, head tucked, eyes peacefully shut, asleep. Walking cats all face RIGHT, identical visible size and shape across the three frames, only legs and tail change subtly. Full bodies and tails, paws resting near 78% of each cell height, center each sprite in its cell and keep generous transparent gutters. Match the fine painted gouache texture, color and warm cozy game style of the reference. Completely transparent around each cat, no text, no grid, no floor, no cast shadows, no background, no furniture.
+
+A antiga folha do catálogo, `legado/catalogo.webp`, recebeu uma segunda passagem para ajustar a transparência.
+
+> Create a polished addon transparent PNG object sprite atlas for the reference cozy hand-painted cat game. Exactly 5 equal columns × 2 equal rows, landscape 5:2, 10 independent centered objects in ten square cells with wide transparent gutters. Row 1 left to right: full body very fluffy gray Maine Coon seated, short-haired black Bombay cat seated with gold eyes, fluffy white and gray pointed Ragdoll cat seated blue eyes, calico Japanese Bobtail full body seated with clear orange and black patches, low terracotta cat treat bowl with a few brown treats. Row 2 left to right: low horizontal wooden three-step climbing stairs, a curved blue fabric cat play tunnel with circular entrance, a rectangular sage rug with geometric cream weave, a compact rounded yellow food puzzle with several holes, low wide terracotta rectangular planter with cat grass. 3/4 perspective consistent with visual reference, paws/feet and base about 85% down each cell. Rich detailed painterly gouache, warm daylight with modest baked grounding shadows only. No UI, no text, no border, no backdrop, no additional elements. All alpha transparent outside the sprites. No objects cross between cells.
+
+> Clean up this exact 5 column by 2 row game sprite atlas for compositing into a room. Preserve the 10 objects, their order, the painted style and the 5:2 canvas. The four cats must stay recognizably gray fluffy Maine Coon, black Bombay, white-brown Ragdoll, and calico Japanese Bobtail. Main edit: remove the cloudy white translucent background from each sprite and remove cast shadows. Put every isolated object on 100 percent clean transparent alpha with crisp silhouettes and generous zero-alpha margins. No white haze, no white pixels outside the objects, no paper or texture under objects. Leave every object's full body inside the cell padding. Give each a pixel-clear independent silhouette so it can lay over a dark floor.
+
+</details>
