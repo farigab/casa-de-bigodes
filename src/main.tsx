@@ -20,7 +20,7 @@ import { areas, slotById, type AreaId, type HouseFeatureId, type HouseView } fro
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { CatModelPreview } from './CatModelPreview.tsx';
-import { worldBackdropAt } from './worldTime.ts';
+import { dayPhaseAt, worldBackdropAt } from './worldTime.ts';
 import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
 import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
@@ -116,10 +116,23 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   const remainingTime = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
 
   return <div className="sound-control" ref={control}>
-    <button type="button" ref={trigger} className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-controls="house-sound"
-      aria-haspopup="dialog" onClick={toggle}>
-      <span aria-hidden="true">♪</span>
-    </button>
+    <div className={`sound-control-actions${music ? ' is-playing' : ''}`}>
+      <button type="button" className="sound-toggle" aria-label={music ? 'Desligar música' : 'Ligar música'}
+        aria-pressed={music} onClick={audio.toggleMusic} title={music ? 'Desligar música' : 'Ligar música'}>
+        <span className="sound-note" aria-hidden="true">♫</span>
+        <span className="sound-label">Música {music ? 'ligada' : 'desligada'}</span>
+        <span className="sound-equalizer" aria-hidden="true"><i /><i /><i /><i /></span>
+      </button>
+      <button type="button" ref={trigger} className="sound-settings-toggle" aria-label="Configurações de som"
+        aria-expanded={open} aria-controls="house-sound" aria-haspopup="dialog" onClick={toggle}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 7h16M4 17h16M4 12h16" />
+          <circle cx="9" cy="7" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="11" cy="17" r="1.7" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+    </div>
     {open && <div className="sound-menu" id="house-sound" role="dialog" aria-labelledby="house-sound-title">
       <h2 id="house-sound-title">Som da casa</h2>
       <div className="sound-modes" role="group" aria-label="Modo de som">
@@ -388,8 +401,9 @@ function WakeLockControl({ onEnabledChange, onActivate }: {
     };
   }, [requestLock]);
 
-  const label = !supported ? 'Tela ativa indisponível neste navegador'
-    : enabled ? (active ? 'Tela ativa (Wake Lock em funcionamento)' : 'Tela ativa (Wake Lock aguardando a página ficar visível)') : 'Ativar tela ativa (Wake Lock)';
+  const label = !supported ? 'Manter tela ligada indisponível neste navegador'
+    : enabled ? (active ? 'Tela mantida ligada (Wake Lock ativo)' : 'Manter tela ligada (aguardando a página ficar visível)')
+      : 'Manter tela ligada';
   return <div className={`wake-lock-control${enabled && active ? ' is-active' : ''}`}>
     <button type="button" className="wake-lock-toggle"
       aria-label={label} aria-pressed={enabled} disabled={!supported}
@@ -402,7 +416,7 @@ function WakeLockControl({ onEnabledChange, onActivate }: {
         setEnabled(nextEnabled);
       }}>
       <Icon name="lock" />
-      <span>Tela ativa</span>
+      <span className="wake-lock-label">{enabled ? 'Tela mantida ligada' : 'Manter tela ligada'}</span>
     </button>
     {enabled && active && <span className="wake-lock-spark-field" aria-hidden="true">
       {wakeLockSparks.map((spark, index) => <motion.span key={index} className="wake-lock-spark"
@@ -1010,6 +1024,7 @@ function App() {
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const progress = houseProgress(game);
+  const day = dayPhaseAt(now);
   const seenLevel = useRef(progress.level);
   const seenAlbum = useRef(new Set(Object.keys(game.album)));
   const remaining = progress.next ? progress.next - progress.points : 0;
@@ -1298,6 +1313,7 @@ function App() {
       </div>
     </dialog>}
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
+      data-phase={day.phase}
       style={atHome ? { background: worldBackdropAt(now) } : undefined}>
       <header className="header">
         <div className="header-inner">
@@ -1309,12 +1325,19 @@ function App() {
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
               {atHome && !decorating && !panel && <div className="header-home-note">
-                <i aria-hidden="true" style={{ '--level-progress': `${progress.next ? (progress.points - progress.start) / (progress.next - progress.start) * 100 : 100}%` } as CSSProperties} />
-                <span><strong>Nível {progress.level}</strong> · {remaining ? remaining === 1 ? 'Falta 1 cena' : `Faltam ${remaining} cenas` : 'Nível máximo'}</span>
+                <span className="level-copy"><strong>Nível {progress.level}</strong><small>{remaining ? remaining === 1 ? 'Falta 1 cena' : `Faltam ${remaining} cenas` : 'Nível máximo'}</small></span>
+                <span className="scene-leaves" aria-hidden="true">
+                  {Array.from({ length: progress.next ? progress.next - progress.start : 0 }, (_, index) => {
+                    const complete = index < Math.max(0, progress.points - progress.start);
+                    return <svg key={index} className={complete ? 'is-complete' : ''} viewBox="0 0 20 20">
+                      <path d="M3 16C4 7 10 3 17 3c0 8-4 13-12 14M5 15l8-8" />
+                    </svg>;
+                  })}
+                </span>
               </div>}
               <div className="wallet">
                 <span className="coin" aria-hidden="true"><Icon name="paw" /></span>
-                <strong>{number.format(game.coins)} moedas</strong>
+                <strong>{number.format(game.coins)}</strong><span className="wallet-label">moedas</span>
                 {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
               </div>
             </div>}
@@ -1322,6 +1345,7 @@ function App() {
             <SoundControl audio={audio} />
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
+              <span className="account-avatar" aria-hidden="true">{(auth.user?.displayName || auth.user?.email || 'S').trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>
               <span className="account-full">{auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>
               <span className="account-short">{auth.user ? 'Conta' : auth.status === 'loading' ? '…' : 'Salvar'}</span>
             </button>
