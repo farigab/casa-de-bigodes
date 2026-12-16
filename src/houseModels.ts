@@ -323,6 +323,14 @@ export function makeFurniture(id: FurnitureId, m: Models) {
       for (const x of [-.18, .18]) for (const z of [-.18, .18]) box('#465147', x, .36, z, .05, .48, .05);
       box('#465147', 0, .57, 0, .53, .12, .53);
       m.ring(g, wood, .10, .024, 0, .7, 0);
+      const flame = m.orb(g, '#ffe6a6', 0, .32, 0, .12, .15, .12);
+      const lanternLight = new T.PointLight('#ffc76f', 2.8, 4.8, 2);
+      lanternLight.position.set(0, .34, 0);
+      g.add(lanternLight);
+      react = time => {
+        lanternLight.intensity = 2.8 + Math.sin(time * 8) * .18 + Math.sin(time * 13) * .08;
+        flame.scale.y = .15 * (1 + Math.sin(time * 10) * .06);
+      };
       break;
     case 'stool':
       for (const x of [-.24, .24]) for (const z of [-.23, .23]) box(wood, x, .27, z, .10, .52, .10);
