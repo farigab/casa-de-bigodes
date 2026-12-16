@@ -7,9 +7,9 @@ export type DayPhase = 'dawn' | 'morning' | 'afternoon' | 'dusk' | 'night' | 'la
 
 export const dayPhases: Record<DayPhase, { label: string; icon: string }> = {
   dawn: { label: 'Amanhecendo', icon: dawnIcon },
-  morning: { label: 'Sol da manhã', icon: sunIcon },
-  afternoon: { label: 'Sol da tarde', icon: sunIcon },
-  dusk: { label: 'Anoitecendo', icon: duskIcon },
+  morning: { label: 'Manhã', icon: sunIcon },
+  afternoon: { label: 'Tarde', icon: sunIcon },
+  dusk: { label: 'Entardecer', icon: duskIcon },
   night: { label: 'Noite', icon: nightIcon },
   'late-night': { label: 'Madrugada', icon: nightIcon },
 };

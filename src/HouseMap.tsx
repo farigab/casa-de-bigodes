@@ -30,8 +30,9 @@ function scaleZoom(zoom: number, factor: number) {
 
 export function HouseClock({ now }: { now: number }) {
   const day = dayPhaseAt(now);
-  return <div className="world-time" aria-label={`${day.label}, ${day.time}`}>
-    <img src={day.icon} alt="" width="32" height="32" /><strong>{day.label}</strong><time>{day.time}</time>
+  return <div className="world-time" role="img" aria-label={`${day.label}, ${day.time}`}>
+    <span className="sky-window"><img src={day.icon} alt="" width="32" height="32" /></span>
+    <span className="sky-copy" aria-hidden="true"><strong>{day.label}</strong><time>{day.time}</time></span>
   </div>;
 }
 

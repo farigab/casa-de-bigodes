@@ -48,6 +48,7 @@ const icons = {
   map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" /><circle cx="6" cy="10" r="1.2" /></>,
   game: <><path d="M7 8h10a4 4 0 0 1 3.8 5l-1 3.4a2.5 2.5 0 0 1-4.1 1.1L13.8 15h-3.6l-1.9 2.5a2.5 2.5 0 0 1-4.1-1.1l-1-3.4A4 4 0 0 1 7 8Z" /><path d="M7 10v4m-2-2h4m8-1h.1m2 2h.1" /></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
+  unlock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 7.4-2.1M12 15v2" /></>,
 };
 
 function Icon({ name }: { name: keyof typeof icons }) {
@@ -55,11 +56,10 @@ function Icon({ name }: { name: keyof typeof icons }) {
     strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
 }
 
-function HeaderLeafDivider() {
+function HeaderDottedDivider() {
   return <span className="header-tools-divider" aria-hidden="true">
-    <svg viewBox="0 0 28 36" fill="none">
-      <path d="M4 31C2 16 10 5 25 4c1 15-6 25-21 27Z" fill="#a2b18a" stroke="#78886c" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M5 30C10 22 16 15 23 7M10 22l-1-7m7 .5 5-1" stroke="#657b5b" strokeWidth="1.1" strokeLinecap="round" />
+    <svg viewBox="0 0 12 34" fill="none">
+      <path d="M6 2C3 7 9 11 6 16s3 8 0 16" stroke="#82755f" strokeWidth="1.7" strokeLinecap="round" strokeDasharray="1 3.5" />
     </svg>
   </span>;
 }
@@ -131,6 +131,7 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
         <span className="sound-note" aria-hidden="true">♫</span>
         <span className="sound-label">Música {music ? 'ligada' : 'desligada'}</span>
         <span className="sound-equalizer" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className={`ribbon-dot${music ? ' is-on' : ''}`} aria-hidden="true" />
       </button>
       <button type="button" ref={trigger} className="sound-settings-toggle" aria-label="Configurações de som"
         aria-expanded={open} aria-controls="house-sound" aria-haspopup="dialog" onClick={toggle}>
@@ -424,8 +425,9 @@ function WakeLockControl({ onEnabledChange, onActivate }: {
         if (!enabled) { void requestLock(true); onActivate(); }
         setEnabled(nextEnabled);
       }}>
-      <Icon name="lock" />
+      <Icon name={enabled ? 'lock' : 'unlock'} />
       <span className="wake-lock-label">{enabled ? 'Tela mantida ligada' : 'Manter tela ligada'}</span>
+      <span className={`ribbon-dot${enabled ? ' is-on' : ''}`} aria-hidden="true" />
     </button>
     {enabled && active && <span className="wake-lock-spark-field" aria-hidden="true">
       {wakeLockPetals.map((petal, index) => <motion.span key={index} className="wake-lock-petal"
@@ -518,11 +520,12 @@ function Wallet({ coins, announceRewards }: { coins: number; announceRewards: bo
         </svg>
       </span>
       <span className="wallet-copy" aria-hidden="true">
-        <strong className="wallet-amount">{number.format(displayedCoins)}</strong>
+        <span className="wallet-number-stack"><strong className="wallet-amount">{number.format(displayedCoins)}</strong>
+          <svg className="wallet-ink-stroke" viewBox="0 0 180 8" preserveAspectRatio="none">
+            <path d="M1 5.3C14 3.4 21 2.1 34 4S54 6.8 68 4.7 90 2.4 104 4.4s23 3.2 37 .6 24-3 38-2.5" />
+          </svg>
+        </span>
         <span className="wallet-label">moedas</span>
-        <svg className="wallet-ink-stroke" viewBox="0 0 180 8" preserveAspectRatio="none">
-          <path d="M1 5.3C14 3.4 21 2.1 34 4S54 6.8 68 4.7 90 2.4 104 4.4s23 3.2 37 .6 24-3 38-2.5" />
-        </svg>
       </span>
     </div>
     <span className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</span>
@@ -1113,13 +1116,18 @@ function App() {
   const [interacting, setInteracting] = useState<CatId | null>(null);
   const [skillGain, setSkillGain] = useState<number>();
   const [levelUp, setLevelUp] = useState<number | null>(null);
+  const [poppingLeaf, setPoppingLeaf] = useState<number | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [saveAnnouncement, setSaveAnnouncement] = useState('');
   const progress = houseProgress(game);
   const day = dayPhaseAt(now);
   const seenLevel = useRef(progress.level);
   const seenAlbum = useRef(new Set(Object.keys(game.album)));
+  const previousCloudStatus = useRef(cloudStatus);
   const remaining = progress.next ? progress.next - progress.points : 0;
+  const sceneTotal = progress.next ? progress.next - progress.start : 0;
+  const scenesDone = Math.max(0, progress.points - progress.start);
   const selectedSlot = selected ? findItem(game.layout, selected) : undefined;
   const purchaseItem = pendingPurchase ? furniture[pendingPurchase] : null;
   const starterItems: FurnitureId[] = ['toy', 'scratcher', 'pillow', 'bed', 'cardboard', 'yarn'];
@@ -1151,10 +1159,32 @@ function App() {
   }, [game]);
 
   useEffect(() => {
+    const previous = previousCloudStatus.current;
+    previousCloudStatus.current = cloudStatus;
+    if (saveFailed) {
+      setSaveAnnouncement('Não foi possível salvar. Tentar de novo.');
+      return;
+    }
+    if (previous === 'saving' && cloudStatus === 'saved') {
+      setSaveAnnouncement('Progresso salvo.');
+      const timeout = window.setTimeout(() => setSaveAnnouncement(''), 2400);
+      return () => window.clearTimeout(timeout);
+    }
+    if (previous !== cloudStatus) setSaveAnnouncement('');
+  }, [cloudStatus, saveFailed]);
+
+  useEffect(() => {
     const previous = seenAlbum.current;
     const discovered = sceneIds.some(id => game.album[id] !== undefined && !previous.has(id));
     seenAlbum.current = new Set(Object.keys(game.album));
-    if (discovered) audio.play('achievement');
+    if (!discovered) return;
+    audio.play('achievement');
+    const currentProgress = houseProgress(game);
+    const completed = currentProgress.points - currentProgress.start;
+    if (completed <= 0) return;
+    setPoppingLeaf(completed - 1);
+    const timeout = window.setTimeout(() => setPoppingLeaf(null), 700);
+    return () => window.clearTimeout(timeout);
   }, [game.album]);
 
   useEffect(() => {
@@ -1416,32 +1446,51 @@ function App() {
           {showClockInHeader && <HouseClock now={now} />}
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
-              {atHome && !decorating && !panel && <div className="header-home-note">
-                <span className="level-copy"><strong>Nível {progress.level}</strong><small>{remaining ? remaining === 1 ? 'Falta 1 cena' : `Faltam ${remaining} cenas` : 'Nível máximo'}</small></span>
-                <span className="scene-leaves" aria-hidden="true">
-                  {Array.from({ length: progress.next ? progress.next - progress.start : 0 }, (_, index) => {
-                    const complete = index < Math.max(0, progress.points - progress.start);
-                    return <svg key={index} className={complete ? 'is-complete' : ''} viewBox="0 0 20 20">
-                      <path d="M3 16C4 7 10 3 17 3c0 8-4 13-12 14M5 15l8-8" />
-                    </svg>;
+              {atHome && !decorating && !panel && <div className="header-home-note" role="img"
+                aria-label={`Nível ${progress.level}, ${scenesDone} de ${sceneTotal} cenas${remaining ? `, faltam ${remaining}` : ', nível máximo'}`}>
+                <span className="level-copy" aria-hidden="true"><strong>Nível {progress.level}</strong>
+                  <small>{remaining ? `Faltam ${remaining} ${remaining === 1 ? 'cena' : 'cenas'}` : 'Nível máximo'}</small></span>
+                <svg className="scene-sprig" viewBox="0 0 150 34" aria-hidden="true">
+                  <path className="scene-stem" d="M3 19C30 12 52 24 80 17S124 13 147 18" />
+                  {Array.from({ length: sceneTotal }, (_, index) => {
+                    const step = sceneTotal > 1 ? 134 / (sceneTotal - 1) : 0;
+                    const x = 8 + index * step;
+                    const y = 18 + 2.2 * Math.sin(index * .9);
+                    const complete = index < scenesDone;
+                    const flipped = index % 2 !== 0;
+                    return <g key={index} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) ${flipped ? 'scale(1 -1) rotate(-28)' : 'rotate(-28)'}`}>
+                      <path className={`scene-leaf${complete ? ' is-complete' : ''}${poppingLeaf === index ? ' is-popping' : ''}`}
+                        d="M0 0C2 -9 10 -12 16 -10C15 -3 8 3 0 0Z" />
+                      {complete && <path className="scene-leaf-vein" d="M2 -2C6 -4 10 -6 13 -8" />}
+                    </g>;
                   })}
-                </span>
+                </svg>
               </div>}
               <div className="wallet-group">
                 <Wallet coins={game.coins} announceRewards={cloudStatus !== 'loading'} />
                 {decorating && <span className="wallet-layout-count">{Object.keys(game.layout).length} de {slots.length} lugares</span>}
               </div>
             </div>}
-            {(atHome || screen === 'catalog' || screen === 'properties') && <HeaderLeafDivider />}
-            <WakeLockControl onEnabledChange={setWakeLockEnabled} onActivate={() => audio.play('move')} />
-            <SoundControl audio={audio} />
-            {(atHome || screen === 'catalog' || screen === 'properties') && <HeaderLeafDivider />}
-            <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
-              title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
-              <span className="account-avatar" aria-hidden="true">{(auth.user?.displayName || auth.user?.email || 'S').trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>
+            {(atHome || screen === 'catalog' || screen === 'properties') && <HeaderDottedDivider />}
+            <div className="control-ribbon">
+              <WakeLockControl onEnabledChange={setWakeLockEnabled} onActivate={() => audio.play('move')} />
+              <SoundControl audio={audio} />
+            </div>
+            {(atHome || screen === 'catalog' || screen === 'properties') && <HeaderDottedDivider />}
+            <button type="button" className="account-button save-cta" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
+              data-dirty={saveFailed || cloudStatus === 'saving' || cloudStatus === 'error'}
+              aria-label={saveFailed || cloudStatus === 'saving' || cloudStatus === 'error'
+                ? 'Salvar progresso, há alterações não salvas' : auth.user ? `Sua conta, ${auth.user.displayName || auth.user.email}` : 'Salvar progresso'}
+              title={saveFailed || cloudStatus === 'error' ? 'O salvamento falhou. Abra sua conta para verificar a sincronização.' : auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
+              {auth.user ? <span className="account-avatar" aria-hidden="true">{(auth.user.displayName || auth.user.email).trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>
+                : <svg className="save-progress-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8V4M8 21v-7h8v7" /><path d="m10 17 2 2 4-4" />
+                </svg>}
               <span className="account-full">{auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>
               <span className="account-short">{auth.user ? 'Conta' : auth.status === 'loading' ? '…' : 'Salvar'}</span>
+              <span className="save-ink" aria-hidden="true" />
             </button>
+            <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{saveAnnouncement}</span>
           </div>
         </div>
       </header>
