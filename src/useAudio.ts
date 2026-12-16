@@ -103,6 +103,9 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
   const meowAudio = new Audio('/sounds/cat-meow.mp3');
   meowAudio.preload = 'auto';
   const meowSource = context.createMediaElementSource(meowAudio);
+  const achievementAudio = new Audio('/sounds/unlock-achievments.mp3');
+  achievementAudio.preload = 'auto';
+  const achievementSource = context.createMediaElementSource(achievementAudio);
   const purrBuffer = fetch('/sounds/cat-purring.mp3')
     .then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error('Purr audio unavailable')))
     .then(data => context.decodeAudioData(data))
@@ -113,6 +116,7 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
   catVoices.gain.value = .7;
   catVoices.connect(master);
   meowSource.connect(catVoices);
+  achievementSource.connect(effects);
   master.connect(context.destination);
   let trackIndex = 0;
   let tracks = initialTracks;
@@ -180,10 +184,14 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
     },
     setMusicVolume(volume: number) { backgroundMusic.volume = volume * .55; },
     play(effect: SoundEffect) {
+      if (effect === 'achievement') {
+        achievementAudio.currentTime = 0;
+        void achievementAudio.play().catch(() => {});
+        return;
+      }
       const now = context.currentTime + .012;
-      const notesByEffect: Record<SoundEffect, number[]> = {
+      const notesByEffect: Record<Exclude<SoundEffect, 'achievement'>, number[]> = {
         move: [392, 523.25], adopt: [523.25, 659.25, 783.99], reward: [659.25, 783.99],
-        achievement: [587.33, 739.99, 880, 1174.66],
       };
       notesByEffect[effect].forEach((pitch, index) => tone(context, effects, pitch, now + index * .085, .24, .23, index ? 'sine' : 'triangle'));
     },
@@ -246,6 +254,7 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
       backgroundMusic.removeEventListener('ended', advanceWhenEnded);
       backgroundMusic.pause();
       meowAudio.pause();
+      achievementAudio.pause();
     },
   };
 }

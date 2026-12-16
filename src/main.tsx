@@ -1108,10 +1108,17 @@ function App() {
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
+  const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: Array<{ kind: 'achievement' | 'album' | 'place'; title: string }> } | null>(null);
   const progress = houseProgress(game);
   const day = dayPhaseAt(now);
   const seenLevel = useRef(progress.level);
-  const seenAlbum = useRef(new Set(Object.keys(game.album)));
+  const seenUnlocks = useRef<{
+    album: Set<string>;
+    places: Set<string>;
+    achievements: Set<string>;
+  } | null>(null);
+  const unlockTrackingReady = useRef(false);
+  const unlockNoticeSerial = useRef(0);
   const previousCloudStatus = useRef(cloudStatus);
   const remaining = progress.next ? progress.next - progress.points : 0;
   const sceneTotal = progress.next ? progress.next - progress.start : sceneIds.length;
@@ -1162,18 +1169,55 @@ function App() {
   }, [cloudStatus, saveFailed]);
 
   useEffect(() => {
-    const previous = seenAlbum.current;
-    const discovered = sceneIds.some(id => game.album[id] !== undefined && !previous.has(id));
-    seenAlbum.current = new Set(Object.keys(game.album));
-    if (!discovered) return;
+    const current = {
+      album: new Set(Object.keys(game.album)),
+      places: new Set(propertyIds.flatMap(property => propertyMemoryFeatures
+        .filter(feature => game.propertyMemories?.[property]?.[feature] !== undefined)
+        .map(feature => `${property}:${feature}`))),
+      achievements: new Set(gameAchievements(game).filter(item => item.complete).map(item => item.id)),
+    };
+    const previous = seenUnlocks.current;
+    seenUnlocks.current = current;
+    // Cloud hydration replaces the local snapshot; it should not replay old discoveries.
+    if (cloudStatus === 'loading') {
+      unlockTrackingReady.current = false;
+      return;
+    }
+    if (!previous || !unlockTrackingReady.current) {
+      unlockTrackingReady.current = true;
+      return;
+    }
+
+    const newScenes = sceneIds.filter(id => current.album.has(id) && !previous.album.has(id));
+    const newPlaces = [...current.places].filter(id => !previous.places.has(id));
+    const newAchievements = gameAchievements(game).filter(item => item.complete && !previous.achievements.has(item.id));
+    const items: Array<{ kind: 'achievement' | 'album' | 'place'; title: string }> = [
+      ...newScenes.map(id => ({ kind: 'album' as const, title: scenes[id].title })),
+      ...newPlaces.map(key => {
+        const [property, feature] = key.split(':') as [typeof propertyIds[number], typeof propertyMemoryFeatures[number]];
+        return { kind: 'place' as const, title: `${properties[property][feature]} · ${properties[property].name}` };
+      }),
+      ...newAchievements.map(item => ({ kind: 'achievement' as const, title: item.title })),
+    ];
+    if (!items.length) return;
+
     audio.play('achievement');
+    unlockNoticeSerial.current += 1;
+    setUnlockNotice({ id: unlockNoticeSerial.current, items });
     const currentProgress = houseProgress(game);
     const completed = currentProgress.points - currentProgress.start;
-    if (completed <= 0) return;
-    setPoppingLeaf(completed - 1);
-    const timeout = window.setTimeout(() => setPoppingLeaf(null), 700);
+    if (newScenes.length && completed > 0) {
+      setPoppingLeaf(completed - 1);
+      const timeout = window.setTimeout(() => setPoppingLeaf(null), 700);
+      return () => window.clearTimeout(timeout);
+    }
+  }, [game, cloudStatus]);
+
+  useEffect(() => {
+    if (!unlockNotice) return;
+    const timeout = window.setTimeout(() => setUnlockNotice(null), 6000);
     return () => window.clearTimeout(timeout);
-  }, [game.album]);
+  }, [unlockNotice]);
 
   useEffect(() => {
     if (!furnitureRequest) return;
@@ -1308,7 +1352,6 @@ function App() {
     const property = currentProperty(game);
     if (game.propertyMemories?.[property]?.[feature] !== undefined) return;
     if (await dispatch({ type: 'visit-feature', property, feature })) {
-      audio.play('achievement');
       setFeedback({ at: Date.now(), text: `${properties[property][feature]} entrou no álbum de lugares.` });
     }
   }
@@ -1492,6 +1535,15 @@ function App() {
         </div>
       </header>
       {wakeLockEnabled && <WakeLockChase cats={game.residents.map(id => catAppearance(game, id))} />}
+    {unlockNotice && <aside key={unlockNotice.id} className="unlock-notice" role="status" aria-live="polite" aria-atomic="true">
+      <span className="unlock-notice-mark" aria-hidden="true">✦</span>
+      <div><strong>{unlockNotice.items.length === 1
+        ? unlockNotice.items[0].kind === 'achievement' ? 'Conquista desbloqueada' : unlockNotice.items[0].kind === 'place' ? 'Novo lugar no álbum' : 'Nova lembrança no álbum'
+        : `${unlockNotice.items.length} novidades no caderno`}</strong>
+        <ul>{unlockNotice.items.map((item, index) => <li key={`${item.kind}-${item.title}-${index}`}>{item.title}</li>)}</ul>
+      </div>
+      <button type="button" aria-label="Fechar aviso" onClick={() => setUnlockNotice(null)}>×</button>
+    </aside>}
 
       <main className={atHome ? 'main--home' : 'main--collection'}>
         {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}

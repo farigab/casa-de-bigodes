@@ -3030,3 +3030,40 @@ dialog.coin-gift {
   .litter-current-heading { align-items: start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { .kitten-portrait { transition: none; } }
+.unlock-notice {
+  position: fixed;
+  z-index: 95;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 28px;
+  align-items: start;
+  gap: 10px;
+  width: min(420px, calc(100vw - 28px));
+  padding: 13px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 18px 21px 17px 20px;
+  color: var(--green);
+  background: var(--paper);
+  box-shadow: 0 8px 24px var(--paper-shadow);
+  animation: unlock-notice-in .32s ease-out both;
+  transform: translateX(-50%);
+}
+.unlock-notice-mark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  color: #765c24;
+  background: #eee3c4;
+  font-size: 19px;
+}
+.unlock-notice strong { display: block; font: 400 17px/1.2 var(--serif); }
+.unlock-notice ul { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; color: var(--muted); font-size: 13px; line-height: 1.35; list-style: none; }
+.unlock-notice button { width: 28px; height: 28px; border: 0; border-radius: 50%; color: var(--muted); background: transparent; font-size: 21px; line-height: 1; }
+.unlock-notice button:hover { background: var(--soft-green); }
+@keyframes unlock-notice-in { from { opacity: 0; translate: 0 -7px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .unlock-notice { animation: none; }
+}
