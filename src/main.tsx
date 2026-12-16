@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type SyntheticEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import {
@@ -84,10 +84,13 @@ function useDisclosure() {
 function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   const { open, control, trigger, toggle } = useDisclosure();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [tracksOpen, setTracksOpen] = useState(false);
+  const [playback, setPlayback] = useState(audio.getPlaybackProgress);
   const { music, effects, musicVolume, catVolume } = audio.settings;
-  const mode = effects ? (music ? 'all' : 'cats') : music ? null : 'silent';
+  const mode: SoundMode = music ? effects ? 'all' : 'music' : effects ? 'cats' : 'silent';
   const modes: { id: SoundMode; label: string }[] = [
-    { id: 'all', label: 'Tudo' }, { id: 'cats', label: 'Só gatos' }, { id: 'silent', label: 'Silêncio' },
+    { id: 'all', label: 'Tudo' }, { id: 'music', label: 'Só música' },
+    { id: 'cats', label: 'Só gatos' }, { id: 'silent', label: 'Silêncio' },
   ];
 
   useEffect(() => {
@@ -96,6 +99,21 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
     if (music) void video.play().catch(() => {});
     else video.pause();
   }, [music, audio.currentTrack.src, open]);
+
+  useEffect(() => {
+    function updatePlayback() {
+      const next = audio.getPlaybackProgress();
+      setPlayback(previous => Math.floor(previous.currentTime) === Math.floor(next.currentTime) &&
+        previous.duration === next.duration ? previous : next);
+    }
+    updatePlayback();
+    const timer = window.setInterval(updatePlayback, 1000);
+    return () => window.clearInterval(timer);
+  }, [audio.getPlaybackProgress]);
+
+  const progressPercent = playback.duration > 0 ? Math.min(100, playback.currentTime / playback.duration * 100) : 0;
+  const remainingSeconds = Math.max(0, Math.ceil(playback.duration - playback.currentTime));
+  const remainingTime = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
 
   return <div className="sound-control" ref={control}>
     <button type="button" ref={trigger} className="sound-toggle" aria-label="Configurações de som" aria-expanded={open} aria-controls="house-sound"
@@ -108,23 +126,50 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
         {modes.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => audio.setMode(id)}>{label}</button>)}
       </div>
       <div className="sound-now-playing" aria-live="polite">
+        <video
+          ref={videoRef}
+          key={audio.currentTrack.src}
+          className="sound-video"
+          src={audio.currentTrack.src}
+          muted
+          loop
+          playsInline
+          aria-label={`Capa em vídeo da faixa ${audio.currentTrack.title}`}
+        />
         <div>
           <small>{music ? 'TOCANDO AGORA' : 'FAIXA SELECIONADA'}</small>
-          <strong>{audio.currentTrack.title}</strong>
+          <div className="sound-track-marquee is-moving" aria-label={audio.currentTrack.title}>
+            <span><strong>{audio.currentTrack.title}</strong><strong aria-hidden="true">{audio.currentTrack.title}</strong></span>
+          </div>
           <span>Faixa {audio.currentTrack.index + 1} de {audio.currentTrack.total}</span>
+          <div className="sound-progress-row">
+            <div className="sound-progress" role="progressbar" aria-label="Progresso da faixa"
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progressPercent)}>
+              <span style={{ width: `${progressPercent}%` }} />
+            </div>
+            <small aria-label={`${remainingTime} restantes`}>−{remainingTime}</small>
+          </div>
         </div>
-        <button type="button" onClick={audio.skipTrack} aria-label="Pular para a próxima música">Próxima <span aria-hidden="true">›</span></button>
+        <div className="sound-player-controls" role="group" aria-label="Controles do player de música">
+          <button type="button" onClick={audio.previousTrack} aria-label="Tocar música anterior" title="Anterior">⏮</button>
+          <button type="button" className="sound-player-toggle" onClick={audio.toggleMusic}
+            aria-label={music ? 'Pausar música' : 'Tocar música'} title={music ? 'Pausar' : 'Tocar'}>
+            {music ? 'Ⅱ' : '▶'}
+          </button>
+          <button type="button" onClick={audio.skipTrack} aria-label="Tocar próxima música" title="Próxima">⏭</button>
+        </div>
       </div>
-      <video
-        ref={videoRef}
-        key={audio.currentTrack.src}
-        className="sound-video"
-        src={audio.currentTrack.src}
-        muted
-        loop
-        playsInline
-        aria-label={`Vídeo da faixa ${audio.currentTrack.title}`}
-      />
+      <div className="sound-track-picker">
+        <button type="button" className="sound-track-picker-toggle" aria-expanded={tracksOpen}
+          aria-controls="sound-track-list" onClick={() => setTracksOpen(value => !value)}>
+          <span className="sound-track-picker-label"><i aria-hidden="true">♫</i>Escolha uma faixa</span>
+          <span className="sound-track-picker-meta">{audio.tracks.length} faixas<i aria-hidden="true" /></span>
+        </button>
+        {tracksOpen && <div className="sound-track-list" id="sound-track-list" role="group" aria-label="Faixas de música">
+          {audio.tracks.map((track, index) => <SoundTrackCard key={track.src} track={track} index={index}
+            selected={index === audio.currentTrack.index} onSelect={() => audio.selectTrack(index)} />)}
+        </div>}
+      </div>
       <label className="sound-volume">
         <span><strong>Música</strong><span aria-hidden="true">{Math.round(musicVolume * 100)}%</span></span>
         <input type="range" min="0" max="100" value={Math.round(musicVolume * 100)}
@@ -137,6 +182,55 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
       </label>
     </div>}
   </div>;
+}
+
+function SoundTrackCard({ track, index, selected, onSelect }: {
+  track: ReturnType<typeof useAudio>['tracks'][number]; index: number; selected: boolean; onSelect: () => void;
+}) {
+  const card = useRef<HTMLButtonElement>(null);
+  const [previewReady, setPreviewReady] = useState(false);
+
+  useEffect(() => {
+    const button = card.current;
+    const video = button?.querySelector('video');
+    if (!button || !video) return;
+    const loadPreview = () => {
+      video.src = track.src;
+      video.preload = 'metadata';
+      video.load();
+    };
+    if (!('IntersectionObserver' in window)) {
+      loadPreview();
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      loadPreview();
+      observer.disconnect();
+    }, { rootMargin: '100px' });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [track.src]);
+
+  function showPreviewFrame(event: SyntheticEvent<HTMLVideoElement>) {
+    const video = event.currentTarget;
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = Math.min(1.25, video.duration * .15);
+    }
+  }
+
+  return <button ref={card} type="button" className="sound-track-card" data-tone={index % 6}
+    aria-pressed={selected}
+    aria-label={`Selecionar ${track.title}${track.property ? `, exclusiva de ${properties[track.property].name}` : ', faixa geral'}`}
+    onClick={onSelect}>
+    <span className={`sound-track-art${previewReady ? ' is-ready' : ''}`} aria-hidden="true">
+      <span>♫</span>
+      <video muted playsInline preload="none" tabIndex={-1} onLoadedMetadata={showPreviewFrame}
+        onSeeked={() => setPreviewReady(true)} onLoadedData={() => setPreviewReady(true)} />
+    </span>
+    <strong>{track.title}</strong>
+    <small>{track.property ? properties[track.property].name : 'Faixa geral'}</small>
+  </button>;
 }
 
 const wakeLockSparks = [
@@ -887,7 +981,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
 function App() {
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
-  const audio = useAudio();
+  const audio = useAudio(currentProperty(game));
   const [wakeLockEnabled, setWakeLockEnabled] = useState(false);
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties'>('house');
   const swapDialog = useRef<HTMLDialogElement>(null);
@@ -1222,7 +1316,7 @@ function App() {
               </div>
             </div>}
             <WakeLockControl onEnabledChange={setWakeLockEnabled} onActivate={() => audio.play('move')} />
-            {(atHome && !decorating && !panel || screen === 'minigames') && <SoundControl audio={audio} />}
+            <SoundControl audio={audio} />
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
               <span className="account-full">{auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>

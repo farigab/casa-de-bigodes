@@ -3,6 +3,7 @@ import { HouseMap } from './HouseMap.tsx';
 import { houseProgress, residentLimit, type GameState } from './game.ts';
 import type { HouseView } from './house.ts';
 import { currentProperty, ownsProperty, properties, propertyIds, propertyLayout, type PropertyId } from './properties.ts';
+import { exclusiveTracksForProperty } from './music.ts';
 import './properties.css';
 
 const noop = () => {};
@@ -20,6 +21,7 @@ export function PropertyShop({ game, onMove }: {
   const [error, setError] = useState(false);
   const owned = ownsProperty(game, id);
   const place = properties[id];
+  const exclusiveTracks = exclusiveTracksForProperty(id);
   const missing = place.price - game.coins;
   const locked = houseProgress(game).level < place.level;
   const preview = { ...game, property: id, layout: propertyLayout(game, id), residents: [] };
@@ -61,6 +63,24 @@ export function PropertyShop({ game, onMove }: {
         </div>
         <div className="estate-info" aria-live="polite">
           <h2>{place.name}</h2>
+          {exclusiveTracks.length > 0 && <div className="estate-music" aria-label={`${exclusiveTracks.length} ${exclusiveTracks.length === 1 ? 'faixa exclusiva' : 'faixas exclusivas'} do mapa ${place.name}`}>
+            <span className="estate-music-art-stack" aria-hidden="true">
+              {exclusiveTracks.slice(0, 3).map((track, index) => <span key={track.src} className="estate-music-cover" data-cover={index % 5} style={{ backgroundColor: place.color }} />)}
+              <span className="estate-music-count">{exclusiveTracks.length}</span>
+            </span>
+            <span className="estate-music-copy">
+              <small>TRILHA EXCLUSIVA</small>
+              <strong>{exclusiveTracks.length} {exclusiveTracks.length === 1 ? 'faixa' : 'faixas'} do mapa</strong>
+              <span className="estate-music-titles">
+                {exclusiveTracks.map(track => <span key={track.src}><i aria-hidden="true">♫</i>{track.title}</span>)}
+              </span>
+              <span className={owned ? 'estate-music-status is-unlocked' : 'estate-music-status'}>
+                <i aria-hidden="true">{owned ? '✓' : '＋'}</i>{owned
+                  ? exclusiveTracks.length === 1 ? 'Desbloqueada' : 'Desbloqueadas'
+                  : exclusiveTracks.length === 1 ? 'Liberada na compra' : 'Liberadas na compra'}
+              </span>
+            </span>
+          </div>}
           {place.bonus > 0 && <p>+{place.bonus}% nas moedas das atividades automáticas enquanto morar aqui.
             {!owned && capacity < 8 && ' A compra libera mais uma vaga permanente.'}</p>}
           <p>{place.flowerbed} e {place.pond.toLowerCase()} · {game.residents.length} de {capacity} vagas ocupadas</p>

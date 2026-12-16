@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CatId } from './catalog.ts';
+import type { PropertyId } from './properties.ts';
+import { tracksForProperty, type MusicTrack } from './music.ts';
 
 const storageKey = 'casa-de-bigodes:audio:v3';
 const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:v1'] as const;
 type Settings = { music: boolean; effects: boolean; musicVolume: number; catVolume: number };
-export type SoundMode = 'all' | 'cats' | 'silent';
+export type SoundMode = 'all' | 'music' | 'cats' | 'silent';
 export type SoundEffect = 'move' | 'adopt' | 'reward' | 'achievement';
 export type ArcadeEffect = 'player-shot' | 'enemy-shot' | 'brick' | 'metal' | 'impact' | 'explosion' | 'power' | 'base' | 'stage' | 'pause';
 export type CatVoice = 'meow' | 'purr' | 'chirp';
+export type PlaybackProgress = { currentTime: number; duration: number };
 
 const defaults: Settings = { music: true, effects: true, musicVolume: .55, catVolume: .7 };
-const backgroundTracks = [
-  { src: '/bgm/Sunlight_on_the_Rug.mp4', title: 'Sunlight on the Rug' },
-  { src: '/bgm/Dew_on_the_Porch.mp4', title: 'Dew on the Porch' },
-];
-
 function loadSettings(): Settings {
   try {
     const current = localStorage.getItem(storageKey);
@@ -123,7 +121,7 @@ function purr(context: AudioContext, output: AudioNode, start: number, pitch: nu
   voice.stop(start + 1.08);
 }
 
-function makeEngine(onTrackChange: (index: number) => void) {
+function makeEngine(onTrackChange: (index: number) => void, initialTracks: MusicTrack[]) {
   const context = new AudioContext();
   const master = context.createGain();
   const effects = context.createGain();
@@ -139,19 +137,28 @@ function makeEngine(onTrackChange: (index: number) => void) {
   meowSource.connect(catVoices);
   master.connect(context.destination);
   let trackIndex = 0;
+  let tracks = initialTracks;
   let musicEnabled = false;
   let lastMeowAt = Number.NEGATIVE_INFINITY;
   const backgroundMusic = new Audio();
-  backgroundMusic.preload = 'none';
-  backgroundMusic.src = backgroundTracks[trackIndex].src;
+  backgroundMusic.preload = 'metadata';
+  backgroundMusic.src = tracks[trackIndex].src;
 
-  function nextTrack(enabled = musicEnabled, volume = backgroundMusic.volume) {
-    trackIndex = (trackIndex + 1) % backgroundTracks.length;
-    backgroundMusic.src = backgroundTracks[trackIndex].src;
+  function selectTrack(index: number, enabled = musicEnabled, volume = backgroundMusic.volume) {
+    trackIndex = (index + tracks.length) % tracks.length;
+    backgroundMusic.src = tracks[trackIndex].src;
     backgroundMusic.volume = volume;
     musicEnabled = enabled;
     onTrackChange(trackIndex);
     if (musicEnabled) void backgroundMusic.play().catch(() => {});
+  }
+
+  function nextTrack(enabled = musicEnabled, volume = backgroundMusic.volume) {
+    selectTrack(trackIndex + 1, enabled, volume);
+  }
+
+  function previousTrack(enabled = musicEnabled, volume = backgroundMusic.volume) {
+    selectTrack(trackIndex - 1, enabled, volume);
   }
 
   const advanceWhenEnded = () => nextTrack();
@@ -160,7 +167,29 @@ function makeEngine(onTrackChange: (index: number) => void) {
   return {
     context,
     nextTrack,
-    currentTrack() { return { ...backgroundTracks[trackIndex], index: trackIndex, total: backgroundTracks.length }; },
+    previousTrack,
+    getPlaybackProgress(): PlaybackProgress {
+      return {
+        currentTime: Number.isFinite(backgroundMusic.currentTime) ? backgroundMusic.currentTime : 0,
+        duration: Number.isFinite(backgroundMusic.duration) ? backgroundMusic.duration : 0,
+      };
+    },
+    selectTrack(index: number, enabled = musicEnabled, volume = backgroundMusic.volume) {
+      const nextIndex = Math.max(0, Math.min(tracks.length - 1, Math.trunc(index)));
+      selectTrack(nextIndex, enabled, volume);
+    },
+    setTracks(nextTracks: MusicTrack[]) {
+      const currentSrc = tracks[trackIndex]?.src;
+      tracks = nextTracks;
+      const nextIndex = Math.max(0, tracks.findIndex(track => track.src === currentSrc));
+      if (tracks[nextIndex]?.src !== currentSrc) {
+        trackIndex = 0;
+        backgroundMusic.src = tracks[trackIndex].src;
+        if (musicEnabled) void backgroundMusic.play().catch(() => {});
+      } else trackIndex = nextIndex;
+      onTrackChange(trackIndex);
+    },
+    currentTrack() { return { ...tracks[trackIndex], index: trackIndex, total: tracks.length }; },
     configure(settings: Settings) {
       master.gain.setTargetAtTime(.72, context.currentTime, .06);
       effects.gain.setTargetAtTime(settings.effects ? .45 : .0001, context.currentTime, .04);
@@ -224,15 +253,21 @@ function makeEngine(onTrackChange: (index: number) => void) {
   };
 }
 
-export function useAudio() {
+export function useAudio(property: PropertyId) {
   const [settings, setSettings] = useState(loadSettings);
   const [trackIndex, setTrackIndex] = useState(0);
+  const backgroundTracks = tracksForProperty(property);
   const engine = useRef<ReturnType<typeof makeEngine> | null>(null);
+  const getPlaybackProgress = useCallback(() => engine.current?.getPlaybackProgress() ?? { currentTime: 0, duration: 0 }, []);
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Audio preferences are optional. */ }
     engine.current?.configure(settings);
   }, [settings]);
+
+  useEffect(() => {
+    engine.current?.setTracks(backgroundTracks);
+  }, [property]);
 
   useEffect(() => {
     if (!settings.music && !settings.effects) return;
@@ -251,7 +286,7 @@ export function useAudio() {
   useEffect(() => () => engine.current?.dispose(), []);
 
   function activate() {
-    if (!engine.current) engine.current = makeEngine(setTrackIndex);
+    if (!engine.current) engine.current = makeEngine(setTrackIndex, backgroundTracks);
     if (engine.current.context.state === 'suspended') void engine.current.context.resume();
     return engine.current;
   }
@@ -260,8 +295,27 @@ export function useAudio() {
     activate().nextTrack(settings.music, settings.musicVolume * .55);
   }
 
+  function previousTrack() {
+    activate().previousTrack(settings.music, settings.musicVolume * .55);
+  }
+
+  function selectTrack(index: number) {
+    activate().selectTrack(index, settings.music, settings.musicVolume * .55);
+  }
+
+  function toggleMusic() {
+    const music = !settings.music;
+    const nextSettings = { ...settings, music };
+    const active = music ? activate() : engine.current;
+    active?.configure(nextSettings);
+    setSettings(previous => ({ ...previous, music }));
+  }
+
   function setMode(mode: SoundMode) {
-    const channels = { music: mode === 'all', effects: mode !== 'silent' };
+    const channels = {
+      music: mode === 'all' || mode === 'music',
+      effects: mode === 'all' || mode === 'cats',
+    };
     const active = mode === 'silent' ? engine.current : activate();
     // Start playback during the click so the browser can authorize audio.
     active?.configure({ ...settings, ...channels });
@@ -291,7 +345,7 @@ export function useAudio() {
   }
 
   return {
-    settings, setMode, setMusicVolume, setCatVolume, play, playCat, playArcade, skipTrack,
-    currentTrack: { ...backgroundTracks[trackIndex], index: trackIndex, total: backgroundTracks.length },
+    settings, tracks: backgroundTracks, setMode, setMusicVolume, setCatVolume, play, playCat, playArcade, skipTrack, previousTrack, selectTrack, toggleMusic, getPlaybackProgress,
+    currentTrack: { ...backgroundTracks[Math.min(trackIndex, backgroundTracks.length - 1)], index: Math.min(trackIndex, backgroundTracks.length - 1), total: backgroundTracks.length },
   };
 }
