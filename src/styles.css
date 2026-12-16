@@ -2864,7 +2864,8 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
     grid-column: 3; grid-row: 1; justify-self: start; margin: 0;
   }
   .world-toolbar-mei {
-    position: static; width: 54px; height: 46px; transform: none; order: 1;
+    position: absolute; left: 50%; bottom: calc(100% + 1px); width: 54px; height: 54px;
+    transform: translateX(-50%);
   }
   .world-toolbar-mei .mei-assistant { width: 54px; height: 54px; }
   .welcome-screen {
