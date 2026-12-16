@@ -1027,7 +1027,8 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
   open: boolean; required: boolean; auth: ReturnType<typeof useAuth>; cloudError: string; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(() => new URLSearchParams(window.location.search).has('reset') ? 'reset' : 'login');
+  const [notice, setNotice] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   useEffect(() => {
@@ -1037,6 +1038,8 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === 'forgot') { try { const result = await api.forgotPassword(email); setNotice(result.message); auth.setError(''); } catch (error) { auth.setError(error instanceof Error ? error.message : 'Não foi possível enviar o link.'); } return; }
+    if (mode === 'reset') { try { await api.resetPassword(new URLSearchParams(window.location.search).get('reset') || '', password); window.history.replaceState({}, '', window.location.pathname); setMode('login'); setPassword(''); setNotice('Senha atualizada. Entre com sua nova senha.'); } catch (error) { auth.setError(error instanceof Error ? error.message : 'Link inválido.'); } return; }
     if (await auth.authenticate(mode, email, password)) {
       setPassword('');
       onClose();
@@ -1051,21 +1054,23 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
       <p>{auth.user.email}</p>
       <button className="button button--outline" disabled={auth.busy} onClick={() => void auth.logout().then(done => { if (done) onClose(); })}>Sair da conta</button>
     </div> : <div className="auth-copy">
-      <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
-      <p>{required ? 'Entre ou crie sua conta para depois escolher e adotar seu primeiro gato.' : 'Você está jogando como visitante. Crie uma conta quando quiser começar a salvar seu progresso e continuar em outros dispositivos.'}</p>
+      <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{mode === 'forgot' ? 'Recupere sua senha' : mode === 'reset' ? 'Escolha uma nova senha' : required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
+      <p>{mode === 'forgot' ? 'Enviaremos um link de recuperação se houver uma conta com esse e-mail.' : mode === 'reset' ? 'Use pelo menos 12 caracteres.' : required ? 'Entre ou crie sua conta para depois escolher e adotar seu primeiro gato.' : 'Você está jogando como visitante. Crie uma conta quando quiser começar a salvar seu progresso e continuar em outros dispositivos.'}</p>
       {!required && <p className="auth-note">Ao criar sua conta, o progresso desta sessão começa a ser sincronizado.</p>}
       <form className="auth-form" onSubmit={event => void submit(event)}>
-        <label>E-mail<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.currentTarget.value)} /></label>
-        <label>Senha<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 12 : 1} maxLength={128}
-          value={password} onChange={event => setPassword(event.currentTarget.value)} />{mode === 'register' && <small>Use pelo menos 12 caracteres.</small>}</label>
-        <button className="button button--primary" type="submit" disabled={auth.busy}>{auth.busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : 'Criar conta'}</button>
+        {mode !== 'reset' && <label>E-mail<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.currentTarget.value)} /></label>}
+        {mode !== 'forgot' && <label>Senha<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 12 : 1} maxLength={128}
+          value={password} onChange={event => setPassword(event.currentTarget.value)} />{mode === 'register' && <small>Use pelo menos 12 caracteres.</small>}</label>}
+        <button className="button button--primary" type="submit" disabled={auth.busy}>{auth.busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : mode === 'register' ? 'Criar conta' : mode === 'forgot' ? 'Enviar link' : 'Salvar nova senha'}</button>
       </form>
-      <button className="auth-mode-switch" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); auth.setError(''); }}>
-        {mode === 'login' ? 'Ainda não tem conta? Criar conta' : 'Já tem uma conta? Entrar'}
+      {mode === 'login' && <button className="auth-mode-switch" onClick={() => { setMode('forgot'); auth.setError(''); }}>Esqueci minha senha</button>}
+      {notice && <p role="status">{notice}</p>}
+      <button className="auth-mode-switch" onClick={() => { setMode(mode === 'register' ? 'login' : 'login'); setNotice(''); auth.setError(''); }}>
+        {mode === 'register' ? 'Já tem uma conta? Entrar' : mode === 'login' ? 'Ainda não tem conta? Criar conta' : 'Voltar para entrar'}
       </button>
-      {import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true'
+      {mode === 'login' && import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true'
         ? <a className="button button--outline auth-google" href={api.googleStartURL}>Continuar com Google</a>
-        : <button className="button button--outline auth-google" type="button" disabled title="Configure as credenciais Google no backend">Login Google · configurar servidor</button>}
+        : mode === 'login' && <button className="button button--outline auth-google" type="button" disabled title="Configure as credenciais Google no backend">Login Google · configurar servidor</button>}
       {auth.error && <p role="alert" className="auth-error">{auth.error}</p>}
       {cloudError && <p role="alert" className="auth-error">{cloudError}</p>}
     </div>}
@@ -1100,7 +1105,7 @@ function App() {
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [poppingLeaf, setPoppingLeaf] = useState<number | null>(null);
   const [welcome, setWelcome] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
   const progress = houseProgress(game);
   const day = dayPhaseAt(now);

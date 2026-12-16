@@ -48,6 +48,12 @@ export const api = {
   async login(email: string, password: string) {
     return request<{ user: Account }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
   },
+  async forgotPassword(email: string) {
+    return request<{ message: string }>('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) });
+  },
+  async resetPassword(token: string, password: string) {
+    return request<void>('/auth/password/reset', { method: 'POST', body: JSON.stringify({ token, password }) });
+  },
   async logout() { return request<void>('/auth/logout', { method: 'POST' }); },
   async getSave() { return request<CloudSave>('/game/save'); },
   async upgradeSave(state: unknown, revision: number) {
