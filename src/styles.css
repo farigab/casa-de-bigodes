@@ -2992,12 +2992,32 @@ dialog.coin-gift {
 .kitten-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 14px; }
 .kitten-card { overflow: hidden; border: 1px solid #e3ddcf; border-radius: 19px 16px 20px 17px; background: #fffefa; }
 .kitten-card--adopted { background: #f5f5ed; }
-.kitten-art { display: grid; min-height: 215px; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 48%, #fffdf5 0, #f3efdf 68%, #eeeadb 100%); }
-.kitten-portrait { display: block; width: min(224px, 84%); height: auto; overflow: visible; transform-origin: center 82%; transition: transform 400ms ease; }
-.kitten-portrait--newborn { transform: scale(.84); }
-.kitten-portrait--kitten { transform: scale(.9); }
-.kitten-portrait--juvenile { transform: scale(.97); }
-.kitten-portrait--adult { transform: scale(1.04); }
+.kitten-art {
+  display: grid;
+  min-height: 215px;
+  place-items: center;
+  padding: 6px 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, #fffdf4ef 5%, #f2efdfdb 63%, #dce6d7ce),
+    url('./assets/pigmento.webp') center / cover;
+}
+.kitten-portrait {
+  position: relative;
+  display: block;
+  width: min(224px, 88%);
+  aspect-ratio: 1;
+  transform-origin: center 93%;
+  transition: transform 400ms ease;
+}
+.kitten-art .kitten-portrait::before {
+  position: absolute;
+  inset: 88% 9% 2%;
+  content: "";
+  background: radial-gradient(ellipse, #57463136, transparent 70%);
+}
+.kitten-portrait--newborn { transform: scale(.78); }
+.kitten-portrait--kitten { transform: scale(.86); }
+.kitten-portrait--juvenile { transform: scale(.93); }
 .kitten-card-copy { display: grid; align-content: start; gap: 10px; padding: 16px; }
 .kitten-eyebrow { margin: 0; color: #7b896c; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .kitten-card-copy h3 { margin: -7px 0 0; color: var(--green); font: 400 23px var(--serif); }

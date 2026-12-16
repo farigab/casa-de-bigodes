@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { catName, litterReadyForHome, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
 import type { CatId } from './catalog.ts';
 import { KittenPortrait, type KittenStage } from './KittenPortrait.tsx';
+import { litterPortraits, type KittenArt } from './kittenArt.ts';
 
 const careOptions: Array<{ id: KittenCare; label: string; description: string }> = [
   { id: 'warm', label: 'Aconchegar', description: 'Um ninho quentinho' },
@@ -9,8 +10,8 @@ const careOptions: Array<{ id: KittenCare; label: string; description: string }>
   { id: 'play', label: 'Brincar', description: 'Uma descoberta no tapete' },
 ];
 
-function KittenCard({ kitten, onAction, litterId }: {
-  kitten: LitterKitten; litterId: string; onAction: (action: GameAction) => Promise<unknown>;
+function KittenCard({ kitten, art, onAction, litterId }: {
+  kitten: LitterKitten; art: KittenArt; litterId: string; onAction: (action: GameAction) => Promise<unknown>;
 }) {
   const [draft, setDraft] = useState(kitten.name);
   function saveName(event: FormEvent<HTMLFormElement>) {
@@ -21,7 +22,7 @@ function KittenCard({ kitten, onAction, litterId }: {
   const stage: KittenStage = (['newborn', 'kitten', 'juvenile', 'adult'] as const)[Math.min(kitten.care.length, 3)];
   const growthName: Record<KittenStage, string> = { newborn: 'Recém-nascido', kitten: 'Filhote', juvenile: 'Jovem', adult: 'Adulto' };
   return <article className={`kitten-card${kitten.adoptedAt ? ' kitten-card--adopted' : ''}`}>
-    <div className="kitten-art"><KittenPortrait appearance={kitten.appearance} name={kitten.name} stage={stage} /></div>
+    <div className="kitten-art"><KittenPortrait art={art} name={kitten.name} stage={stage} /></div>
     <div className="kitten-card-copy">
       {kitten.adoptedAt ? <>
         <p className="kitten-eyebrow">Já encontrou uma família</p><h3>{kitten.name}</h3>
@@ -57,6 +58,8 @@ export function LitterPage({ game, onAction }: {
   const requirements = litterUnlockRequirements(game);
   const parents = game.residents.filter(id => requirements.bonds && (game.affection[id] ?? 0) >= 6);
   const active = game.litters.find(litter => !litter.completedAt);
+  const completed = game.litters.filter(litter => litter.completedAt);
+  const readyCount = active?.kittens.filter(litterReadyForHome).length ?? 0;
   const [first, setFirst] = useState<CatId>(parents[0] ?? game.residents[0] ?? 'canela');
   const [second, setSecond] = useState<CatId>(parents.find(id => id !== first) ?? game.residents.find(id => id !== first) ?? 'nina');
   const canStart = requirements.house && requirements.residents && requirements.bonds && !active && first !== second
@@ -92,16 +95,17 @@ export function LitterPage({ game, onAction }: {
     </section> : <section className="litter-current">
       <header className="litter-current-heading">
         <div><p className="litter-eyebrow">Ninhada acolhida</p><h2>Três novos focinhos</h2></div>
-        <span>{active.kittens.filter(litterReadyForHome).length} prontos para adoção</span>
+        <span>{readyCount} {readyCount === 1 ? 'pronto' : 'prontos'} para adoção</span>
       </header>
       <p className="litter-story">{catName(game, active.parents[0])} e {catName(game, active.parents[1])} estão por perto enquanto os pequenos crescem.</p>
-      <div className="kitten-grid">{active.kittens.map(kitten => <KittenCard key={kitten.id} kitten={kitten} litterId={active.id} onAction={onAction} />)}</div>
+      <div className="kitten-grid">{litterPortraits(active).map(({ kitten, art }) =>
+        <KittenCard key={kitten.id} kitten={kitten} art={art} litterId={active.id} onAction={onAction} />)}</div>
     </section>}
 
-    {game.litters.some(litter => !!litter.completedAt) && <details className="litter-history">
-      <summary>Ninhadas que passaram por aqui · {game.litters.filter(litter => !!litter.completedAt).length}</summary>
-      <div className="kitten-grid">{game.litters.filter(litter => !!litter.completedAt).flatMap(litter => litter.kittens).map(kitten =>
-        <article key={kitten.id} className="kitten-memory"><KittenPortrait appearance={kitten.appearance} name={kitten.name} stage="adult" />
+    {completed.length > 0 && <details className="litter-history">
+      <summary>Ninhadas que passaram por aqui · {completed.length}</summary>
+      <div className="kitten-grid">{completed.flatMap(litterPortraits).map(({ kitten, art }) =>
+        <article key={kitten.id} className="kitten-memory"><KittenPortrait art={art} name={kitten.name} stage="adult" />
           <div><strong>{kitten.name}</strong><span>Encontrou uma família</span></div></article>)}</div>
     </details>}
   </div>;
