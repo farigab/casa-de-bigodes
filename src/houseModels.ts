@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { applyWatercolor, loadPigment } from './watercolorMaterial.ts';
 import gardenAtlas from './assets/jardim.webp';
-import valley from './assets/vale.webp';
+import { landscapes } from './landscapes.ts';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { homePlan, islandCounter, verandaPosts, houseFeatures, homeWalls, type HouseFeatureId } from './house.ts';
 
@@ -72,10 +72,10 @@ export class Models {
     return mesh;
   }
 
-  windowView(parent: T.Object3D, x: number, y: number, z: number, w: number, h: number) {
+  windowView(parent: T.Object3D, x: number, y: number, z: number, w: number, h: number, image = landscapes.home) {
     const plane = this.trackGeometry(new T.PlaneGeometry(w, h));
     const material = this.trackMaterial(new T.MeshLambertMaterial({
-      map: this.texture(valley), emissive: '#6d614a', emissiveMap: this.texture(valley),
+      map: this.texture(image), emissive: '#6d614a', emissiveMap: this.texture(image),
     }));
     const view = new T.Mesh(plane, material);
     view.position.set(x, y, z);

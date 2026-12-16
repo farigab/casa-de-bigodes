@@ -24,13 +24,14 @@ O diagnóstico acima registra os estudos anteriores. A versão atual usa novos r
 
 | Arquivo | Uso | Leitura frente à direção |
 | --- | --- | --- |
-| `src/assets/retratos.webp` | Oito retratos na ordem Canela, Nina, Bento, Eclipse, Nuvem, Pingo, Moka e Salem | Folha transparente 4 × 2. Os retratos aparecem também durante o carregamento do modelo. |
+| `src/assets/retratos.webp` | Oito retratos na ordem Canela, Nina, Bento, Eclipse, Nuvem, Pingo, Moka e Salem | Folha transparente 4 × 2 de 2.688 × 1.344 px. Cada gato ocupa uma célula de 672 × 672 px. Os retratos aparecem também durante o carregamento do modelo. |
 | `src/assets/cats-walk-cycle.png` | Atlas 8×4 de caminhada para o mundo e animação do controle de tela ligada | Um ciclo de quatro quadros por gato, cobrindo o elenco completo. |
 | `src/assets/cats-action-poses.png` | Atlas 8×5 de pata levantada, farejo e descanso | Liga as poses de interação e repouso aos oito gatos. |
 | `src/assets/cats-eating-poses.png` | Atlas 4×2 dos oito gatos com a cabeça baixa para comer | Pose própria de alimentação, sem desenhar uma tigela duplicada sobre os móveis do mundo. |
 | `src/assets/furniture-watercolor.png` | Atlas 4×6 com os 24 móveis e objetos | Miniaturas maiores no catálogo e na planta. A mistura com o papel é específica destes objetos. |
 | `src/assets/mei-assistant-clean.png` | Sprite 4×4 da Mei animada | Personagem acolhedora, com matte refeita e mistura suave com o papel. |
-| `src/assets/album-watercolor.png` | Atlas 3×7 de lembranças do álbum | Recortes de 323 × 205 medidos individualmente na prancha, com as margens de impressão fora das cenas. |
+| `src/assets/album-watercolor.png` | Prancha de referência com as 21 pinturas do álbum | Três colunas e sete linhas de 880 × 504 px, sem margens. Ordem de `sceneIds` do catálogo, da esquerda para a direita. |
+| `src/assets/album/*.webp` | 21 lembranças, uma por arquivo | `src/albumArt.ts` relaciona cada identificador à pintura. O cartão e a ampliação compartilham a imagem. |
 | `src/assets/achievement-vignettes.png` | Atlas 2×3 de conquistas | Primeiro ronrom, álbum, visitantes e talentos. A célula inferior direita permanece sem uso. |
 | `src/assets/achievement-bonds.png` | Ilustração ampla do vínculo entre gatos | Composição afetiva, paleta suave, bom exemplo para o tom doméstico. |
 | `src/assets/property-vignettes.png` | Atlas 2×4 das propriedades e caminho | Sete propriedades e o caminho. As duas conquistas de exploração usam um recorte compacto. |
@@ -46,8 +47,9 @@ O diagnóstico acima registra os estudos anteriores. A versão atual usa novos r
 
 | Arquivo | Uso |
 | --- | --- |
-| `src/assets/vale.webp` | Paisagem da casa inicial, vista pelas janelas e fundo das páginas. |
-| `src/assets/lugares.webp` | Seis paisagens em duas colunas. Árvore e ilha, lago e vila, estufa e neve. |
+| `src/assets/vale.webp` | Paisagem da casa inicial, vista por suas janelas e usada como fundo das páginas. |
+| `src/assets/paisagens/*.webp` | Seis panoramas independentes de 1.774 × 887 px. O arquivo `src/landscapes.ts` associa cada moradia à pintura exibida no jogo e na loja. |
+| `src/assets/lugares.webp` | Referência histórica das seis paisagens em duas colunas. Fora do jogo. |
 | `src/assets/jardim.webp` | Árvore frutífera, cerejeira, palmeira, pinheiro, vegetação baixa e hera. As seis figuras compartilham um material nos mapas. |
 | `src/assets/comodos.webp` | Fundos da sala, cozinha, quarto e quintal na brincadeira com penas. |
 | `src/assets/pigmento.webp` | Grão do papel e manchas de tinta para as superfícies do mundo, os gatos em 3D e os tabuleiros. |
@@ -64,9 +66,9 @@ O diagnóstico acima registra os estudos anteriores. A versão atual usa novos r
 | `src/assets/cats-new-painted.png` | Referência de acabamento indicada por `DIRECAO-ARTISTICA.md`. |
 | `src/assets/furniture-painted.png` | Referência de acabamento indicada por `DIRECAO-ARTISTICA.md`. |
 
-## Arquivos legados arquivados
+## Histórico das artes substituídas
 
-Os 20 arquivos abaixo não têm uso em runtime nem são referências listadas no guia. Foram movidos para `legado/`; os links históricos do README foram atualizados. Os antigos fallbacks de sprite também foram removidos de `Art.tsx` e `styles.css`, pois as folhas atuais cobrem os oito gatos e os 24 móveis.
+Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as folhas atuais para os oito gatos e os 24 móveis.
 
 | Arquivo em `legado/` | Mapeamento anterior |
 | --- | --- |
@@ -79,7 +81,7 @@ Os 20 arquivos abaixo não têm uso em runtime nem são referências listadas no
 | `og-image.png` | Prévia antiga; o HTML aponta para `og-image.jpg`. |
 | `cats-watercolor.png`, `cats-watercolor-clean.png`, `cats-walking-frames.png`, `cats-new-walking.png`, `cats-watercolor-portraits-v2.png`, `mei-assistant.png` | Versões substituídas ou estudos arquivados sem ligação ao runtime. |
 
-`src/assets/cats-watercolor-clean.png` é a versão anterior dos retratos, preservada como matriz de comparação. `cats-new-painted.png` e `furniture-painted.png` ficaram na pasta de assets porque são referências vigentes do guia, mesmo sem import no jogo.
+`legado/cats-watercolor-clean.png` registra uma versão anterior dos retratos. `cats-new-painted.png` e `furniture-painted.png` ficaram na pasta de assets porque são referências vigentes do guia, mesmo sem import no jogo.
 
 ## Implementação das poses
 

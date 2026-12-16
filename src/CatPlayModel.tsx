@@ -70,6 +70,11 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     let disposed = false;
     let firstFrame = true;
+    const onContextLost = () => {
+      firstFrame = true;
+      setPainted(undefined);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     let model: T.Object3D | undefined;
     const facingRoot = new T.Group();
     scene.add(facingRoot);
@@ -141,7 +146,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
       const calibration = modelFacing[id];
       facingRoot.rotation.y = facingRef.current === 'front' ? calibration.front
         : calibration.front + calibration.leftTurn * (facingRef.current === 'left' ? 1 : -1) * Math.PI / 2;
-      if (!model) return;
+      if (!model || renderer.getContext().isContextLost()) return;
       renderer.render(scene, camera);
       if (firstFrame) {
         firstFrame = false;
@@ -163,6 +168,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
         });
       }
       pigment.dispose();
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.dispose();
       renderer.domElement.remove();
     };

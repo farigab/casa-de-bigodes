@@ -46,6 +46,8 @@ Os gatos miam de vez em quando enquanto a casa está aberta e respondem com miad
 
 ## Arte
 
+A [revisão da direção artística](REVISAO-ARTISTICA.md) descreve as escolhas de luz, cor e recorte. Consulte o [inventário das artes](MAPA-ARTES-2D.md) e o [registro das novas pinturas](PROMPTS-AQUARELA.md) para localizar os arquivos e seus usos.
+
 Use *Child of Light* como referência de direção de arte para a interface e as ilustrações do jogo. Nas vinhetas, siga a linguagem visual do Caderno de conquistas: fantasia de livro ilustrado, aquarela translúcida, textura de papel, traços delicados e luz suave. Retrate as atrações e a paleta de cada mapa com composições originais.
 
 As [vinhetas das propriedades](src/assets/property-vignettes.png) foram geradas a partir do [atlas do Caderno de conquistas](src/assets/achievement-vignettes.png) como referência visual. O pedido ao gerador foi uma folha de duas colunas por quatro linhas, sem margens ou texto, com as sete propriedades e um caminho de jardim com pegadas. Cada cena mostra as atrações do mapa em aquarela sobre papel, com luz suave e atmosfera de conto ilustrado.

@@ -213,7 +213,7 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       onPointerMove={moveToy} onPointerUp={releaseToy} onPointerCancel={cancelDrag}>
       <div className="cat-play-score" aria-live="polite" aria-atomic="true">Penas {score}/3</div>
       <div className="cat-play-cat" ref={catElement} style={{ left: `${startCat.x}%`, top: `${startCat.y}%` }}>
-        <CatPlayModel id={appearance} pose={catPose} facing={catFacing} />
+        <CatPlayModel key={appearance} id={appearance} pose={catPose} facing={catFacing} />
       </div>
       <button type="button" className={`cat-play-feather${finished ? ' is-caught' : ''}`}
         aria-label={`Arraste e solte a pena para ${name} perseguir`} disabled={!canPlay || finished}

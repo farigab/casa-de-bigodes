@@ -16,7 +16,7 @@
 body { min-width: 290px; margin: 0; }
 button { color: inherit; font: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
-:focus-visible { outline: 3px solid #9d692e; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #5e7391; outline-offset: 3px; }
 svg { width: 20px; height: 20px; flex-shrink: 0; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--serif); }
@@ -910,7 +910,7 @@ main { width: min(1460px, 100% - 72px); }
 .world-stage--plan { height: auto; min-height: 320px; }
 .world-footer { min-height: 52px; padding: 12px 19px; color: #68736b; }
 .world-zoom { right: 15px; bottom: 15px; border-color: #b8c8a7; border-radius: 999px; box-shadow: 0 5px 15px #32452c21; }
-.world-zoom button { width: 43px; height: 43px; background: #fffdf7; }
+.world-zoom button { width: 48px; height: 48px; background: #fffdf7; }
 .world-zoom button:hover { background: #e8efdc; }
 .inventory { gap: 12px; padding: 0 18px 18px; }
 .furniture-card {
@@ -1002,15 +1002,16 @@ footer { color: #778078; }
 }
 body { color: var(--green); background: var(--canvas); font-family: Karla, "Segoe UI", sans-serif; }
 /* One painting behind each home, also used in property previews. */
-[data-property="home"] { --landscape: url('./assets/vale.webp') center / 100% 100% no-repeat; }
-[data-property="tree"] { --crop: 0 0; }
-[data-property="island"] { --crop: 100% 0; }
-[data-property="moon"] { --crop: 0 50%; }
-[data-property="village"] { --crop: 100% 50%; }
-[data-property="glass"] { --crop: 0 100%; }
-[data-property="snow"] { --crop: 100% 100%; }
+[data-property="home"] { --landscape: var(--painting) center / 100% 100% no-repeat; }
+/* Keep the moon circular and the tree trunks upright, including narrow previews. */
+[data-property="tree"] { --focus: 0% 20%; }
+[data-property="island"] { --focus: 10% 18%; }
+[data-property="moon"] { --focus: 97% 0%; }
+[data-property="village"] { --focus: 100% 16%; }
+[data-property="glass"] { --focus: 0% 16%; }
+[data-property="snow"] { --focus: 96% 18%; }
 [data-property]:not([data-property="home"]) {
-  --landscape: url('./assets/lugares.webp') var(--crop) / 201% 302% no-repeat;
+  --landscape: var(--painting) var(--focus) / cover no-repeat;
 }
 .app {
   position: relative;
@@ -1027,6 +1028,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   background: var(--landscape, url('./assets/vale.webp') center / cover no-repeat);
   opacity: .7;
 }
+/* Leave the moon just to the right of the roof in wide map views. */
+@media (min-width: 841px) {
+  .app--house[data-property="moon"]::before, .estate-map [data-property="moon"]::before {
+    width: 108%; background-position: 87.6% top;
+  }
+  .estate-map [data-property="moon"]::before { top: -18px; }
+}
 .app--house { display: flex; flex-direction: column; }
 .app--house::before {
   top: 78px;
@@ -1037,7 +1045,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .app--house:is([data-phase="dawn"], [data-phase="dusk"])::before { opacity: .62; }
 .app--house:is([data-phase="night"], [data-phase="late-night"])::before { opacity: .88; mix-blend-mode: multiply; }
 @media (max-aspect-ratio: 6/5) {
-  .app--house::before { width: max(100%, 125svh); left: 50%; transform: translateX(-50%); }
+  .app--house[data-property="home"]::before { width: max(100%, 125svh); left: 50%; transform: translateX(-50%); }
 }
 .header { position: sticky; top: 0; z-index: 10; border: 0; background: transparent; box-shadow: none; }
 .header-inner {
@@ -1242,14 +1250,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-stage:not(.world-stage--editing) .world-cat-art { pointer-events: auto; cursor: pointer; }
 .world-cat-art { position: absolute; top: 0; left: 0; width: 54px; height: 54px; padding: 0; background: transparent; }
 .world-cat-figure { display: block; width: 100%; height: 100%; transform-origin: center; transition: transform .16s ease-in-out; }
-.world-cat-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat;  transform-origin: 50% 90%; }
+.world-cat-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat; transform-origin: 50% 90%; }
 .world-cat-illustration.is-walking { animation: isometric-cat-walk .5s ease-in-out infinite; will-change: transform; }
 .world-cat-illustration.is-playing { animation: isometric-cat-play .42s ease-in-out infinite alternate; }
 .world-cat-illustration.is-pawing { animation: isometric-cat-paw .48s ease-in-out infinite alternate; }
 .world-cat-illustration.is-sniffing { animation: isometric-cat-sniff .62s ease-in-out infinite alternate; }
 .world-cat-illustration.is-eating { animation: isometric-cat-eat .34s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) {
-  .cat-model-preview--walk { animation: none; }
   .world-cat-illustration.is-walking,
   .world-cat-illustration.is-playing,
   .world-cat-illustration.is-pawing,
@@ -1400,7 +1407,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .context-portrait .sprite { width: min(146px, 90%); }
 .context-portrait .cat-model-preview { width: min(100%, 160px); height: min(100%, 160px); }
-.cat-model-preview { display: block; width: 100%; height: 100%; background-repeat: no-repeat;  }
+.cat-model-preview { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
 .cat-model-preview--walk { animation: watercolor-cat-step .5s ease-in-out infinite alternate, watercolor-cat-cycle .5s steps(4, jump-none) infinite; }
 @media (prefers-reduced-motion: reduce) { .cat-model-preview--walk { animation: none; } }
 @keyframes watercolor-cat-step { to { transform: translateY(-3px) rotate(1deg); } }
@@ -1556,7 +1563,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .cafe-role select { min-height: 40px; padding: 0 10px; border: 1px solid #d6d0c1; border-radius: 11px; background: #fff; }
 .cafe-role .cafe-score { color: #4d6844; font-weight: 700; }
 .cafe-role--locked { border-style: dashed; background: #f8f6ef; }
-.cafe-lock-note { font-size: 12px !important; }
+.cafe-lock-note { font-size: 13px !important; }
 .cafe-upgrade { margin-top: 18px; }
 .rarity-guide > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 15px; }
 .rarity-guide article { display: grid; gap: 7px; padding: 13px; border-radius: 13px; background: #f1efe7; }
@@ -1571,7 +1578,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .property-album-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
 .property-album-heading h3 { color: var(--green); font: 400 20px var(--serif); }
 .property-album-heading > span { color: var(--muted); font-size: 13px; }
-.property-vignette { display: block; width: 100%; aspect-ratio: 3; border-radius: 10px; background-size: 200% 400%; background-repeat: no-repeat; }
+.property-vignette { display: block; filter: saturate(.72) contrast(.93); width: 100%; aspect-ratio: 3; border-radius: 10px; background-size: 200% 400%; background-repeat: no-repeat; }
 .property-memories { display: grid; gap: 4px; margin: 8px 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
 .property-memories li > span[aria-hidden] { display: inline-block; width: 16px; }
 .property-memories li[data-found="true"] { color: var(--green); }
@@ -1587,7 +1594,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); gap: 9px; padding: 0 0 16px; }
 .achievement-card { display: grid; align-content: start; gap: 9px; min-width: 0; overflow: hidden; padding: 8px; border: 1px solid #e7e2d7; border-radius: 15px; background: #fffefa; }
 .achievement-card.is-complete { border-color: #cbd5b9; background: #f5f7ee; }
-.achievement-art { display: block; width: 100%; aspect-ratio: 1.53; border-radius: 10px; background-image: url('./assets/achievement-vignettes.png'); background-size: 206% 310%; background-repeat: no-repeat; }
+.achievement-art { display: block; filter: saturate(.86); width: 100%; aspect-ratio: 1.53; border-radius: 10px; background-image: url('./assets/achievement-vignettes.png'); background-size: 206% 310%; background-repeat: no-repeat; }
 [data-achievement="first-purr"] .achievement-art { background-position: 1.5% 1%; }
 [data-achievement="album"] .achievement-art { background-position: 98.5% 1%; }
 [data-achievement="bonds"] .achievement-art {
@@ -1621,10 +1628,31 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .photo-card--locked { border: 2px dashed #778768; background: transparent; }
 .photo-art { min-height: 0; aspect-ratio: auto; overflow: hidden; border-radius: 50% 50% 14px 14px / 155px 155px 14px 14px; background: var(--soft-green); }
-.album-illustration { display: block; width: 100%; background-repeat: no-repeat; }
+button.photo-art { position: relative; width: 100%; padding: 0; border: 0; cursor: zoom-in; }
+.album-illustration, .album-preview img { display: block; width: 100%; height: auto; }
+.photo-zoom {
+  position: absolute; right: 9px; bottom: 9px; display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: 50%; color: var(--green); background: #fffdf3e6;
+}
+.photo-art:is(:hover, :focus-visible) .photo-zoom { color: var(--paper); background: var(--green); }
+.album-preview {
+  /* Reserve the caption and close button even in landscape on a phone. */
+  width: min(904px, 100% - 24px, (96svh - 80px) * 880 / 504 + 24px);
+  max-height: 96svh; padding: 12px;
+  border: 0; border-radius: 20px 16px 22px 17px; color: var(--green); background: var(--paper);
+}
+.album-preview::backdrop { background: #1b3020ad; }
+.album-preview img { border-radius: 11px 9px 13px 10px; }
+.album-preview h2 {
+  display: grid; align-items: center; min-height: 44px; margin: 8px 44px 0;
+  font: 400 clamp(21px, 3vw, 29px) var(--serif); text-align: center;
+}
+.album-preview .dialog-close { top: auto; bottom: 12px; right: 12px; width: 44px; height: 44px; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .album-preview { width: calc(100% - 12px); max-width: none; padding: 5px 5px 12px; }
+}
 .photo-art .sprite { width: min(200px, 88%); max-width: none; }
 .photo-card--locked .photo-art { background: transparent; }
-.album-illustration { filter: saturate(.87); }
 .photo-copy { align-self: start; padding: 8px 10px 12px; text-align: center; }
 .photo-copy h2 { font: 400 25px var(--serif); }
 .photo-reward { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; color: #68794f; font-size: 13px; font-weight: 700; }
@@ -2470,7 +2498,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   width: 100%; max-width: none; padding: 0; border: 0; border-radius: 0;
   background: transparent; box-shadow: none;
 }
-.app--exploring .main--home { --intro-width: clamp(300px, 26vw, 390px); }
+.app--exploring .main--home { --intro-width: clamp(248px, 25vw, 318px); }
 .app--exploring .home-summary h1 { font-size: clamp(23px, 2.35vw, 36px); }
 .app--exploring .home-summary > p { margin-top: 12px; }
 .app--exploring .home-achievements { width: 100%; max-width: none; margin: 0; }
@@ -2500,7 +2528,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .app--inspection .home-context:not(.arch):not(.home-context--item) .context-portrait .cat-model-preview {
   width: min(100%, 190px);
   height: min(100%, 178px);
-  filter: drop-shadow(0 5px 3px #4e493124);
+  filter: url("#fur-edge") saturate(.87) drop-shadow(0 5px 3px #4e493124);
 }
 .app--inspection .home-context:not(.arch):not(.home-context--item) h2 {
   color: #293c32;
@@ -2758,7 +2786,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   opacity: .78;
 }
 .home-nav button[aria-current] svg { opacity: 1; }
-.home-nav :focus-visible { outline-color: #9d692e; outline-offset: 2px; }
+.home-nav :focus-visible { outline-color: #5e7391; outline-offset: 2px; }
 .home-residents-link {
   display: flex;
   align-items: center;
@@ -2812,7 +2840,6 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 
 @media (min-width: 761px) {
-  .app--exploring .main--home { --intro-width: clamp(248px, 25vw, 318px); }
   .app--exploring .main--home .world-stage:not(.world-stage--plan) { height: clamp(360px, 100svh - 274px, 820px); }
   .app--exploring .main--home .world-toolbar {
     display: grid; grid-template-columns: 1fr auto minmax(max-content, 1fr); width: calc(100vw - var(--gutter) - var(--gutter)); max-width: none;
@@ -2841,7 +2868,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app:not(.app--house) .header-tools { display: contents; }
   .app:not(.app--house) .control-ribbon { grid-area: 1 / 2; justify-self: end; gap: 4px; }
   .app:not(.app--house) .save-cta { grid-area: 1 / 3; min-width: 48px; min-height: 48px; justify-content: center; }
-  .app:not(.app--house) .control-ribbon button { min-width: 48px; height: 48px; }
+  .app:not(.app--house) .control-ribbon :is(.wake-lock-toggle, .sound-toggle, .sound-settings-toggle) { min-width: 48px; height: 48px; }
   .app:not(.app--house) .header-inner :is(.wake-lock-label, .sound-label, .sound-equalizer, .header-tools-divider) { display: none; }
   .app:not(.app--house) .wallet-group { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
 }

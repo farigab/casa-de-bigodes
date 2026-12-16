@@ -11,7 +11,12 @@
 .estate-view { min-width: 0; background: var(--paper); border-radius: 26px; overflow: hidden; }
 .estate-map { position: relative; }
 .estate-map .world-toolbar { position: static; margin: 8px auto 0; }
-.estate-map .world-stage { border: 0; margin: 0; height: clamp(315px, 48svh, 540px); background: var(--landscape, #f1eddf); box-shadow: none; }
+.estate-map .world-stage { border: 0; margin: 0; height: clamp(315px, 48svh, 540px); background: #f1eddf; box-shadow: none; }
+.estate-map .world-stage::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--landscape);
+}
+.app:is([data-phase="night"], [data-phase="late-night"]) .estate-map .world-stage::before { background-color: #afbfd5; background-blend-mode: multiply; }
 .estate-map .world-stage--plan { height: auto; }
 .estate-map .world-zoom { right: 12px; bottom: 12px; }
 .estate-map .world-canvas canvas { cursor: default; touch-action: pan-y !important; }
@@ -19,7 +24,7 @@
 .estate-info h2 { font: 400 30px/1.1 var(--serif); }
 .estate-info .estate-music { display: flex; align-items: center; gap: 13px; margin: 12px 0; padding: 10px; border: 1px solid #dedaca; border-radius: 16px; color: var(--green); background: #fbfaf4; }
 .estate-music-art-stack { position: relative; display: block; flex: 0 0 76px; width: 76px; height: 66px; }
-.estate-music-cover { position: absolute; top: 4px; left: 0; width: 48px; height: 56px; overflow: hidden; border: 1px solid #fff9; border-radius: 8px; background: var(--landscape); background-size: auto 304%; box-shadow: 0 2px 5px #23301c40; }
+.estate-music-cover { position: absolute; top: 4px; left: 0; width: 48px; height: 56px; overflow: hidden; border: 1px solid #fff9; border-radius: 8px; background: var(--landscape); box-shadow: 0 2px 5px #23301c40; }
 .estate-music-cover:nth-child(1) { left: 0; transform: rotate(-11deg); }
 .estate-music-cover:nth-child(2) { left: 12px; transform: rotate(0); }
 .estate-music-cover:nth-child(3) { left: 24px; transform: rotate(11deg); }

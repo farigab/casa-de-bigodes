@@ -2,6 +2,7 @@ import * as T from 'three';
 import { areaIds, type HouseFeatureId } from './house.ts';
 import { bounds, estatePlan } from './estatePlans.ts';
 import type { Models } from './houseModels.ts';
+import { landscapes } from './landscapes.ts';
 import type { PropertyId } from './properties.ts';
 
 export function elevation(id: PropertyId, z: number) {
@@ -123,7 +124,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     for (const dx of [-1.65, 1.65]) {
       b(timber, dx, 1.37, .14, 1.75, 1.63, .09);
       if (moon || snow) b('#efbb75', dx, 1.37, .21, 1.55, 1.42, .07);
-      else m.windowView(wall, dx, 1.37, .22, 1.55, 1.42);
+      else m.windowView(wall, dx, 1.37, .22, 1.55, 1.42, landscapes[id]);
       for (const d of [-.42, 0, .42]) b(cream, dx + d, 1.37, .26, .05, 1.43, .05);
       b(cream, dx, 1.36, .26, 1.58, .055, .06);
       b(timber, dx, .6, .28, 1.93, .13, .37);

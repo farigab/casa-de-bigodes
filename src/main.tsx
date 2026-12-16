@@ -21,13 +21,14 @@ import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
 import { catPoseStyle } from './catArt.ts';
 import { CatModelPreview } from './CatModelPreview.tsx';
+import { landscapeStyle } from './landscapes.ts';
 import { dayPhaseAt, worldBackdropAt } from './worldTime.ts';
 import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
 import { api } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
-import albumArtAtlas from './assets/album-watercolor.png';
+import { albumArt } from './albumArt.ts';
 import keepsakeAtlas from './assets/guardados.webp';
 import propertyArtAtlas from './assets/property-vignettes.png';
 import walletCoin from './assets/wallet-coin.svg';
@@ -36,6 +37,7 @@ const icons = {
   paw: <><ellipse cx="6" cy="8" rx="2" ry="2.6" transform="rotate(-22 6 8)" /><ellipse cx="10" cy="5" rx="1.8" ry="2.5" /><ellipse cx="14.5" cy="5" rx="1.8" ry="2.5" /><ellipse cx="18.3" cy="8.2" rx="2" ry="2.6" transform="rotate(22 18 8)" /><path d="M6 17c0-2.3 3.4-5.5 6-5.5s6 3.2 6 5.5c0 2.6-2.5 3-4 2.3a4.4 4.4 0 0 0-4 0c-1.5.7-4 .3-4-2.3Z" /></>,
   home: <><path d="m3 10 9-7 9 7M5 9v11h14V9M10 20v-6h4v6" /></>,
   album: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="9.5" r="1.6" /><path d="m4 17 5-4 3 2 4.5-4 4 4" /></>,
+  zoomIn: <><circle cx="10" cy="10" r="6.5" /><path d="m15 15 6 6M10 7v6M7 10h6" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
@@ -515,18 +517,17 @@ function Wallet({ coins, announceRewards }: { coins: number; announceRewards: bo
 
 type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId };
 
-function AlbumIllustration({ scene }: { scene: SceneId }) {
-  const index = sceneIds.indexOf(scene);
-  // The printed gutters aren't uniform. Sample inside each scene on the 1013×1553 sheet.
-  const x = [9, 345, 681][index % 3];
-  const y = [9, 230, 450, 671, 892, 1112, 1332][Math.floor(index / 3)];
-  const width = 323, height = 205;
-  return <span className="album-illustration" aria-hidden="true" style={{
-    backgroundImage: `url("${albumArtAtlas}")`,
-    aspectRatio: width / height,
-    backgroundSize: `${1013 / width * 100}% ${1553 / height * 100}%`,
-    backgroundPosition: `${x / (1013 - width) * 100}% ${y / (1553 - height) * 100}%`,
-  }} />;
+function AlbumPreview({ scene, description, onClose }: { scene: SceneId; description: string; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} className="album-preview" aria-labelledby="memory-title" onClose={onClose}
+    onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+    <button type="button" className="dialog-close" onClick={() => ref.current?.close()} aria-label="Fechar lembrança" autoFocus>
+      <Icon name="close" />
+    </button>
+    <img src={albumArt[scene]} width={880} height={504} alt={description} />
+    <h2 id="memory-title">{scenes[scene].title}</h2>
+  </dialog>;
 }
 
 // The letter belongs to visitors, the other keepsakes share a two-column sheet.
@@ -549,19 +550,24 @@ function AchievementIllustration({ id, complete }: { id: string; complete: boole
 }
 
 function Album({ game }: { game: GameState }) {
+  const [preview, setPreview] = useState<SceneId | null>(null);
   const albumIds = sceneIds;
   const entries = albumIds.filter(id => game.album[id] !== undefined)
     .sort((a, b) => game.album[b]! - game.album[a]!);
 
+  const personalize = (text: string) => text.replaceAll('Canela', catName(game, 'canela')).replaceAll('Nina', catName(game, 'nina'));
   const cards = [...entries, ...albumIds.filter(id => game.album[id] === undefined)].map(id => {
       const found = game.album[id] !== undefined;
       const scene = scenes[id];
-      const personalize = (text: string) => text.replaceAll('Canela', catName(game, 'canela')).replaceAll('Nina', catName(game, 'nina'));
       const hint = 'resident' in scene && !game.residents.includes(scene.resident)
         ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
         : personalize(scene.hint);
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        <div className="photo-art">{found ? <AlbumIllustration scene={id} /> : <SealedMemory index={sceneIds.indexOf(id)} />}</div>
+        {found ? <button type="button" className="photo-art" aria-label={`Ampliar ${scene.title}`}
+          aria-haspopup="dialog" onClick={() => setPreview(id)}>
+          <img className="album-illustration" loading="lazy" decoding="async" src={albumArt[id]} width={880} height={504} alt="" />
+          <span className="photo-zoom"><Icon name="zoomIn" /></span>
+        </button> : <div className="photo-art"><SealedMemory index={sceneIds.indexOf(id)} /></div>}
         <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward"><span className="coin"><Icon name="paw" /></span> +{scene.reward} moedas</span>}</div>
@@ -577,6 +583,7 @@ function Album({ game }: { game: GameState }) {
     {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
       <div className="album-grid">{cards.slice(visible)}</div>
     </details>}
+    {preview && <AlbumPreview scene={preview} description={personalize(scenes[preview].text)} onClose={() => setPreview(null)} />}
   </>;
 }
 
@@ -1444,7 +1451,7 @@ function App() {
     </dialog>}
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
       data-phase={day.phase} data-property={atHome ? currentProperty(game) : undefined}
-      style={atHome ? { '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
+      style={atHome ? { ...landscapeStyle(currentProperty(game)), '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
       <header className="header">
         <div className="header-inner">
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {

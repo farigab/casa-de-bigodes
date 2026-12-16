@@ -4,6 +4,7 @@ import { houseProgress, residentLimit, type GameState } from './game.ts';
 import type { HouseView } from './house.ts';
 import { currentProperty, ownsProperty, properties, propertyIds, propertyLayout, type PropertyId } from './properties.ts';
 import { exclusiveTracksForProperty } from './music.ts';
+import { landscapeStyle } from './landscapes.ts';
 import './properties.css';
 
 const noop = () => {};
@@ -55,7 +56,7 @@ export function PropertyShop({ game, onMove }: {
           </button>;
         })}
       </div>
-      <div className="estate-view">
+      <div className="estate-view" data-property={id} style={landscapeStyle(id)}>
         <div className="estate-map" aria-label={`Prévia de ${place.name}`}>
           <HouseMap key={id} game={preview} view={view} zoom={zoom} preview editing={false}
             selected={null} request={null} now={game.processedAt}
@@ -64,7 +65,7 @@ export function PropertyShop({ game, onMove }: {
         <div className="estate-info" aria-live="polite">
           <h2>{place.name}</h2>
           {exclusiveTracks.length > 0 && <div className="estate-music" aria-label={`${exclusiveTracks.length} ${exclusiveTracks.length === 1 ? 'faixa exclusiva' : 'faixas exclusivas'} do mapa ${place.name}`}>
-            <span className="estate-music-art-stack" data-property={id} aria-hidden="true">
+            <span className="estate-music-art-stack" aria-hidden="true">
               {exclusiveTracks.slice(0, 3).map(track => <span key={track.src} className="estate-music-cover" />)}
               <span className="estate-music-count">{exclusiveTracks.length}</span>
             </span>
