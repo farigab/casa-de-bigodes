@@ -1065,7 +1065,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
       </form>
       {mode === 'login' && <button className="auth-mode-switch" onClick={() => { setMode('forgot'); auth.setError(''); }}>Esqueci minha senha</button>}
       {notice && <p className="auth-status" role="status">Solicitação enviada. Verifique sua caixa de entrada e spam.</p>}
-      <button className="auth-mode-switch" onClick={() => { setMode(mode === 'register' ? 'login' : 'login'); setNotice(''); auth.setError(''); }}>
+      <button className="auth-mode-switch" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setNotice(''); auth.setError(''); }}>
         {mode === 'register' ? 'Já tem uma conta? Entrar' : mode === 'login' ? 'Ainda não tem conta? Criar conta' : 'Voltar para entrar'}
       </button>
       {mode === 'login' && import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true'
