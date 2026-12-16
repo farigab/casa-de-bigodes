@@ -249,10 +249,7 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .plan-slots button[data-invited] { border-color: #81966c; background: #e8efdc; }
 .plan-slots button[data-invited] small { color: #4c663c; }
 
-.sprite { display: inline-block; aspect-ratio: 1; background: url('./assets/sprites.webp') var(--sprite-position) / 300% 200% no-repeat; }
-.sprite--catalog { background-image: url('./assets/catalogo.webp'); background-size: 500% 200%; }
-.sprite--extra { background-image: url('./assets/objetos-extra.svg'); background-size: 300% 200%; }
-.sprite--interactive { background-image: url('./assets/catalogo-3d.png'); background-size: 400% 200%; }
+.sprite { display: inline-block; aspect-ratio: 1; background-position: var(--sprite-position); background-repeat: no-repeat; }
 .sprite--painted-furniture { background-size: 400% 600%; mix-blend-mode: multiply; }
 .sprite--painted-cat { background-size: 400% 200%; }
 .text-button { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; border: 0; background: none; color: var(--green); font-weight: bold; }
