@@ -1486,8 +1486,8 @@ function App() {
                 : <svg className="save-progress-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8V4M8 21v-7h8v7" />
                 </svg>}
-              <span className="account-full">{auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>
-              <span className="account-short">{auth.user ? 'Conta' : auth.status === 'loading' ? '…' : 'Salvar'}</span>
+              {!auth.user && <span className="account-full">{auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>}
+              {!auth.user && <span className="account-short">{auth.status === 'loading' ? '…' : 'Salvar'}</span>}
               <span className="save-ink" aria-hidden="true" />
             </button>
             <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{saveAnnouncement}</span>

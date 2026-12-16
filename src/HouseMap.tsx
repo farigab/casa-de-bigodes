@@ -105,6 +105,42 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
     return () => host.removeEventListener('wheel', wheel);
   }, [mode, onZoom]);
 
+  useEffect(() => {
+    const host = mount.current;
+    if (!host || mode !== '3d') return;
+    let pinchDistance = 0;
+    const distance = (touches: TouchList) => Math.hypot(
+      touches[0].clientX - touches[1].clientX,
+      touches[0].clientY - touches[1].clientY,
+    );
+    const startPinch = (event: TouchEvent) => {
+      if (event.touches.length !== 2) { pinchDistance = 0; return; }
+      event.preventDefault();
+      pinchDistance = distance(event.touches);
+    };
+    const movePinch = (event: TouchEvent) => {
+      if (event.touches.length !== 2 || !pinchDistance) return;
+      event.preventDefault();
+      const nextDistance = distance(event.touches);
+      const delta = nextDistance - pinchDistance;
+      if (Math.abs(delta) > 1) onZoom(value => scaleZoom(value, Math.exp(delta * .006)));
+      pinchDistance = nextDistance;
+    };
+    const endPinch = (event: TouchEvent) => {
+      if (event.touches.length < 2) pinchDistance = 0;
+    };
+    host.addEventListener('touchstart', startPinch, { passive: false });
+    host.addEventListener('touchmove', movePinch, { passive: false });
+    host.addEventListener('touchend', endPinch);
+    host.addEventListener('touchcancel', endPinch);
+    return () => {
+      host.removeEventListener('touchstart', startPinch);
+      host.removeEventListener('touchmove', movePinch);
+      host.removeEventListener('touchend', endPinch);
+      host.removeEventListener('touchcancel', endPinch);
+    };
+  }, [mode, onZoom]);
+
   return <>
     <div className="world-toolbar">
       <div className="world-areas" role="group" aria-label="Áreas da casa">

@@ -1741,6 +1741,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 
 @media (max-width: 760px) {
   :root { --gutter: 16px; }
+  .app--exploring .home-achievements,
+  .app--exploring .home-residents-link,
+  .app--exploring .main--home .world-toolbar { display: none; }
   .mei-assistant { width: 58px; height: 58px; }
   .header-inner { position: relative; padding-block: 12px; gap: 6px; flex-wrap: wrap; }
   .header-tools { gap: 5px; flex-wrap: wrap; justify-content: end; }
@@ -2355,6 +2358,30 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--house .header *,
   .app--house .header::before,
   .app--house .header::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 720px) {
+  .app--exploring .header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    grid-template-areas: "time save" "stats stats" "controls controls";
+    align-items: center;
+    justify-content: stretch;
+    gap: 8px 12px;
+    padding: 8px 0 14px;
+  }
+  .app--exploring .world-time { grid-area: time; justify-self: start; }
+  .app--exploring .home-stats {
+    grid-area: stats;
+    grid-column: auto;
+    grid-row: auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .app--exploring .control-ribbon { grid-area: controls; justify-self: start; width: max-content; max-width: 100%; }
+  .app--exploring .save-cta { grid-area: save; grid-column: auto; grid-row: auto; justify-self: end; }
+  .app--exploring .world-zoom { display: none; }
 }
 
 /* Paper surfaces shared by the house, collections, shop and dialogs. */
