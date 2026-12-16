@@ -204,7 +204,7 @@ test('version one saves retain their layout, wallet, experience and offline reca
   };
   const migrated = restoreGame(JSON.parse(JSON.stringify(old)));
   assert.ok(migrated);
-  assert.equal(migrated.version, 10);
+  assert.equal(migrated.version, 11);
   assert.deepEqual(migrated.affection, {});
   assert.deepEqual(migrated.residents, ['canela', 'nina']);
   assert.equal(migrated.coins, 89);
@@ -220,7 +220,7 @@ test('version two saves retain adopted cats and cooldowns while initializing aff
     lastCare: { bento: start }, visitors: ['eclipse'] };
   const migrated = restoreGame(old);
   assert.ok(migrated);
-  assert.equal(migrated.version, 10);
+  assert.equal(migrated.version, 11);
   assert.deepEqual(migrated.residents, old.residents);
   assert.deepEqual(migrated.visitors, old.visitors);
   assert.deepEqual(migrated.attributes, old.attributes);

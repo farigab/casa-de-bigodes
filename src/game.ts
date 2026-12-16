@@ -10,8 +10,8 @@ export const CYCLE_MS = 60_000;
 export const MAX_AWAY_MS = 8 * 60 * 60 * 1000;
 export const CARE_MS = 60_000;
 export const CARE_REWARD = { pet: 2, play: 3, practice: 3, explore: 1 } as const;
-export const SAVE_KEY = 'casa-de-bigodes:v10';
-export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v9', 'casa-de-bigodes:v8', 'casa-de-bigodes:v7', 'casa-de-bigodes:v6', 'casa-de-bigodes:v5', 'casa-de-bigodes:v4', 'casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
+export const SAVE_KEY = 'casa-de-bigodes:v11';
+export const LEGACY_SAVE_KEYS = ['casa-de-bigodes:v10', 'casa-de-bigodes:v9', 'casa-de-bigodes:v8', 'casa-de-bigodes:v7', 'casa-de-bigodes:v6', 'casa-de-bigodes:v5', 'casa-de-bigodes:v4', 'casa-de-bigodes:v3', 'casa-de-bigodes:v2', 'casa-de-bigodes:v1'] as const;
 export const CAFE_ORDER_PATIENCE_MS = 90_000;
 export const CAFE_GUEST_INTERVAL_MS = 30_000;
 export const CAFE_ORDER_LIMIT = 3;
@@ -41,9 +41,11 @@ export const cafeRoles: CafeRole[] = ['service', 'discovery', 'play', 'calm'];
 
 export type Layout = Partial<Record<SlotId, FurnitureId>>;
 type CatPoints = Partial<Record<string, number>>;
+export type CatWellbeing = { mood: number; energy: number };
+type CatWellbeingMap = Partial<Record<CatId, CatWellbeing>>;
 export type Recap = { elapsedMs: number; coins: number; scenes: SceneId[]; gains: CatPoints; visitors?: VisitorId[] };
 export type GameState = {
-  version: 10;
+  version: 11;
   coins: number;
   processedAt: number;
   cycle: number;
@@ -54,6 +56,7 @@ export type GameState = {
   bonusRemainder?: number;
   attributes: CatPoints;
   affection: CatPoints;
+  wellbeing: CatWellbeingMap;
   album: Partial<Record<SceneId, number>>;
   propertyMemories?: Partial<Record<PropertyId, Partial<Record<HouseFeatureId, number>>>>;
   recap: Recap | null;
@@ -94,7 +97,7 @@ export type GameAction =
 
 export function newGame(now: number): GameState {
   return {
-    version: 10,
+    version: 11,
     coins: 30,
     processedAt: now,
     cycle: 0,
@@ -102,6 +105,7 @@ export function newGame(now: number): GameState {
     layout: { back: 'scratcher', left: 'pillow' },
     attributes: {},
     affection: {},
+    wellbeing: {},
     album: { home: now },
     recap: null,
     residents: [],
@@ -122,30 +126,44 @@ function stripRemovedFeatures<T extends object>(value: T) {
   return clean;
 }
 
+const startingWellbeing: CatWellbeing = { mood: 72, energy: 84 };
+function clampStatus(value: number) { return Math.max(0, Math.min(100, Math.round(value))); }
+
+function restoreWellbeing(values: CatWellbeingMap | undefined, residents: CatId[]): CatWellbeingMap {
+  return Object.fromEntries(residents.map(id => {
+    const saved = values?.[id];
+    return [id, {
+      mood: Number.isFinite(saved?.mood) ? clampStatus(saved!.mood) : startingWellbeing.mood,
+      energy: Number.isFinite(saved?.energy) ? clampStatus(saved!.energy) : startingWellbeing.energy,
+    }];
+  })) as CatWellbeingMap;
+}
+
 export function restoreGame(value: unknown): GameState | null {
   const save = value as (Partial<Omit<GameState, 'version'>> & { version?: number; tasks?: unknown; litter?: unknown; kittens?: unknown }) | null;
-  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4 && save.version !== 5 && save.version !== 6 && save.version !== 7 && save.version !== 8 && save.version !== 9 && save.version !== 10) || !Number.isFinite(save.processedAt)
+  if (!save || (save.version !== 1 && save.version !== 2 && save.version !== 3 && save.version !== 4 && save.version !== 5 && save.version !== 6 && save.version !== 7 && save.version !== 8 && save.version !== 9 && save.version !== 10 && save.version !== 11) || !Number.isFinite(save.processedAt)
     || !Number.isFinite(save.coins) || !Number.isSafeInteger(save.cycle)
     || !Array.isArray(save.owned) || !save.layout || !save.attributes || !save.album) return null;
 
   if (save.version === 1) {
     // Version 1 had two fixed residents and did not store a residents list.
-    return stripRemovedFeatures<GameState>({ ...newGame(save.processedAt!), ...save, version: 10,
-      residents: ['canela', 'nina'], affection: {}, customLooks: {} });
+    const residents: CatId[] = ['canela', 'nina'];
+    return stripRemovedFeatures<GameState>({ ...newGame(save.processedAt!), ...save, version: 11,
+      residents, affection: {}, wellbeing: restoreWellbeing(undefined, residents), customLooks: {} });
   }
 
   if (!Array.isArray(save.residents) || !Array.isArray(save.visitors) || !save.lureProgress || !save.lastCare) return null;
   const residents = save.residents.filter(id => catIds.includes(id));
-  if (save.version === 2) return stripRemovedFeatures({ ...save, residents, affection: {}, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 3) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 4) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 5) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
-  if (save.version === 6) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
-  if (save.version === 7) return stripRemovedFeatures({ ...save, residents, version: 10, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
+  if (save.version === 2) return stripRemovedFeatures({ ...save, residents, affection: {}, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 3) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 4) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(undefined, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 5) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customNames: {}, customLooks: {} }) as GameState;
+  if (save.version === 6) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
+  if (save.version === 7) return stripRemovedFeatures({ ...save, residents, wellbeing: restoreWellbeing(undefined, residents), version: 11, cafe: upgradeCafe(save.cafe, save.processedAt!), customLooks: {} }) as GameState;
   if (!save.affection || !save.cafe || !save.customNames || !save.customLooks) return null;
   const cafe = upgradeCafe(save.cafe, save.processedAt!);
   if (save.property !== undefined && !propertyIds.includes(save.property)) return null;
-  return stripRemovedFeatures({ ...save, residents, version: 10, cafe }) as GameState;
+  return stripRemovedFeatures({ ...save, residents, version: 11, wellbeing: restoreWellbeing(save.wellbeing, residents), cafe }) as GameState;
 }
 
 export function catAppearance(state: GameState, cat: CatId): CatId {
@@ -154,6 +172,24 @@ export function catAppearance(state: GameState, cat: CatId): CatId {
 
 export function catName(state: GameState | undefined, cat: CatId) {
   return state?.customNames[cat] ?? cats[cat].name;
+}
+
+export function catWellbeing(state: GameState, cat: CatId) {
+  return state.wellbeing[cat] ?? startingWellbeing;
+}
+
+function changeWellbeing(status: CatWellbeing, mood: number, energy: number): CatWellbeing {
+  return { mood: clampStatus(status.mood + mood), energy: clampStatus(status.energy + energy) };
+}
+
+function wellbeingAfterRoutine(status: CatWellbeing, activity: ActivityKind, cycle: number): CatWellbeing {
+  const mood = activity === 'play' ? 2 : cycle % 12 === 0 ? -1 : 0;
+  switch (activity) {
+    case 'play': return changeWellbeing(status, mood, -5);
+    case 'climb': return changeWellbeing(status, mood, -4);
+    case 'rest': return changeWellbeing(status, mood, 6);
+    case 'idle': return changeWellbeing(status, mood, 2);
+  }
 }
 
 const houseThresholds = [0, 3, 8, 14, 18];
@@ -330,18 +366,25 @@ export function careWait(state: GameState, cat: CatId, now: number) {
   return last === undefined ? 0 : Math.max(0, last + CARE_MS - now);
 }
 
-export function activityFor(cat: CatId, layout: Layout, cycle: number): Activity {
-  const toy = findItem(layout, 'toy');
-  if (toy && cycle % 3 === 0) {
-    if (cat === 'canela' || cat === 'nina' || cat === 'moka' || cat === 'salem') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
-    if (cat === 'pingo') return { slot: toy, label: 'Perseguindo as penas', scene: 'chase', kind: 'play' };
-  }
-
+export function activityFor(cat: CatId, layout: Layout, cycle: number, energy = 100): Activity {
   const place = (item: FurnitureId, label: string, kind: ActivityKind, scene?: SceneId): Activity | undefined => {
     const slot = findItem(layout, item);
     return slot ? { slot, label, kind, scene } : undefined;
   };
   const idle: Activity = { label: 'Passeando pela sala', kind: 'idle' };
+
+  if (energy <= 50) {
+    return place('bed', 'Recuperando as energias na toca', 'rest')
+      ?? place('pillow', 'Descansando na almofada', 'rest')
+      ?? place('rug', 'Tirando um cochilo no tapete', 'rest')
+      ?? { label: 'Cochilando para recuperar as energias', kind: 'rest' };
+  }
+
+  const toy = findItem(layout, 'toy');
+  if (toy && cycle % 3 === 0) {
+    if (cat === 'canela' || cat === 'nina' || cat === 'moka' || cat === 'salem') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
+    if (cat === 'pingo') return { slot: toy, label: 'Perseguindo as penas', scene: 'chase', kind: 'play' };
+  }
 
   switch (cat) {
     case 'canela': {
@@ -402,12 +445,9 @@ export function advanceGame(state: GameState, now: number, returning = false): G
     ? now - (elapsedMs % CYCLE_MS)
     : state.processedAt + cycles * CYCLE_MS;
   const residents = state.residents;
+  const wellbeing = restoreWellbeing(state.wellbeing, residents);
   const eligible = visitorIds.filter(id => !residents.includes(id) && !pending.includes(id)
     && visitorReady(id, state.layout) && rareVisitorReady(state, id));
-  const activityPlan = residents.map(id => ({
-    id,
-    activities: Array.from({ length: 6 }, (_, index) => activityFor(id, state.layout, index)),
-  }));
   let coins = 0;
   let remainder = state.bonusRemainder ?? 0;
   const bonus = properties[currentProperty(state)].bonus;
@@ -421,15 +461,18 @@ export function advanceGame(state: GameState, now: number, returning = false): G
 
   for (let step = 1; step <= cycles; step++) {
     const cycle = state.cycle + step;
-    for (const { id, activities } of activityPlan) {
-      const { slot, scene } = activities[cycle % 6];
+    for (const id of residents) {
+      const activity = activityFor(id, state.layout, cycle % 6, wellbeing[id]?.energy ?? startingWellbeing.energy);
+      wellbeing[id] = wellbeingAfterRoutine(wellbeing[id] ?? startingWellbeing, activity.kind, cycle);
+      const { slot, scene } = activity;
       if (!slot) continue;
 
       const current = attributes[id] ?? 1;
-      // Give one coin every other cycle to slow passive income.
+      // Active play and climbing earn a coin more than resting or exploring.
       if (cycle % 2 === 0) {
         remainder += bonus;
-        coins += 1 + Math.floor(remainder / 100);
+        const activityCoins = activity.kind === 'play' || activity.kind === 'climb' ? 2 : 1;
+        coins += activityCoins + Math.floor(remainder / 100);
         remainder %= 100;
       }
       gains[id] = (gains[id] ?? 0) + 1;
@@ -484,7 +527,7 @@ export function advanceGame(state: GameState, now: number, returning = false): G
     : previous;
 
   return { ...state, album, recap, processedAt, cycle: state.cycle + cycles, coins: state.coins + coins, bonusRemainder: remainder,
-    attributes, visitors: pending, lureProgress, cafe: { ...state.cafe, orders: cafeOrders, orderSerial, lastGuestAt } };
+    attributes, wellbeing, visitors: pending, lureProgress, cafe: { ...state.cafe, orders: cafeOrders, orderSerial, lastGuestAt } };
 }
 
 export function applyAction(state: GameState, action: GameAction, now = state.processedAt): GameState {
@@ -511,13 +554,14 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
     const name = action.name.trim().slice(0, 20);
     if (state.residents.length || !starterCats.includes(action.cat) || !catIds.includes(action.appearance) || !name) return state;
     return { ...state, residents: [action.cat], attributes: { ...state.attributes, [action.cat]: 1 },
+      wellbeing: { ...state.wellbeing, [action.cat]: { ...startingWellbeing } },
       customNames: { ...state.customNames, [action.cat]: name }, customLooks: { ...state.customLooks, [action.cat]: action.appearance } };
   }
   if (action.type === 'adopt') {
     const { cat } = action;
     if (!state.visitors.includes(cat) || state.residents.includes(cat) || state.residents.length >= residentLimit(state)) return state;
     return { ...state, visitors: state.visitors.filter(id => id !== cat), residents: [...state.residents, cat],
-      attributes: { ...state.attributes, [cat]: 1 } };
+      attributes: { ...state.attributes, [cat]: 1 }, wellbeing: { ...state.wellbeing, [cat]: { ...startingWellbeing } } };
   }
   if (action.type === 'cafe-unlock') {
     const requirements = cafeUnlockRequirements(state);
@@ -599,7 +643,8 @@ function applyCare(state: GameState, action: CareAction, now: number): GameState
   if (activity === 'memory') {
     const scene = memoryFor(cat);
     if (affectionProgress(state, cat).next || state.album[scene] !== undefined) return state;
-    return { ...state, album: { ...state.album, [scene]: now }, coins: state.coins + scenes[scene].reward };
+    return { ...state, album: { ...state.album, [scene]: now }, coins: state.coins + scenes[scene].reward,
+      wellbeing: { ...state.wellbeing, [cat]: changeWellbeing(catWellbeing(state, cat), 18, 5) } };
   }
 
   if (careWait(state, cat, now)) return state;
@@ -616,9 +661,12 @@ function applyCare(state: GameState, action: CareAction, now: number): GameState
   const careCoins = CARE_REWARD[activity];
   const affection = Math.min(affectionThresholds[affectionThresholds.length - 1], (state.affection[cat] ?? 0) + points);
   const firstPet = activity === 'pet' && state.album.bond === undefined;
+  const moodGain = activity === 'pet' ? 16 : activity === 'play' ? 18 : activity === 'practice' ? 8 : 7;
+  const energyChange = activity === 'pet' ? 4 : activity === 'play' ? -14 : activity === 'practice' ? -10 : -6;
   return { ...state, lastCare: { ...state.lastCare, [cat]: now },
     attributes: { ...state.attributes, [cat]: (state.attributes[cat] ?? 1) + xp },
     affection: { ...state.affection, [cat]: affection },
+    wellbeing: { ...state.wellbeing, [cat]: changeWellbeing(catWellbeing(state, cat), moodGain + (firstPet ? 8 : 0), energyChange) },
     coins: state.coins + careCoins + (firstPet ? scenes.bond.reward : 0),
     album: firstPet ? { ...state.album, bond: now } : state.album };
 }

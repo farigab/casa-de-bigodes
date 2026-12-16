@@ -13,7 +13,7 @@ import nuvemModelUrl from './assets/nuvem_model.glb?url';
 import pingoModelUrl from './assets/pingo_model_optimized.glb?url';
 import mokaModelUrl from './assets/moka_model.glb?url';
 import salemModelUrl from './assets/salem_model.glb?url';
-import { activityFor, catAppearance, catName, findItem, type GameState } from './game.ts';
+import { activityFor, catAppearance, catName, catWellbeing, findItem, type GameState } from './game.ts';
 import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
@@ -372,8 +372,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       let actor = actors.get(id);
       if (!actor) { actor = makeActor(id, index, game); actors.set(id, actor); }
       const previous = actor.target?.visit;
-      if (previous && isAvailableVisit(previous, game)) return;
-      const action = activityFor(id, game.layout, Math.max(1, game.cycle));
+      const action = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
+      if (previous && isAvailableVisit(previous, game)
+        && (actor.target?.requested || (action.slot && game.layout[action.slot] === previous.item))) return;
       const slot = action.slot && slotById.get(action.slot);
       const item = action.slot && game.layout[action.slot];
       const visit = slot && item && !occupied.has(item) ? closestVisit(actor, item, slot) : undefined;

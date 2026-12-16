@@ -6,7 +6,7 @@ import {
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -554,7 +554,7 @@ function DecorationInventory({ items, game, selected, showUnlocks, onItem, onCat
 }
 
 function catRoom(game: GameState, id: CatId, current?: AreaId) {
-  const { slot } = activityFor(id, game.layout, Math.max(1, game.cycle));
+  const { slot } = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
   const area = current ?? (slot ? slotById.get(slot)?.area : undefined);
   switch (area) {
     case 'kitchen': return 'na cozinha';
@@ -562,6 +562,36 @@ function catRoom(game: GameState, id: CatId, current?: AreaId) {
     case 'garden': return 'no quintal';
     default: return 'na sala';
   }
+}
+
+function catMoodLabel(mood: number) {
+  if (mood >= 75) return 'Feliz';
+  if (mood >= 45) return 'Tranquilo';
+  if (mood >= 25) return 'Entediado';
+  return 'Triste';
+}
+
+function catFatigueLabel(energy: number) {
+  const fatigue = 100 - energy;
+  if (fatigue >= 75) return 'Muito cansado';
+  if (fatigue >= 45) return 'Com sono';
+  if (fatigue >= 25) return 'Um pouco cansado';
+  return 'Descansado';
+}
+
+function CatWellbeingStatus({ game, cat, compact = false }: { game: GameState; cat: CatId; compact?: boolean }) {
+  const { mood, energy } = catWellbeing(game, cat);
+  const fatigue = 100 - energy;
+  return <div className={`cat-wellbeing${compact ? ' cat-wellbeing--compact' : ''}`} aria-label={`Humor: ${catMoodLabel(mood)}. Cansaço: ${catFatigueLabel(energy)}.`}>
+    <div className="cat-wellbeing-meter">
+      <span><b>Humor</b><strong>{catMoodLabel(mood)}</strong></span>
+      {!compact && <progress value={mood} max="100" aria-label={`Humor: ${mood}%`} />}
+    </div>
+    <div className="cat-wellbeing-meter">
+      <span><b>Cansaço</b><strong>{catFatigueLabel(energy)}</strong></span>
+      {!compact && <progress value={fatigue} max="100" aria-label={`Cansaço: ${fatigue}%`} />}
+    </div>
+  </div>;
 }
 
 function Inspector({ inspection, game, now, feedback, reactionKey, onClose, onSelect, onCare, onAdopt }: {
@@ -623,7 +653,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
     </aside>;
   }
 
-  const activity = activityFor(id, game.layout, Math.max(1, game.cycle));
+  const activity = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
   return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
     {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
     <div className="context-portrait" data-tone={cats[catAppearance(game, id)].color}><CatModelPreview id={catAppearance(game, id)} /></div>
@@ -631,6 +661,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
     {skillGain === undefined ? <p className="cat-activity">{activity.label}.</p> : <div className="skill-result">
       <span>{cat.attribute}</span><span><strong>{number.format(game.attributes[id] ?? 1)} XP</strong> <b>+{number.format(skillGain)} nesta volta</b></span>
     </div>}
+    <CatWellbeingStatus game={game} cat={id} />
     <button className="button button--primary" onClick={() => onInteract(id)}>Interagir</button>
     {skillGain === undefined ? <button className="button button--outline" onClick={onAlbum}>Ver no álbum</button>
       : <button className="panel-return" onClick={onClose}>Voltar para a casa</button>}
@@ -1301,6 +1332,7 @@ function App() {
               <div className="collection-art" data-tone={cats[catAppearance(game, id)].color}><Sprite id={catAppearance(game, id)} /></div>
               <h2>{catName(game, id)}</h2><span className="rarity-pill" data-rarity={cats[id].rarity.toLowerCase()}>{cats[id].rarity}</span>
               <p>{resident ? catRoom(game, id, rooms[id]) : 'Esperando à porta'}</p>
+              {resident && <CatWellbeingStatus game={game} cat={id} compact />}
               <button className={`button ${resident ? 'button--primary' : 'button--outline'}`} onClick={() => openResident(id)}
                 aria-label={`${resident ? 'Visitar' : 'Atender'} ${catName(game, id)}`}>{resident ? 'Visitar' : 'Atender'}</button>
             </article>;

@@ -1218,6 +1218,16 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .context-close svg { width: 17px; height: 17px; }
 .cat-activity { font: 400 20px/1.4 var(--serif); }
+.cat-wellbeing { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #f4f2e9; text-align: left; }
+.cat-wellbeing-meter { display: grid; gap: 5px; min-width: 0; }
+.cat-wellbeing-meter > span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: #68705e; font-size: 12px; }
+.cat-wellbeing-meter strong { color: #405443; font-size: 12px; }
+.cat-wellbeing-meter progress { display: block; width: 100%; height: 7px; overflow: hidden; border: 0; border-radius: 999px; accent-color: #6b875d; }
+.cat-wellbeing-meter:nth-child(2) progress { accent-color: #b29555; }
+.cat-wellbeing--compact { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 0; background: transparent; }
+.cat-wellbeing--compact .cat-wellbeing-meter { display: block; padding: 6px 9px; border-radius: 999px; background: #f1efe6; }
+.cat-wellbeing--compact .cat-wellbeing-meter > span { justify-content: flex-start; gap: 4px; font-size: 10px; }
+.cat-wellbeing--compact .cat-wellbeing-meter strong { font-size: 10px; }
 .home-context > .button { width: 100%; min-height: 49px; }
 .home-context > .button--primary { min-height: 54px; }
 .home-context--item .inspector-body { padding: 0; }
