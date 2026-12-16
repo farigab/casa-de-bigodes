@@ -8,20 +8,20 @@ A linguagem principal está coesa: papel e pigmento visíveis, luz quente difusa
 
 ### Ajustes recomendados
 
-1. **Franja nos recortes transparentes — prioridade alta.** `cats-watercolor.png`, `cats-new-walking.png` e `mei-assistant.png` mostram pixels claros/amarelados e alguns avermelhados na borda do alpha. Conferir sobre fundo escuro, sálvia e creme e reexportar os sprites com matte limpo; o contorno aparece especialmente em corrida e em telas com fundo variável.
-2. **Poses do mundo — prioridade alta.** `catArt.ts` recebe pose e quadro, mas `catPoseStyle` ignora ambos e seleciona sempre o retrato sentado de `cats-watercolor.png`. Assim, ações como caminhar, farejar e dormir não têm ilustrações próprias no mundo. As folhas de poses antigas arquivadas não cobrem o elenco atual; planejar uma folha completa para os oito gatos antes de conectar a animação.
-3. **Célula sem cena no atlas de conquistas.** `achievement-vignettes.png` tem seis células, mas a inferior direita é papel sem ilustração e não está mapeada. Ela pode continuar vazia; evitar atribuí-la a uma conquista ao expandir o atlas.
-4. **Variedade de acabamento no histórico.** Os antigos atlas de catálogo traziam sombras mais duras, degradês e elementos com volume de jogo 3D. Eles foram retirados do caminho de sprites atual e movidos para `legado/`.
+1. **Franja nos recortes transparentes.** Os atlas foram reexportados para versões novas e gatos e Mei agora usam composição `multiply`, que integra as bordas ao papel e ao cenário. Conferir em telas claras, escuras e com as lavagens dos quatro horários; se algum halo continuar visível em um fundo específico, ajustar a matte daquele atlas.
+2. **Célula sem cena no atlas de conquistas.** `achievement-vignettes.png` tem seis células, mas a inferior direita é papel sem ilustração e não está mapeada. Ela pode continuar vazia; evitar atribuí-la a uma conquista ao expandir o atlas.
+3. **Variedade de acabamento no histórico.** Os antigos atlas de catálogo traziam sombras mais duras, degradês e elementos com volume de jogo 3D. Eles foram retirados do caminho de sprites atual e movidos para `legado/`.
 
 ## Artes carregadas pelo jogo
 
 | Arquivo | Uso | Leitura frente à direção |
 | --- | --- | --- |
-| `src/assets/cats-watercolor.png` | Atlas 4×2 dos oito gatos em retrato; catálogo, coleção e mundo | Textura pictórica e silhuetas claras; corrigir franja do alpha. Só oferece pose sentada. |
-| `src/assets/cats-walking-frames.png` | Corrida decorativa no controle de tela ligada para os seis primeiros gatos | Movimento reconhecível e consistente com aquarela; revisar bordas transparentes em fundos variados. |
-| `src/assets/cats-new-walking.png` | Corrida de Moka e Salem no mesmo controle | Mesmo tratamento pictórico, mas a franja de recorte é visível e o elenco cobre apenas dois gatos. |
+| `src/assets/cats-watercolor-clean.png` | Atlas 4×2 dos oito gatos sentados; catálogo, coleção e estado ocioso | Textura pictórica, silhuetas claras e matte refeita. |
+| `src/assets/cats-walk-cycle.png` | Atlas 8×4 de caminhada para o mundo e animação do controle de tela ligada | Um ciclo de quatro quadros por gato, cobrindo o elenco completo. |
+| `src/assets/cats-action-poses.png` | Atlas 8×5 de pata levantada, farejo e descanso | Liga as poses de interação e repouso aos oito gatos. |
+| `src/assets/cats-eating-poses.png` | Atlas 4×2 dos oito gatos com a cabeça baixa para comer | Pose própria de alimentação, sem desenhar uma tigela duplicada sobre os móveis do mundo. |
 | `src/assets/furniture-watercolor.png` | Atlas 4×6 com os 24 móveis e objetos | Melhor aderência ao guia: textura, material e paleta orgânicos. A prancha é densa; validar tamanho de miniatura em celular. |
-| `src/assets/mei-assistant.png` | Sprite 4×4 da Mei animada | Personagem acolhedora e integrada à paleta; revisar alpha e consistência de escala entre quadros. |
+| `src/assets/mei-assistant-clean.png` | Sprite 4×4 da Mei animada | Personagem acolhedora, com matte refeita e mistura suave com o papel. |
 | `src/assets/album-watercolor.png` | Atlas 3×7 de lembranças do álbum | Cenas narrativas variadas e bem iluminadas; conferir cortes e preservar gatos legíveis em cards pequenos. |
 | `src/assets/achievement-vignettes.png` | Atlas 2×3 de conquistas | Contém cenas fortes e textura de papel; verificar a célula vazia/fallback no último item. |
 | `src/assets/achievement-bonds.png` | Ilustração ampla do vínculo entre gatos | Composição afetiva, paleta suave, bom exemplo para o tom doméstico. |
@@ -43,7 +43,7 @@ A linguagem principal está coesa: papel e pigmento visíveis, luz quente difusa
 
 ## Arquivos legados arquivados
 
-Os arquivos abaixo não tinham uso em runtime nem são referências listadas no guia. Foram movidos para `legado/`; os links históricos do README foram atualizados. Os antigos fallbacks de sprite também foram removidos de `Art.tsx` e `styles.css`, pois as folhas atuais cobrem os oito gatos e os 24 móveis.
+Os 18 arquivos abaixo não têm uso em runtime nem são referências listadas no guia. Foram movidos para `legado/`; os links históricos do README foram atualizados. Os antigos fallbacks de sprite também foram removidos de `Art.tsx` e `styles.css`, pois as folhas atuais cobrem os oito gatos e os 24 móveis.
 
 | Arquivo em `legado/` | Mapeamento anterior |
 | --- | --- |
@@ -52,7 +52,12 @@ Os arquivos abaixo não tinham uso em runtime nem são referências listadas no 
 | `cats-painted.png`, `cats-resting.png`, `cats-actions.png` | Folhas antigas de retratos, descanso e ações. |
 | `cats-new-resting.png`, `cats-new-actions.png` | Estudos de pose posteriores, sem ligação ao render atual. |
 | `gatos-animados.webp` | Estudo anterior usado como referência para a folha de corrida. |
-| `mei-watercolor.png`, `mei-walking.png` | Estudos anteriores da Mei; o runtime usa `mei-assistant.png`. |
+| `mei-watercolor.png`, `mei-walking.png` | Estudos anteriores da Mei; o runtime usa `mei-assistant-clean.png`. |
 | `og-image.png` | Prévia antiga; o HTML aponta para `og-image.jpg`. |
+| `cats-watercolor.png`, `cats-walking-frames.png`, `cats-new-walking.png`, `mei-assistant.png` | Versões substituídas pelas novas folhas integradas ao runtime. |
 
 `cats-new-painted.png` e `furniture-painted.png` ficaram na pasta de assets porque são referências vigentes do guia, mesmo sem import no jogo.
+
+## Implementação das poses
+
+`catPoseStyle` seleciona agora a folha e o quadro de acordo com `sit`, `walk`, `paw`, `sniff`, `eat`, `curl` e `lie`. O ciclo de caminhada do mundo e da faixa de tela ligada percorre quatro quadros e contempla todos os oito gatos. As versões visuais foram geradas com imagegen, usando o atlas de gatos existente como referência de identidade e acabamento.

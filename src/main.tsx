@@ -266,13 +266,6 @@ const wakeLockPetals = [
   { x: 96, y: 18, dx: 8, dy: 36, size: 7, delay: 1.4, color: '#e5b1aa' },
 ];
 
-const walkingSprite = {
-  canela: { sheet: 'classic', row: 0 }, nina: { sheet: 'classic', row: 1 },
-  bento: { sheet: 'classic', row: 2 }, eclipse: { sheet: 'classic', row: 3 },
-  nuvem: { sheet: 'classic', row: 4 }, pingo: { sheet: 'classic', row: 5 },
-  moka: { sheet: 'new', row: 0 }, salem: { sheet: 'new', row: 1 },
-} as const satisfies Record<CatId, { sheet: 'classic' | 'new'; row: number }>;
-
 function shuffled<T>(items: readonly T[]) {
   const result = [...items];
   for (let index = result.length - 1; index > 0; index--) {
@@ -333,13 +326,11 @@ function WakeLockChase({ cats }: { cats: CatId[] }) {
     <motion.div className="wake-lock-chase-party" initial={prefersReducedMotion ? false : { x: '-100%' }}
       animate={prefersReducedMotion ? undefined : controls}>
       {displayedCats.map((id, index) => {
-        const sprite = walkingSprite[id];
-        const isNewSheet = sprite.sheet === 'new';
-        const row = isNewSheet ? sprite.row * 100 : sprite.row * 20;
+        const catColumn = catIds.indexOf(id);
         return <motion.span key={`${id}-${id === hoppingCat ? lap : 'steady'}`} className="wake-lock-cat-unit"
           animate={prefersReducedMotion || id !== hoppingCat ? { y: 0 } : { y: [0, -11, 0], scaleY: [1, .92, 1] }}
           transition={prefersReducedMotion || id !== hoppingCat ? { duration: .12 } : { duration: .58, delay: 2.2, ease: 'easeOut' }}
-          style={{ '--stride-speed': `${.42 + (index % 3) * .06}s`, '--stride-delay': `${index * -.1}s` } as CSSProperties}>
+          style={{ '--stride-speed': `${.42 + (index % 3) * .06}s`, '--stride-delay': `${index * -.1}s`, '--runner-column': `${catColumn / (catIds.length - 1) * 100}%` } as CSSProperties}>
           {[0, 1].map(step => <motion.span key={step} className="wake-lock-paw"
             style={{ left: movingRight ? '8%' : '92%', bottom: `${step * 7 + 3}px` }}
             initial={prefersReducedMotion ? { opacity: .25, scale: .7 } : { opacity: 0, scale: .35 }}
@@ -352,8 +343,7 @@ function WakeLockChase({ cats }: { cats: CatId[] }) {
             }}>
             <Icon name="paw" />
           </motion.span>)}
-          <span className={`wake-lock-runner${isNewSheet ? ' wake-lock-runner--new' : ''}${movingRight ? '' : ' wake-lock-runner--reverse'}`}
-            style={{ '--runner-row': `${row}%` } as CSSProperties} />
+          <span className={`wake-lock-runner${movingRight ? '' : ' wake-lock-runner--reverse'}`} />
         </motion.span>;
       })}
     </motion.div>
