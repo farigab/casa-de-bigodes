@@ -1770,6 +1770,16 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
 .auth-form label small { color: var(--muted); font-size: 13px; font-weight: 400; }
 .auth-form .button, .auth-copy > .button { min-height: 48px; }
 .auth-mode-switch { min-height: 40px; border: 0; color: #536744; background: transparent; font-weight: 700; }
+.auth-dialog--recovery { width: min(460px, calc(100% - 32px)); padding: clamp(24px, 6vw, 34px); border-color: var(--line); border-radius: 24px 20px 26px 22px; background: var(--paper); box-shadow: 0 12px 36px var(--paper-shadow); }
+.auth-dialog--recovery .auth-copy { gap: 10px; }
+.auth-dialog--recovery .auth-copy h2 { max-width: none; padding-right: 34px; margin: 0; }
+.auth-dialog--recovery .auth-copy > p { margin: 0; }
+.auth-dialog--recovery .auth-form { gap: 12px; margin-top: 4px; }
+.auth-dialog--recovery .auth-form input { background: #fffaf0; }
+.auth-dialog--recovery .auth-form input:-webkit-autofill,
+.auth-dialog--recovery .auth-form input:-webkit-autofill:hover,
+.auth-dialog--recovery .auth-form input:-webkit-autofill:focus { -webkit-text-fill-color: var(--green); box-shadow: 0 0 0 1000px #fffaf0 inset; transition: background-color 9999s ease-out; }
+.auth-status { padding: 10px 12px; border-left: 2px solid var(--accent); color: var(--green) !important; background: var(--soft-green); font-size: 14px; }
 .auth-google { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .auth-error { padding: 11px 13px; border-radius: 10px; color: #8c382f !important; background: #f7e9e1; font-size: 13px; }
 

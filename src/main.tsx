@@ -1046,7 +1046,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
     }
   }
 
-  return <dialog ref={ref} className={`auth-dialog${required ? ' auth-dialog--gate' : ''}`} aria-labelledby="auth-title"
+  return <dialog ref={ref} className={`auth-dialog${required ? ' auth-dialog--gate' : ''}${mode === 'forgot' || mode === 'reset' ? ' auth-dialog--recovery' : ''}`} aria-labelledby="auth-title"
     onCancel={event => { event.preventDefault(); if (!required) onClose(); }}>
     {!required && <button type="button" className="dialog-close" aria-label="Fechar" onClick={onClose}>×</button>}
     {auth.user ? <div className="auth-copy">
@@ -1056,7 +1056,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
     </div> : <div className="auth-copy">
       <p className="auth-eyebrow">Casa de Bigodes</p><h2 id="auth-title">{mode === 'forgot' ? 'Recupere sua senha' : mode === 'reset' ? 'Escolha uma nova senha' : required ? mode === 'login' ? 'Entre para começar sua história.' : 'Crie sua conta para adotar.' : mode === 'login' ? 'Que bom ter você de volta.' : 'Crie sua conta'}</h2>
       <p>{mode === 'forgot' ? 'Enviaremos um link de recuperação se houver uma conta com esse e-mail.' : mode === 'reset' ? 'Use pelo menos 12 caracteres.' : required ? 'Entre ou crie sua conta para depois escolher e adotar seu primeiro gato.' : 'Você está jogando como visitante. Crie uma conta quando quiser começar a salvar seu progresso e continuar em outros dispositivos.'}</p>
-      {!required && <p className="auth-note">Ao criar sua conta, o progresso desta sessão começa a ser sincronizado.</p>}
+      {!required && (mode === 'login' || mode === 'register') && <p className="auth-note">Ao criar sua conta, o progresso desta sessão começa a ser sincronizado.</p>}
       <form className="auth-form" onSubmit={event => void submit(event)}>
         {mode !== 'reset' && <label>E-mail<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => setEmail(event.currentTarget.value)} /></label>}
         {mode !== 'forgot' && <label>Senha<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'register' ? 12 : 1} maxLength={128}
@@ -1064,7 +1064,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
         <button className="button button--primary" type="submit" disabled={auth.busy}>{auth.busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : mode === 'register' ? 'Criar conta' : mode === 'forgot' ? 'Enviar link' : 'Salvar nova senha'}</button>
       </form>
       {mode === 'login' && <button className="auth-mode-switch" onClick={() => { setMode('forgot'); auth.setError(''); }}>Esqueci minha senha</button>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p className="auth-status" role="status">Solicitação enviada. Verifique sua caixa de entrada e spam.</p>}
       <button className="auth-mode-switch" onClick={() => { setMode(mode === 'register' ? 'login' : 'login'); setNotice(''); auth.setError(''); }}>
         {mode === 'register' ? 'Já tem uma conta? Entrar' : mode === 'login' ? 'Ainda não tem conta? Criar conta' : 'Voltar para entrar'}
       </button>
