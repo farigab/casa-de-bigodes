@@ -283,7 +283,7 @@ export function gameAchievements(state: GameState) {
   const bonded = state.residents.filter(id => affectionProgress(state, id).level >= 2).length;
   const masteredTraits = ['Agilidade', 'Curiosidade', 'Calma', 'Sociabilidade']
     .filter(attribute => state.residents.some(id => cats[id].attribute === attribute && catProgress(state.attributes[id] ?? 1).level >= 2)).length;
-  const make = (id: string, title: string, story: string, progress: number, goal: number) => ({ id, title, story, progress: Math.min(progress, goal), goal, complete: progress >= goal });
+  const make = <Id extends string>(id: Id, title: string, story: string, progress: number, goal: number) => ({ id, title, story, progress: Math.min(progress, goal), goal, complete: progress >= goal });
   return [
     make('first-purr', 'O primeiro ronrom', 'Um cafuné e uma confiança que começa a nascer.', Number(state.album.bond !== undefined), 1),
     make('album', 'Pequenas histórias, casa inteira', 'Guarde todas as cenas do álbum de convivência.', countAlbumScenes(state), sceneIds.length),
@@ -294,6 +294,8 @@ export function gameAchievements(state: GameState) {
     make('map-explorer', 'Patinhas pelo mapa', 'Registre as duas atrações de cada propriedade.', propertyIds.filter(id => countPropertyMemories(state, id) === propertyMemoryFeatures.length).length, propertyIds.length),
   ];
 }
+
+export type AchievementId = ReturnType<typeof gameAchievements>[number]['id'];
 
 export function countAlbumScenes(state: GameState) {
   return sceneIds.filter(id => state.album[id] !== undefined).length;

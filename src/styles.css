@@ -1212,11 +1212,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .home-achievements-heading i { margin-right: 4px; color: #87976e; font-style: normal; }
 .home-achievements-heading small, .home-achievement-copy small { color: #68715d; font-size: 13px; }
 .home-achievement { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; animation: home-achievement-in .35s ease-out both; }
-.sealed-memory {
-  display: block; width: 100%; aspect-ratio: 1.53; border-radius: 13px 17px 12px 18px;
-  background: url('./assets/segredo.webp') center / cover no-repeat;
+.sealed-memory, .achievement-art {
+  display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 13px 17px 12px 18px;
 }
-.home-achievement .achievement-art, .home-achievement .property-vignette { width: 100%; height: auto; aspect-ratio: 1.53; border-radius: 13px 17px 12px 18px; }
 .home-achievement-copy { min-width: 0; }
 .home-achievement-state { color: #71805e; font: italic 13px var(--serif); }
 .home-achievement-copy h2 { margin-top: 3px; font: 400 21px/1.12 var(--serif); }
@@ -1578,7 +1576,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .property-album-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
 .property-album-heading h3 { color: var(--green); font: 400 20px var(--serif); }
 .property-album-heading > span { color: var(--muted); font-size: 13px; }
-.property-vignette { display: block; filter: saturate(.72) contrast(.93); width: 100%; aspect-ratio: 3; border-radius: 10px; background-size: 200% 400%; background-repeat: no-repeat; }
+.property-vignette { display: block; width: 100%; aspect-ratio: 3; border-radius: 10px; }
 .property-memories { display: grid; gap: 4px; margin: 8px 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
 .property-memories li > span[aria-hidden] { display: inline-block; width: 16px; }
 .property-memories li[data-found="true"] { color: var(--green); }
@@ -1594,14 +1592,6 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .achievement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); gap: 9px; padding: 0 0 16px; }
 .achievement-card { display: grid; align-content: start; gap: 9px; min-width: 0; overflow: hidden; padding: 8px; border: 1px solid #e7e2d7; border-radius: 15px; background: #fffefa; }
 .achievement-card.is-complete { border-color: #cbd5b9; background: #f5f7ee; }
-.achievement-art { display: block; filter: saturate(.86); width: 100%; aspect-ratio: 1.53; border-radius: 10px; background-image: url('./assets/achievement-vignettes.png'); background-size: 206% 310%; background-repeat: no-repeat; }
-[data-achievement="first-purr"] .achievement-art { background-position: 1.5% 1%; }
-[data-achievement="album"] .achievement-art { background-position: 98.5% 1%; }
-[data-achievement="bonds"] .achievement-art {
-  background: url('./assets/achievement-bonds.png') center / cover no-repeat;
-}
-[data-achievement="visitors"] .achievement-art { background-position: 98.5% 50%; }
-[data-achievement="talents"] .achievement-art { background-position: 1.5% 99%; }
 .achievement-copy { min-width: 0; padding: 0 4px 4px; }
 .achievement-copy h3, .achievement-copy h4 { margin: 0; font: 400 17px/1.1 var(--serif); }
 .achievement-copy p { margin: 4px 0 7px; color: var(--muted); font-size: 13px; line-height: 1.35; }
@@ -1628,19 +1618,29 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .photo-card--locked { border: 2px dashed #778768; background: transparent; }
 .photo-art { min-height: 0; aspect-ratio: auto; overflow: hidden; border-radius: 50% 50% 14px 14px / 155px 155px 14px 14px; background: var(--soft-green); }
-button.photo-art { position: relative; width: 100%; padding: 0; border: 0; cursor: zoom-in; }
+.painting-button { position: relative; overflow: hidden; padding: 0; border: 0; background: var(--soft-green); cursor: zoom-in; }
+button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
+.achievement-card .painting-button:focus-visible { outline-offset: 2px; }
+.achievement-card .photo-zoom { width: 24px; height: 24px; right: 6px; bottom: 6px; }
+.achievement-card .photo-zoom svg { width: 15px; height: 15px; }
+@media (hover: hover) {
+  .achievement-card .painting-button:not(:hover, :focus-visible) .photo-zoom { opacity: 0; }
+}
 .album-illustration, .album-preview img { display: block; width: 100%; height: auto; }
 .photo-zoom {
   position: absolute; right: 9px; bottom: 9px; display: grid; place-items: center;
   width: 30px; height: 30px; border-radius: 50%; color: var(--green); background: #fffdf3e6;
 }
-.photo-art:is(:hover, :focus-visible) .photo-zoom { color: var(--paper); background: var(--green); }
+.painting-button:is(:hover, :focus-visible) .photo-zoom { color: var(--paper); background: var(--green); }
 .album-preview {
   /* Reserve the caption and close button even in landscape on a phone. */
-  width: min(904px, 100% - 24px, (96svh - 80px) * 880 / 504 + 24px);
+  --art-ratio: calc(880 / 504);
+  width: min(904px, 100% - 24px, (96svh - 80px) * var(--art-ratio) + 24px);
   max-height: 96svh; padding: 12px;
   border: 0; border-radius: 20px 16px 22px 17px; color: var(--green); background: var(--paper);
 }
+.album-preview[data-kind="achievement-art"] { --art-ratio: 1.5; }
+.album-preview[data-kind="property-vignette"] { --art-ratio: 3; }
 .album-preview::backdrop { background: #1b3020ad; }
 .album-preview img { border-radius: 11px 9px 13px 10px; }
 .album-preview h2 {
@@ -2824,7 +2824,7 @@ button.photo-art { position: relative; width: 100%; padding: 0; border: 0; curso
   .app--exploring .home-summary { width: 100%; padding: 0; }
   .app--exploring .home-achievements { width: 100%; max-width: none; margin: 0; }
   .home-achievement { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: 13px; align-items: center; }
-  .home-achievement .achievement-art, .home-achievement .property-vignette, .home-achievement .sealed-memory { width: 100%; height: auto; aspect-ratio: 1.53; }
+
   .home-achievement-copy h2 { font-size: 19px; }
   .home-achievement-copy p { font-size: 13px; }
 }

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import {
   cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
-  type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
+  type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
   activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
@@ -29,8 +29,7 @@ import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
 import { albumArt } from './albumArt.ts';
-import keepsakeAtlas from './assets/guardados.webp';
-import propertyArtAtlas from './assets/property-vignettes.png';
+import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
 import walletCoin from './assets/wallet-coin.svg';
 
 const icons = {
@@ -517,40 +516,55 @@ function Wallet({ coins, announceRewards }: { coins: number; announceRewards: bo
 
 type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId };
 
-function AlbumPreview({ scene, description, onClose }: { scene: SceneId; description: string; onClose: () => void }) {
+type Painting = {
+  src: string;
+  title: string;
+  description: string;
+  kind: 'photo-art' | 'achievement-art' | 'property-vignette';
+};
+
+function AlbumPreview({ painting, onClose }: { painting: Painting; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} className="album-preview" aria-labelledby="memory-title" onClose={onClose}
+  return <dialog ref={ref} className="album-preview" data-kind={painting.kind} aria-labelledby="memory-title" onClose={onClose}
     onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
     <button type="button" className="dialog-close" onClick={() => ref.current?.close()} aria-label="Fechar lembrança" autoFocus>
       <Icon name="close" />
     </button>
-    <img src={albumArt[scene]} width={880} height={504} alt={description} />
-    <h2 id="memory-title">{scenes[scene].title}</h2>
+    <img src={painting.src} alt={painting.description} />
+    <h2 id="memory-title">{painting.title}</h2>
   </dialog>;
 }
 
-// The letter belongs to visitors, the other keepsakes share a two-column sheet.
-const keepsakes = ['first-purr', 'album', 'bonds', 'talents', 'home-explorer', 'map-explorer', 'visitors'];
-
-function SealedMemory({ index }: { index: number }) {
-  const cell = index % keepsakes.length;
-  return <span className="sealed-memory" role="img" aria-label="Cena a descobrir" style={cell >= 0 && cell < 6 ? {
-    backgroundImage: `url("${keepsakeAtlas}")`,
-    backgroundSize: '296% 302%',
-    backgroundPosition: `${cell % 2 ? 87.76 : 12.24}% ${Math.floor(cell / 2) * 50}%`,
-  } : undefined} />;
+function PaintingButton(painting: Painting) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className={`painting-button ${painting.kind}`} aria-label={`Ampliar ${painting.title}`}
+      aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <img className="album-illustration" loading="lazy" decoding="async" src={painting.src} alt="" />
+      <span className="photo-zoom"><Icon name="zoomIn" /></span>
+    </button>
+    {open && <AlbumPreview painting={painting} onClose={() => setOpen(false)} />}
+  </>;
 }
 
-function AchievementIllustration({ id, complete }: { id: string; complete: boolean }) {
-  if (!complete) return <SealedMemory index={keepsakes.indexOf(id)} />;
-  if (id === 'home-explorer') return <PropertyVignette index={0} compact />;
-  if (id === 'map-explorer') return <PropertyVignette index={7} compact />;
-  return <span className="achievement-art" aria-hidden="true" />;
+function SealedMemory({ index }: { index: number }) {
+  return <img className="sealed-memory" loading="lazy" decoding="async"
+    src={sealedMemories[index % sealedMemories.length]} alt="Cena a descobrir" />;
+}
+
+function AchievementIllustration({ item, inBook = false }: {
+  item: ReturnType<typeof gameAchievements>[number]; inBook?: boolean;
+}) {
+  const art = achievementArt[item.id];
+  if (item.complete && inBook) {
+    return <PaintingButton kind="achievement-art" src={art.revealed} title={item.title} description={item.story} />;
+  }
+  return <img className={item.complete ? 'achievement-art' : 'sealed-memory'}
+    src={item.complete ? art.revealed : art.closed} loading="lazy" decoding="async" alt="" />;
 }
 
 function Album({ game }: { game: GameState }) {
-  const [preview, setPreview] = useState<SceneId | null>(null);
   const albumIds = sceneIds;
   const entries = albumIds.filter(id => game.album[id] !== undefined)
     .sort((a, b) => game.album[b]! - game.album[a]!);
@@ -563,11 +577,8 @@ function Album({ game }: { game: GameState }) {
         ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
         : personalize(scene.hint);
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        {found ? <button type="button" className="photo-art" aria-label={`Ampliar ${scene.title}`}
-          aria-haspopup="dialog" onClick={() => setPreview(id)}>
-          <img className="album-illustration" loading="lazy" decoding="async" src={albumArt[id]} width={880} height={504} alt="" />
-          <span className="photo-zoom"><Icon name="zoomIn" /></span>
-        </button> : <div className="photo-art"><SealedMemory index={sceneIds.indexOf(id)} /></div>}
+        {found ? <PaintingButton kind="photo-art" src={albumArt[id]} title={scene.title} description={personalize(scene.text)} />
+          : <div className="photo-art"><SealedMemory index={sceneIds.indexOf(id)} /></div>}
         <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward"><span className="coin"><Icon name="paw" /></span> +{scene.reward} moedas</span>}</div>
@@ -583,18 +594,7 @@ function Album({ game }: { game: GameState }) {
     {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
       <div className="album-grid">{cards.slice(visible)}</div>
     </details>}
-    {preview && <AlbumPreview scene={preview} description={personalize(scenes[preview].text)} onClose={() => setPreview(null)} />}
   </>;
-}
-
-function PropertyVignette({ index, compact = false }: { index: number; compact?: boolean }) {
-  const column = compact ? (index % 2 ? 83.56 : 16.44) : index % 2 * 100;
-  return <span className="property-vignette" aria-hidden="true" style={{
-    backgroundImage: `url("${propertyArtAtlas}")`,
-    aspectRatio: compact ? '1.53' : undefined,
-    backgroundSize: compact ? '392.16% 400%' : undefined,
-    backgroundPosition: `${column}% ${Math.floor(index / 2) * (100 / 3)}%`,
-  }} />;
 }
 
 function PropertyAlbum({ game }: { game: GameState }) {
@@ -604,7 +604,7 @@ function PropertyAlbum({ game }: { game: GameState }) {
     <div className="property-album-heading"><h3 id="property-album-title">Álbum de lugares</h3>
       <span>{total} de {propertyIds.length * propertyMemoryFeatures.length} atrações exploradas</span>
     </div>
-    <div className="achievement-grid">{propertyIds.map((id, index) => {
+    <div className="achievement-grid">{propertyIds.map(id => {
       const property = properties[id];
       const visited = countPropertyMemories(game, id);
       const hint = id === current ? 'Toque na atração no mapa para um gato explorar.'
@@ -612,7 +612,8 @@ function PropertyAlbum({ game }: { game: GameState }) {
           : `Adquira esta propriedade a partir do nível ${property.level}.`;
       const complete = visited === propertyMemoryFeatures.length;
       return <article className={`achievement-card${complete ? ' is-complete' : ''}`} key={id}>
-        <PropertyVignette index={index} />
+        <PaintingButton kind="property-vignette" src={placeArt[id]} title={property.name}
+          description={`${property.flowerbed} e ${property.pond.toLowerCase()} em ${property.name}`} />
         <div className="achievement-copy">
           <h4>{property.name}</h4>
           <ul className="property-memories">{propertyMemoryFeatures.map(feature => {
@@ -640,7 +641,7 @@ function AchievementShelf({ game }: { game: GameState }) {
     <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <strong>{completed} de {achievements.length} floresceram</strong></summary>
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
-      <AchievementIllustration id={item.id} complete={item.complete} />
+      <AchievementIllustration item={item} inBook />
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
         <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
@@ -674,7 +675,7 @@ function HomeAchievementCarousel({ game, onOpen }: { game: GameState; onOpen: ()
       <small>{completed.length} de {achievements.length}</small>
     </div>
     <article key={current.id} className={`home-achievement${current.complete ? ' is-complete' : ''}`} data-achievement={current.id} aria-live="polite">
-      <AchievementIllustration id={current.id} complete={current.complete} />
+      <AchievementIllustration item={current} />
       <div className="home-achievement-copy">
         <span className="home-achievement-state">{current.complete ? 'Conquistada' : 'Mais próxima'}</span>
         <h2>{current.title}</h2>
