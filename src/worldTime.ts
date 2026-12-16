@@ -87,5 +87,5 @@ export function worldBackdropAt(timestamp: number) {
   const coolWash = rgb(mix(color, coolPigment, .58));
   const paperLight = rgb(mix(color, [255, 247, 222], .52));
   const paperShade = rgb(mix(color, coolPigment, .25));
-  return `radial-gradient(ellipse at 13% 12%, ${warmWash} 0%, transparent 43%), radial-gradient(ellipse at 87% 72%, ${coolWash} 0%, transparent 52%), radial-gradient(ellipse at 54% 108%, ${paperLight} 0%, transparent 57%), repeating-linear-gradient(2deg, #665c4810 0 1px, transparent 1px 5px), linear-gradient(145deg, ${rgb(color)}, ${paperShade})`;
+  return `radial-gradient(ellipse at 13% 12%, ${warmWash} 0%, transparent 43%), radial-gradient(ellipse at 87% 72%, ${coolWash} 0%, transparent 52%), radial-gradient(ellipse at 54% 108%, ${paperLight} 0%, transparent 57%), linear-gradient(145deg, ${rgb(color)}, ${paperShade})`;
 }

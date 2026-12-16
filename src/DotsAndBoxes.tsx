@@ -57,7 +57,7 @@ export function DotsAndBoxes({ user }: { user: Account | null }) {
   </div> : null;
 
   return <section className="dots-game" aria-labelledby="dots-title">
-    <header className="dots-heading"><div><p className="dots-eyebrow">✦ JOGO ONLINE · 2 JOGADORES</p><h2 id="dots-title">Dots and Boxes</h2><p>Trace linhas, feche quadrados e marque pontos. Um jogo tranquilo para desafiar alguém de quem você gosta.</p></div>
+    <header className="dots-heading"><div><p className="dots-eyebrow">✦ Jogo online · 2 jogadores</p><h2 id="dots-title">Dots and Boxes</h2><p>Trace linhas, feche quadrados e marque pontos. Um jogo tranquilo para desafiar alguém de quem você gosta.</p></div>
       {room && <button className="dots-secondary" onClick={() => { setRoom(null); setMessage('Crie uma sala e compartilhe o código com outra pessoa.'); }}>Sair da sala</button>}</header>
     {!room ? <div className="dots-lobby-layout">
       <img className="dots-art" src={dotsArt} alt="Dois gatos jogam pontos e quadrados à mesa, em uma casa iluminada." />
@@ -72,7 +72,7 @@ export function DotsAndBoxes({ user }: { user: Account | null }) {
         </div>}
         <p className="dots-status" role="status">{message}</p>
       </div>
-    </div> : <div className="dots-match"><div className="dots-match-head"><div><span>CÓDIGO DA SALA</span><strong>{room.code}</strong></div><p role="status">{room.status === 'waiting' ? 'Aguardando oponente…' : room.status === 'finished' ? scores[room.player] === scores[1-room.player] ? 'Empate!' : scores[room.player] > scores[1-room.player] ? 'Você venceu!' : 'Seu oponente venceu!' : room.turn === room.player ? 'Sua vez' : 'Vez do oponente'}</p></div>
+    </div> : <div className="dots-match"><div className="dots-match-head"><div><span>Código da sala</span><strong>{room.code}</strong></div><p role="status">{room.status === 'waiting' ? 'Aguardando oponente…' : room.status === 'finished' ? scores[room.player] === scores[1-room.player] ? 'Empate!' : scores[room.player] > scores[1-room.player] ? 'Você venceu!' : 'Seu oponente venceu!' : room.turn === room.player ? 'Sua vez' : 'Vez do oponente'}</p></div>
       {board}<div className="dots-score"><span className={room.status === 'playing' && room.turn === room.player ? 'is-turn' : ''}>Você <b>{scores[room.player]}</b></span><span className={room.status === 'playing' && room.turn !== room.player ? 'is-turn dots-score--terracotta' : ''}>Oponente <b>{scores[1-room.player]}</b></span></div>
       <p className="dots-status" role="status">{message}</p>
     </div>}

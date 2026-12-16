@@ -211,9 +211,6 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
   return <section className="cat-play" aria-label={`Brincar com ${name}`}>
     <div className={`cat-play-canvas cat-play-room cat-play-room--${area}`} ref={stage}
       onPointerMove={moveToy} onPointerUp={releaseToy} onPointerCancel={cancelDrag}>
-      <div className="cat-play-window" aria-hidden="true"><i /><i /><i /><i /></div>
-      <div className="cat-play-wall-art" aria-hidden="true"><span>✿</span></div>
-      <div className="cat-play-floor" aria-hidden="true" />
       <div className="cat-play-score" aria-live="polite" aria-atomic="true">Penas {score}/3</div>
       <div className="cat-play-cat" ref={catElement} style={{ left: `${startCat.x}%`, top: `${startCat.y}%` }}>
         <CatPlayModel id={appearance} pose={catPose} facing={catFacing} />
@@ -222,10 +219,14 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
         aria-label={`Arraste e solte a pena para ${name} perseguir`} disabled={!canPlay || finished}
         style={{ left: `${startToy.x}%`, top: `${startToy.y}%` }} ref={toyElement} onPointerDown={startDrag}>
         <svg viewBox="0 0 48 74" aria-hidden="true">
-          <path d="M24 70C25 48 26 31 24 10" fill="none" stroke="#8c5b39" strokeWidth="4" strokeLinecap="round" />
-          <path d="M23 39C6 36 5 20 12 12c10-10 22 1 11 10 17-12 23 7 8 12-3 1-6 2-8 5Z" fill="#f0bd58" stroke="#704c3a" strokeWidth="2.2" strokeLinejoin="round" />
-          <path d="M24 38c-5-9-9-15-14-20m14 17c5-8 9-13 14-17m-15 15c-1-9 0-16 2-22" fill="none" stroke="#fff0bc" strokeWidth="2" strokeLinecap="round" />
-          <path d="M19 45c-6-2-11 2-11 7 0 6 10 7 15 1m7-9c6-2 11 2 11 7 0 6-10 7-15 1" fill="#e98583" stroke="#704c3a" strokeWidth="2" strokeLinejoin="round" />
+          <g strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 49C3 46 3 25 16 9c-1 8 3 10 3 10l3-6c5 12 3 25-4 36Z" fill="#e5b86c" stroke="#80563f" strokeWidth="1.4" />
+            <path d="M18 48Q11 34 15 20" fill="none" stroke="#fff1ce" strokeWidth="1.6" />
+            <path d="M20 49C12 35 25 11 44 3c-4 8 2 16-7 22l6-2c-3 14-10 22-23 26Z" fill="#bd614b" stroke="#704538" strokeWidth="1.7" />
+            <path d="M21 47Q28 24 39 12M27 31l1-8m-3 14 9-6m-6-3 9-6" fill="none" stroke="#f6d0a2" strokeWidth="1.6" />
+            <path d="M13 70L21 46" fill="none" stroke="#7b5038" strokeWidth="4" />
+            <path d="M19 50C3 54 6 37 19 49c15-10 16 7 0 1zm-2 2-8 6m13-6 4 10" fill="#edcf8c" stroke="#775335" strokeWidth="2" />
+          </g>
         </svg>
       </button>
     </div>

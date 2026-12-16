@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ArcadeEffect } from './useAudio.ts';
+import courtyard from './assets/patio.webp';
 import './tankMiniGame.css';
 
 type Direction = 'up' | 'down' | 'left' | 'right';
@@ -21,9 +22,9 @@ const kinds = [
   { speed:.5, bullet:2.5, hp:4, points:400, color:'#57d642' },
 ];
 const powerInfo: Record<PowerType,{icon:string;name:string;color:string}> = {
-  helmet:{icon:'C',name:'Capacete',color:'#e6dfad'}, clock:{icon:'R',name:'Relógio',color:'#78d4ed'},
-  shovel:{icon:'P',name:'Pá',color:'#eab343'}, star:{icon:'★',name:'Estrela',color:'#f3db50'},
-  grenade:{icon:'G',name:'Granada',color:'#f0724e'}, life:{icon:'+',name:'Vida',color:'#db7fc5'},
+  helmet:{icon:'C',name:'Capacete',color:'#e6dfad'}, clock:{icon:'R',name:'Relógio',color:'#9dc9d0'},
+  shovel:{icon:'P',name:'Pá',color:'#e9be80'}, star:{icon:'★',name:'Estrela',color:'#f4da97'},
+  grenade:{icon:'G',name:'Granada',color:'#ea9573'}, life:{icon:'+',name:'Vida',color:'#d4a2b5'},
 };
 const levels = [
   { enemies:[12,4,2,2], map:[
@@ -254,56 +255,62 @@ function paintPaper(ctx: CanvasRenderingContext2D) {
   ctx.restore();
 }
 
-function drawCat(ctx:CanvasRenderingContext2D,t:Tank) {
-  if(!t.alive)return;
-  if(t.born>0){if(Math.floor(t.born/6)%2===0){rect(ctx,t.x,t.y,16,16,'#fff');rect(ctx,t.x+3,t.y+3,10,10,'#111');rect(ctx,t.x+5,t.y+5,6,6,'#f9df50');}return;}
-  if(t.player&&t.shield>0&&Math.floor(t.shield/4)%2===0){ctx.strokeStyle='#dbedff';ctx.lineWidth=1;ctx.strokeRect(t.x-2,t.y-2,20,20);}
-  ctx.save();ctx.translate(t.x+8,t.y+8);ctx.rotate(directionAngle[t.dir]);
-  const stride=t.moving&&Math.floor(performance.now()/100)%2===0?1:0;
-  // Curled tail behind the body.
-  rect(ctx,3,3,3,2,'#a84a20');rect(ctx,5,1,2,3,'#c86a2e');rect(ctx,4,0,3,2,'#e18a43');
-  // Paws and orange body with cream markings.
-  wash(ctx,-5,-2,10,10,'#e5ac70','#9e583f');
-  rect(ctx,-3,1,6,4,'#f1c98b');rect(ctx,-5,5+stride,3,3,'#d87532');rect(ctx,2,5-stride,3,3,'#d87532');
-  rect(ctx,-5,7+stride,3,1,'#f4dfbb');rect(ctx,2,7-stride,3,1,'#f4dfbb');
-  // Ears, head and a small readable face at the native 16px scale.
-  rect(ctx,-6,-8,4,4,'#8e3b20');rect(ctx,2,-8,4,4,'#8e3b20');
-  rect(ctx,-5,-8,3,3,'#e18a43');rect(ctx,3,-8,3,3,'#e18a43');
-  wash(ctx,-6,-7,12,10,'#f5d29c','#c16c49');
-  rect(ctx,-4,-5,2,2,'#f4d6a4');rect(ctx,2,-5,2,2,'#f4d6a4');
-  rect(ctx,-3,-3,1,1,'#273026');rect(ctx,2,-3,1,1,'#273026');
-  rect(ctx,-1,-1,3,2,'#f7e2be');rect(ctx,0,-1,1,1,'#53352a');
-  rect(ctx,-4,1,8,1,'#368f4b');
-  rect(ctx,-7,-1,2,1,'#fff0d7');rect(ctx,5,-1,2,1,'#fff0d7');
-  ctx.restore();
+let pieces: HTMLImageElement | undefined;
+function pieceAtlas() {
+  if (!pieces) {
+    pieces = new Image();
+    pieces.src = courtyard;
+  }
+  return pieces;
 }
-function drawRat(ctx:CanvasRenderingContext2D,t:Tank) {
-  if(!t.alive)return;
-  if(t.born>0){if(Math.floor(t.born/6)%2===0){rect(ctx,t.x,t.y,16,16,'#fff');rect(ctx,t.x+3,t.y+3,10,10,'#111');rect(ctx,t.x+5,t.y+5,6,6,'#f9df50');}return;}
-  ctx.save();ctx.translate(t.x+8,t.y+8);ctx.rotate(directionAngle[t.dir]);
-  const armor=t.kind===3?(t.hp===4?['#1c552c','#46b849','#a1e273']:t.hp===3?['#555329','#d4c74a','#f7e780']:t.hp===2?['#454a4c','#a8b1b1','#e2e7df']:['#561c20','#d4413d','#ff9180']):null;
-  const palettes=[['#574351','#a68d93','#e7ccc4','#c68692'],['#594b42','#b4a17c','#f1dbad','#c99093'],['#424c65','#8c9eb3','#dce0df','#c8879c']];
-  const [outline,fur,light,ear]=armor?['#30352d',armor[1],armor[2],'#d4878a']:palettes[t.kind];
-  const stride=t.moving&&Math.floor(performance.now()/90)%2===0?1:0;
-  // Thin curling tail, hind paws and rounded mouse body.
-  rect(ctx,4,3,2,3,'#ca8184');rect(ctx,5,5,3,2,'#ca8184');rect(ctx,7,5,2,2,'#e49a9c');
-  wash(ctx,-5,0,10,8,fur,outline);rect(ctx,-4,5+stride,3,2,light);rect(ctx,2,5-stride,3,2,light);
-  // Large ears make the silhouette read as a mouse from every direction.
-  wash(ctx,-7,-8,5,5,ear,outline);wash(ctx,2,-8,5,5,ear,outline);
-  wash(ctx,-6,-7,12,10,fur,outline);wash(ctx,-4,-5,4,4,light,fur);wash(ctx,1,-5,4,4,light,fur);
-  rect(ctx,-3,-4,1,1,'#d6403d');rect(ctx,3,-4,1,1,'#d6403d');
-  rect(ctx,-2,-1,4,2,light);rect(ctx,-1,-1,2,1,'#d8858b');
-  rect(ctx,-7,-1,2,1,'#ece0ca');rect(ctx,5,-1,2,1,'#ece0ca');
-  if(t.kind===3){rect(ctx,-5,-7,10,2,armor?.[0]??'#1c552c');rect(ctx,-3,-8,6,2,armor?.[2]??'#a1e273');}
-  if(t.special&&Math.floor(performance.now()/120)%2===0){rect(ctx,-7,-8,14,2,'#f13532');rect(ctx,-7,6,14,2,'#f13532');}
+
+function paintPiece(ctx: CanvasRenderingContext2D, index: number, x: number, y: number) {
+  const atlas = pieceAtlas();
+  if (atlas.complete && atlas.naturalWidth) {
+    const cell = atlas.naturalWidth / 3;
+    ctx.drawImage(atlas, index % 3 * cell, Math.floor(index / 3) * cell, cell, cell, x, y, 16, 16);
+  } else {
+    // Distinct tokens remain visible while the painted sheet downloads.
+    ctx.fillStyle = index === 0 ? '#edac68' : index === 5 ? '#efd58e' : '#b7c4c7';
+    ctx.beginPath();
+    ctx.arc(x + 8, y + 8, 6, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
+
+function drawCharacter(ctx: CanvasRenderingContext2D, t: Tank) {
+  if (!t.alive) return;
+  ctx.save();
+  ctx.translate(t.x + 8, t.y + 8);
+  ctx.rotate(directionAngle[t.dir]);
+  if (t.born > 0 || t.shield > 0 || t.special) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, 2 * Math.PI);
+    ctx.strokeStyle = t.born > 0 ? '#f9dfaa' : t.shield > 0 ? '#dbedff' : '#ff896e';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+  if (t.born > 0) ctx.globalAlpha = .42;
+  paintPiece(ctx, t.player ? 0 : t.kind + 1, -8, -8);
+  // A nib indicates the direction even when the miniature is very small.
+  ctx.fillStyle = t.player ? '#ffde88' : '#f6ede0';
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(-2.2, -6.8);
+  ctx.lineTo(2.2, -6.8);
+  ctx.fill();
+  if (!t.player && t.kind === 3) {
+    const ink = ['#e48e79', '#dce6ee', '#f7d786', '#b5dba4'][t.hp - 1];
+    for (let i = 0; i < t.hp; i++) rect(ctx, -5 + 3*i, 6, 2, 1.5, ink);
+  }
   ctx.restore();
 }
 function draw(ctx:CanvasRenderingContext2D,g:Game) {
   ctx.setTransform(paintScale, 0, 0, paintScale, 0, 0);
   const ground = ctx.createRadialGradient(WORLD * .42, WORLD * .35, 4, WORLD * .5, WORLD * .5, WORLD * .7);
-  ground.addColorStop(0, '#514c48');
-  ground.addColorStop(.55, '#393d41');
-  ground.addColorStop(1, '#242a3a');
+  ground.addColorStop(0, '#526764');
+  ground.addColorStop(.55, '#3f5054');
+  ground.addColorStop(1, '#293847');
   ctx.fillStyle = ground;
   ctx.fillRect(0, 0, WORLD, WORLD);
   for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){
@@ -314,15 +321,15 @@ function draw(ctx:CanvasRenderingContext2D,g:Game) {
     else if(tile==='I'){rect(ctx,px,py,4,4,'#b7d2d0');rect(ctx,px+1,py+1,2,1,'#e8f5e9');}
   }
   const bx=96,by=192;
-  if(g.baseDead){const s=5+(36-g.baseBoom)*.65;rect(ctx,bx+8-s/2,by+8-s/2,s,s,g.baseBoom%4<2?'#f0aa37':'#ffe8a1');}
-  else {rect(ctx,bx+1,by+2,14,14,'#27352a');rect(ctx,bx+3,by+4,10,10,'#a5b487');rect(ctx,bx+5,by+6,6,6,'#222a22');rect(ctx,bx+6,by+7,4,4,'#e4d9a5');}
-  for(const t of g.enemies)drawRat(ctx,t);
-  if(g.player)drawCat(ctx,g.player);
+  if(g.baseDead){const s=5+(36-g.baseBoom)*.65;rect(ctx,bx+8-s/2,by+8-s/2,s,s,g.baseBoom%4<2?'#e9a26f':'#ffe8a1');}
+  else paintPiece(ctx, 5, bx, by);
+  for (const mouse of g.enemies) drawCharacter(ctx, mouse);
+  if (g.player) drawCharacter(ctx, g.player);
   // Forest is drawn over tanks and bullets to camouflage them.
-  for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++)if(g.terrain[y*GRID+x]==='F'){const px=x*CELL,py=y*CELL;rect(ctx,px,py,2,2,'#1e4c28');rect(ctx,px+2,py+1,2,3,'#32793a');rect(ctx,px,py,1,1,'#78a94c');}
+  for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++)if(g.terrain[y*GRID+x]==='F'){const px=x*CELL,py=y*CELL;rect(ctx,px,py,2,2,'#304f40');rect(ctx,px+2,py+1,2,3,'#527754');rect(ctx,px,py,1,1,'#9cb079');}
   for(const s of g.shots){rect(ctx,s.x,s.y,4,4,s.player?'#f7edac':'#ef7055');rect(ctx,s.x+1,s.y+1,2,2,'#fff');}
-  for(const p of g.powers){if(p.ttl>300||p.ttl%12<6){rect(ctx,p.x,p.y,16,16,'#20211e');rect(ctx,p.x+1,p.y+1,14,14,powerInfo[p.kind].color);ctx.fillStyle='#151612';ctx.font='bold 11px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(powerInfo[p.kind].icon,p.x+8,p.y+8);}}
-  for(const b of g.blasts){const size=b.size*(1-b.ttl/20);rect(ctx,b.x-size/2,b.y-size/2,size,size,b.ttl%4<2?'#ffe66c':'#f27830');}
+  for(const p of g.powers){if(p.ttl>300||p.ttl%12<6){rect(ctx,p.x,p.y,16,16,'#20211e');rect(ctx,p.x+1,p.y+1,14,14,powerInfo[p.kind].color);ctx.fillStyle='#151612';ctx.font='bold 11px Karla, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(powerInfo[p.kind].icon,p.x+8,p.y+8);}}
+  for(const b of g.blasts){const size=b.size*(1-b.ttl/20);rect(ctx,b.x-size/2,b.y-size/2,size,size,b.ttl%4<2?'#fae5b0':'#d88250');}
   paintPaper(ctx);
 }
 
@@ -333,7 +340,13 @@ export function TankPreview() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const context = canvas.current?.getContext('2d');
-    if (context) draw(context, makeLevel(0, { lives: 3, score: 0, weapon: 0 }));
+    if (!context) return;
+    const atlas = pieceAtlas();
+    const level = makeLevel(0, { lives: 3, score: 0, weapon: 0 });
+    const render = () => draw(context, level);
+    atlas.addEventListener('load', render);
+    render();
+    return () => atlas.removeEventListener('load', render);
   }, []);
   return <canvas ref={canvas} width={paintSize} height={paintSize} role="img" aria-label="Prévia da arena ilustrada de Meow City" />;
 }
@@ -402,21 +415,21 @@ export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect
         <button type="button" className="button button--primary" onClick={start}>Recomeçar</button>
       </div></header>
     <div className="battle-layout"><div className="battle-console">
-      <div className="battle-hud"><span>FASE <b>{String(hud.level).padStart(2,'0')}</b></span><span>INIMIGOS <b>{String(hud.remaining).padStart(2,'0')}</b></span><span>VIDAS <b>{String(hud.lives).padStart(2,'0')}</b></span><strong>{formatScore(hud.score)}</strong></div>
+      <div className="battle-hud"><span>Fase <b>{String(hud.level).padStart(2,'0')}</b></span><span>Inimigos <b>{String(hud.remaining).padStart(2,'0')}</b></span><span>Vidas <b>{String(hud.lives).padStart(2,'0')}</b></span><strong>{formatScore(hud.score)}</strong></div>
       <div className="battle-board"><canvas ref={canvasRef} width={paintSize} height={paintSize} role="img" aria-label="Arena ilustrada de Meow City" />
         {phase!=='play'&&<div className="battle-result">
-          <strong>{phase==='menu'?'MEOW CITY':phase==='paused'?'PAUSADO':phase==='transition'?`FASE ${hud.level+1}`:phase==='win'?'VITÓRIA':'FIM DE JOGO'}</strong>
+          <strong>{phase==='menu'?'Meow City':phase==='paused'?'Pausado':phase==='transition'?`Fase ${hud.level+1}`:phase==='win'?'Vitória':'Fim de jogo'}</strong>
           <span>{phase==='menu'?'Proteja a águia e impeça os ratos de invadir.':phase==='paused'?'Pressione P ou Esc para continuar.':phase==='transition'?'Prepare-se para a próxima fase.':phase==='win'?`Duas fases concluídas · ${formatScore(hud.score)} pontos`:'A base foi perdida ou suas vidas acabaram.'}</span>
           {(phase==='menu'||phase==='over'||phase==='win')&&<button className="button button--primary" onClick={start}>{phase==='menu'?'Iniciar missão':'Jogar novamente'} · Enter</button>}
         </div>}
       </div>
       <div className="battle-controls"><div className="battle-dpad" aria-label="Controles de movimento">
         {(['up','left','down','right'] as Direction[]).map(dir=><button type="button" key={dir} aria-label={`Mover ${dir==='up'?'para cima':dir==='down'?'para baixo':dir==='left'?'para a esquerda':'para a direita'}`} onPointerDown={beginPointer(dir)} onPointerUp={endPointer(dir)} onPointerCancel={endPointer(dir)}>{dir==='up'?'↑':dir==='down'?'↓':dir==='left'?'←':'→'}</button>)}
-      </div><div className="battle-action-buttons"><button className="battle-fire" onPointerDown={beginPointer('fire')} onPointerUp={endPointer('fire')} onPointerCancel={endPointer('fire')}>FOGO</button>
-        <button type="button" className="battle-pause" onClick={togglePause}>{phase==='paused'?'CONTINUAR':'PAUSAR'}</button></div></div>
+      </div><div className="battle-action-buttons"><button className="battle-fire" onPointerDown={beginPointer('fire')} onPointerUp={endPointer('fire')} onPointerCancel={endPointer('fire')}>Fogo</button>
+        <button type="button" className="battle-pause" onClick={togglePause}>{phase==='paused'?'Continuar':'Pausar'}</button></div></div>
     </div><aside className="battle-help"><span className="battle-help-icon">P1</span><h2>Unidades</h2>
-      <div className="enemy-rack" aria-label={`${hud.remaining} ratos inimigos restantes`}>{Array.from({length:Math.min(20,hud.remaining)},(_,i)=><span className="enemy-rack-rat" key={i} aria-hidden="true"><i /></span>)}</div>
-      <div className="battle-stats"><p><span>FASE</span><strong>{String(hud.level).padStart(2,'0')} / 02</strong></p><p><span>ARMAMENTO</span><strong>NÍVEL {hud.weapon}</strong></p><p><span>PONTOS</span><strong>{formatScore(hud.score)}</strong></p></div>
+      <div className="enemy-rack" aria-label={`${hud.remaining} ratos inimigos restantes`}>{Array.from({length:Math.min(20,hud.remaining)},(_,i)=><span className="enemy-rack-rat" key={i} aria-hidden="true" />)}</div>
+      <div className="battle-stats"><p><span>Fase</span><strong>{String(hud.level).padStart(2,'0')} / 02</strong></p><p><span>Armamento</span><strong>Nível {hud.weapon}</strong></p><p><span>Pontos</span><strong>{formatScore(hud.score)}</strong></p></div>
       <h2>Controles</h2><p>Setas ou <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> movem. <kbd>Espaço</kbd> ou <kbd>J</kbd> atiram. Use <kbd>P</kbd> para pausar.</p>
       <div className="battle-legend"><span><i className="legend-brick"/> Tijolo</span><span><i className="legend-steel"/> Aço</span><span><i className="legend-water"/> Água</span></div>
     </aside></div>

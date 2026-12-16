@@ -122,7 +122,8 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     b(paint, 0, 1.32, 0, w, 2.65, .24);
     for (const dx of [-1.65, 1.65]) {
       b(timber, dx, 1.37, .14, 1.75, 1.63, .09);
-      b(moon ? gold : '#a6d7de', dx, 1.37, .21, 1.55, 1.42, .07);
+      if (moon || snow) b('#efbb75', dx, 1.37, .21, 1.55, 1.42, .07);
+      else m.windowView(wall, dx, 1.37, .22, 1.55, 1.42);
       for (const d of [-.42, 0, .42]) b(cream, dx + d, 1.37, .26, .05, 1.43, .05);
       b(cream, dx, 1.36, .26, 1.58, .055, .06);
       b(timber, dx, .6, .28, 1.93, .13, .37);
@@ -133,6 +134,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
       const dx = (i - 7.5) * w / 16;
       b(trim, dx, 2.9, 0, w / 16 - .015, .14, 1.48).rotation.x = .28;
     }
+    if (tree || glass) m.plant(wall, 'ivy', 0, 1.82, .68, 6.3, 1.55);
     for (const dx of [-2.7, 2.7]) {
       b(timber, dx, 2.34, .49, .045, .54, .045);
       m.orb(wall, gold, dx, 2.03, .49, .2, .3, .2);
@@ -143,12 +145,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
   plan.facades.forEach((x,i) => facade(x,-10.26,paints[i]));
 
   function crown(x: number, z: number, h: number, size: number) {
-    disc(timber, x, (h - .75) / 2, z, size * .23, h + .75);
-    const leaves = moon ? ['#ea91b1', '#ffcbcf', '#c46699'] : ['#759e46', '#aac95e', '#498258'];
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.4;
-      orb(leaves[i % 3], x + Math.sin(a) * size * .59, h + i * .12, z + Math.cos(a) * size * .57, size * .78, size * .55, size * .75);
-    }
+    m.plant(g, moon ? 'cherry' : 'orchard', x, -.5, z, Math.sign(x || 1) * size * 2.48, h + size * 1.2);
   }
   if (tree) {
     for (const [x,z,h,r] of [[-15.6,-7,4.1,2.1],[15.6,-8,4,2],[15.9,4,2.6,1.4],[-16,6,2.3,1.4],[0,-10.5,3.9,2]]) crown(x,z,h,r);
@@ -159,11 +156,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     for (const x of [-13,-8,-3,2,7,12]) disc(timber,x,-.4,9.98,.31,1.2);
   } else if (sea) {
     for (const [x,z] of [[-15.5,6],[-15.7,1],[15.7,-6],[15.7,5],[-7.5,-10.4]]) {
-      disc('#cc9860',x,.93,z,.16,2.9);
-      for (let i = 0; i < 8; i++) {
-        const a = i*Math.PI/4;
-        orb(i%2 ? '#5a9953' : '#95b955',x+Math.sin(a)*.72,2.42,z+Math.cos(a)*.72,.29,.14,.98).rotation.set(.32,a,0,'YXZ');
-      }
+      m.plant(g, 'palm', x, -.48, z, x < 0 ? 3.9 : -3.9, 4.2);
     }
     for (let i=0; i<6; i++) disc(i%2 ? '#cf5340' : cream,-15.7,i*.65,-8,.96-i*.08,.68);
     disc(trim,-15.7,3.62,-8,.87,.18);
@@ -175,10 +168,6 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
       wave.scale.x = .4+.22*Math.cos(t+i);
     });
   } else if (moon) {
-    const moonLight = new T.Mesh(m.trackGeometry(new T.SphereGeometry(1.25,24,16)),
-      m.trackMaterial(new T.MeshBasicMaterial({color:'#ffe8b1'})));
-    moonLight.position.set(0,3.4,-10.45);
-    g.add(moonLight);
     for (const x of [-15.65,15.65]) for (const z of [-7,5]) crown(x,z,2.8,1.68);
     for (const x of [-3.7,3.7]) {
       for (const dx of [-.78,.78]) disc('#b63a34',x+dx,1.04,-10.2,.11,2.4);
@@ -216,27 +205,22 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     for (const x of [-15.7,15.7]) for (const z of [-7,-2,3,8]) crown(x,z,2,1.06);
   } else {
     for (const [x,z] of [[-15.7,-6],[-15.7,4],[15.65,-5],[15.65,6],[8,-10.4],[12,-10.4]]) {
-      disc(timber,x,.65,z,.23,2.1);
-      for (let i=0;i<3;i++) {
-        const r = 1.65-i*.32;
-        m.ear(g,'#40726b',x,1.4+i*.94,z,r,2.1,r);
-        m.ear(g,'#effaff',x,1.68+i*.94,z,r*.8,1.75,r*.8);
-      }
+      m.plant(g, 'pine', x, -.5, z, 3.7, 4.9);
     }
     for (const x of plan.facades) {
       box('#f4fbff',x,3,-10.25,8.26,.17,1.55).rotation.x=.28;
       box('#945744',x+2.7,3.37,-10.42,.6,1.22,.6);
       box(cream,x+2.7,4,-10.42,.77,.16,.77);
     }
-    const flakes = Array.from({length:42},(_,i)=>orb('#ffffff',14*Math.sin(i*3.8),0,9*Math.cos(i*1.23),.055,.055,.055));
+    const flakes = Array.from({length:42},(_,i)=>orb('#f4f5ea',14*Math.sin(i*3.8),0,9*Math.cos(i*1.23),.055,.055,.055));
     g.userData.waves = (t:number) => flakes.forEach((flake,i) => {
       flake.position.y = 4.4 - ((t*.63+i*.83)%4.4);
     });
   }
   if (!sea && !town) for (let i=0;i<28;i++) {
     const x=-14.85+i*1.1, z=10.6+Math.sin(i)*.18;
-    orb(snow ? '#ecf9ff' : '#699755',x,-.24,z,.68,.47,.49);
-    if (!snow) orb(i%2 ? '#ef86a2' : gold,x,.19,z,.13,.11,.13);
+    if (snow) orb('#ecf9ff',x,-.24,z,.68,.47,.49);
+    else if (i % 2 === 0) m.plant(g, 'meadow', x, -.5, z, 2.9, 1.25 + Math.sin(i) * .28);
   }
 
   // Low paving and tracks mark routes without shrinking the walkable surface.

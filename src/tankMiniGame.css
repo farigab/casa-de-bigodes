@@ -2,39 +2,55 @@
 .minigame-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 25px; }
 .minigame-heading h1 { margin: 2px 0 8px; color: #35402f; font: 400 clamp(34px, 5vw, 52px)/1.08 var(--serif); }
 .minigame-heading p:not(.minigame-eyebrow) { max-width: 660px; margin: 0; color: #737365; line-height: 1.55; }
-.minigame-eyebrow { margin: 0; color: #7c8969; font-size: 11px; letter-spacing: .15em; text-transform: uppercase; }
-.battle-layout { display: grid; grid-template-columns: minmax(0, 558px) 200px; justify-content: center; gap: 14px; align-items: stretch; }
-.battle-console { min-width: 0; padding: 12px; border: 4px solid #746545; border-radius: 14px; background: linear-gradient(145deg, #cfbd8e, #a6a983 72%); box-shadow: inset 0 0 0 3px #e5d3a066, 0 14px 34px #39321b26; }
-.battle-hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; padding: 9px 10px; border: 2px solid #494a43; background: #252620; color: #e9e3cc; font: 700 11px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .06em; }
-.battle-hud strong { color: #f1c45b; font-size: 15px; }
-.battle-board { position: relative; width: min(100%, 520px); aspect-ratio: 1; margin: auto; overflow: hidden; border: 7px solid #363630; background: #050606; box-shadow: 0 0 0 2px #141511, inset 0 0 0 2px #0c0d0c; }
+.minigame-eyebrow { margin: 0; color: #516347; font-size: 13px; letter-spacing: .04em; }
+.battle-layout { display: grid; grid-template-columns: minmax(0, 558px) 210px; justify-content: center; gap: 14px; }
+.battle-console, .battle-help {
+  min-width: 0; padding: 16px; border: 1px solid #bba783; border-radius: 17px 22px 16px 24px;
+  background: linear-gradient(#fcf8edeb, #fbf2dfdc), url('./assets/pigmento.webp') center / cover;
+  box-shadow: 0 10px 30px #39321b20;
+}
+.battle-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; color: #374f49; font-size: 14px; font-variant-numeric: tabular-nums; }
+.battle-hud strong { color: #854e38; font-size: 16px; }
+.battle-board { position: relative; width: min(100%, 520px); aspect-ratio: 1; margin: auto; overflow: hidden; border: 2px solid #374a46; border-radius: 8px 11px 8px 13px; background: #344a49; }
+.battle-board::after { position: absolute; inset: 0; content: ""; background: url('./assets/pigmento.webp') center / cover; opacity: .32; mix-blend-mode: soft-light; pointer-events: none; }
 .battle-board canvas { display: block; width: 100%; height: 100%; }
-.battle-result { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; background: #050606e8; color: #f5f0dc; text-align: center; }
-.battle-result strong { color: #f4c156; font: 800 clamp(26px, 5vw, 42px)/1 ui-monospace, monospace; letter-spacing: .08em; }
-.battle-result span { color: #d5d1c4; }
+.battle-result { position: absolute; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; padding: 10px; background: #1c3236df; color: #f5f0dc; text-align: center; }
+.battle-result strong { color: #f7d396; font: 400 clamp(26px, 5vw, 42px)/1 var(--serif); }
 .battle-controls { display: flex; justify-content: space-between; align-items: center; width: min(100%, 520px); margin: 12px auto 0; }
-.battle-dpad { display: grid; grid-template: repeat(2, 44px) / repeat(3, 44px); gap: 3px; }
-.battle-dpad button { border: 2px solid #5b5d56; border-radius: 4px; background: linear-gradient(#f0eee6,#b6b8b1); color: #3d4139; font-size: 22px; box-shadow: 0 3px 0 #454740; touch-action: none; }
-.battle-dpad button:nth-child(1) { grid-area: 1 / 2; }.battle-dpad button:nth-child(2) { grid-area: 2 / 1; }.battle-dpad button:nth-child(3) { grid-area: 2 / 2; }.battle-dpad button:nth-child(4) { grid-area: 2 / 3; }
-.battle-action-buttons { display: flex; align-items: center; gap: 12px; }
-.battle-fire { width: 86px; height: 52px; border: 3px solid #662e22; border-radius: 4px; background: linear-gradient(#e9874d,#a9432c); color: #fff9ed; font: 800 12px ui-monospace, monospace; letter-spacing: .08em; box-shadow: 0 4px 0 #613126; touch-action: none; }
-.battle-pause { min-height: 40px; padding: 0 10px; border: 2px solid #56584f; border-radius: 4px; background: #d2d1c8; color: #393d35; font: 800 10px ui-monospace, monospace; touch-action: manipulation; }
-.battle-dpad button:active, .battle-fire:active { transform: translateY(2px); box-shadow: none; }
-.battle-pause:active { transform: translateY(2px); }
-.battle-help { padding: 16px; border: 4px solid #746545; border-radius: 14px; background: radial-gradient(ellipse at 75% 0%, #4c5941, #29372d 74%); color: #e8e2ca; box-shadow: inset 0 0 0 1px #b19c6566; }
-.battle-help-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 2px solid #767765; background: #171914; color: #a7d763; font: 800 17px ui-monospace, monospace; }
-.battle-help h2 { margin: 16px 0 8px; color: #f2ce70; font: 800 15px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .04em; text-transform: uppercase; }
-.enemy-rack { display: grid; grid-template-columns: repeat(3, 22px); gap: 8px 5px; padding: 10px 0 13px; border-bottom: 1px solid #55564a; }
-.enemy-rack-rat { position: relative; display: block; width: 20px; height: 22px; background: #b7bdb2; clip-path: polygon(20% 20%,35% 20%,35% 5%,48% 5%,48% 18%,58% 18%,58% 5%,72% 5%,72% 20%,85% 20%,100% 48%,88% 65%,75% 68%,70% 84%,58% 84%,53% 70%,43% 70%,38% 84%,26% 84%,22% 68%,8% 65%,0 48%); }
-.enemy-rack-rat::before { position: absolute; top: 5px; left: 6px; width: 4px; height: 4px; background: #d98b91; box-shadow: 5px 0 #d98b91; content: ''; }
-.enemy-rack-rat i { position: absolute; top: 15px; left: 10px; width: 2px; height: 6px; background: #d98b91; }
-.battle-stats { margin: 10px 0 16px; border-top: 1px solid #55564a; }
-.battle-stats p { display: flex; justify-content: space-between; gap: 7px; margin: 0; padding: 8px 0; border-bottom: 1px solid #55564a; font: 700 9px ui-monospace, monospace; }
-.battle-stats p span { color: #aaa996; }.battle-stats p strong { color: #e6dfc6; text-align: right; }
-.battle-help p { color: #d3cfbd; font-size: 12px; line-height: 1.65; }
-.battle-help kbd { display: inline-grid; min-width: 23px; height: 23px; margin: 0 1px; place-items: center; border: 1px solid #6b6d5f; background: #393b32; color: #f2ebd5; font: 700 11px ui-monospace, monospace; }
-.battle-legend { display: grid; gap: 9px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #55564a; color: #d3cfbd; font-size: 12px; }
-.battle-legend span { display: flex; align-items: center; gap: 9px; }
-.battle-legend i { width: 18px; height: 18px; border: 1px solid #777; }.legend-brick { background: #a75226; }.legend-steel { background: #b4b7b2; }.legend-water { background: #345c82; }
-@media (max-width: 760px) { .battle-layout { grid-template-columns: minmax(0, 1fr); }.battle-console { max-width: 558px; width: 100%; margin: auto; }.battle-help { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; max-width: 558px; margin: auto; }.battle-help-icon { grid-row: span 2; }.battle-help h2 { margin-top: 3px; }.enemy-rack { grid-column: 1 / -1; grid-template-columns: repeat(10, 22px); }.battle-stats { grid-column: 1 / -1; }.battle-legend { grid-column: 1 / -1; grid-template-columns: repeat(3, auto); }.minigame-heading { align-items: start; } }
-@media (max-width: 460px) { .minigame-heading { flex-direction: column; }.minigame-heading > button { align-self: stretch; }.battle-hud { gap: 5px; padding: 7px 5px; font-size: 8px; }.battle-hud strong { font-size: 12px; }.battle-board { border-width: 4px; }.battle-dpad { grid-template: repeat(2, 40px) / repeat(3, 40px); }.battle-fire { width: 96px; height: 52px; } }
+.battle-dpad { display: grid; grid-template: repeat(2, 48px) / repeat(3, 48px); gap: 3px; }
+.battle-controls button { min-height: 48px; border-radius: 19px 26px 16px 24px; border: 1px solid #9fa68e; color: #38493e; background: #f8f5e9; touch-action: none; font-weight: 700; }
+.battle-dpad button { font-size: 22px; }
+.battle-dpad button:nth-child(1) { grid-area: 1 / 2; }
+.battle-dpad button:nth-child(2) { grid-area: 2 / 1; }
+.battle-dpad button:nth-child(3) { grid-area: 2 / 2; }
+.battle-dpad button:nth-child(4) { grid-area: 2 / 3; }
+.battle-action-buttons { display: flex; gap: 8px; }
+.battle-action-buttons button { min-width: 88px; padding: 0 10px; font-size: 14px; }
+.battle-controls .battle-fire { border-color: #884831; background: #9a5139; color: #fff9ed; }
+.battle-controls button:active { transform: translateY(2px); }
+.battle-help { background: linear-gradient(150deg, #445f56ec, #223e42f2), url('./assets/pigmento.webp') center / cover; color: #faf3dd; }
+.battle-help-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #ccb888; border-radius: 52% 41% 48%; color: #ffdfac; }
+.battle-help h2 { margin: 16px 0 8px; color: #f7d396; font: 400 22px var(--serif); }
+.enemy-rack { display: grid; grid-template-columns: repeat(auto-fill, 30px); gap: 5px; padding: 10px 0 13px; }
+.enemy-rack-rat { width: 30px; height: 30px; background: url('./assets/patio.webp') 50% 0 / 300% 200% no-repeat; }
+.battle-stats { margin: 10px 0 16px; border-top: 1px solid #d5cba54f; }
+.battle-stats p { display: flex; justify-content: space-between; gap: 7px; margin: 0; padding: 8px 0; border-bottom: 1px solid #d5cba54f; }
+.battle-help p, .battle-legend { font-size: 14px; line-height: 1.6; }
+.battle-help kbd { display: inline-grid; min-width: 23px; margin: 0 1px; place-items: center; border: 1px solid #adb39d; border-radius: 4px; font: 600 13px/1.6 Karla, sans-serif; }
+.battle-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #d5cba54f; }
+.battle-legend span { display: flex; align-items: center; gap: 6px; }
+.battle-legend i { width: 16px; height: 16px; border-radius: 6px 3px 7px 4px; }
+.legend-brick { background: #b87d61; }
+.legend-steel { background: #b4b7b2; }
+.legend-water { background: #7396b0; }
+@media (max-width: 760px) {
+  .battle-layout { grid-template-columns: minmax(0, 558px); }
+  .minigame-heading { align-items: start; flex-direction: column; gap: 12px; }
+  .battle-help-icon { float: right; }
+}
+@media (max-width: 480px) {
+  .minigame-page { padding: 12px 0 32px; }
+  .battle-hud { gap: 4px; font-size: 13px; }
+  .battle-console { padding: 9px; }
+  .battle-action-buttons { flex-direction: column; gap: 4px; }
+}

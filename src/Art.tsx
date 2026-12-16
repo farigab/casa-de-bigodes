@@ -1,27 +1,20 @@
 import type { CSSProperties } from 'react';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { furnitureAtlas, furnitureCell } from './furnitureArt.ts';
-import { catSpriteAtlas, catSpriteCell } from './catArt.ts';
-
-export function hasPoseSheet(id: CatId) {
-  return id === 'canela' || id === 'nina';
-}
+import { catPoseStyle } from './catArt.ts';
 
 export function artFor(id: CatId | FurnitureId) {
-  const paintedFurniture = Object.hasOwn(furnitureCell, id);
-  const paintedCat = Object.hasOwn(catSpriteCell, id);
-  const [catColumn, catRow] = paintedCat ? catSpriteCell[id as CatId] : [0, 0];
-  const [furnitureColumn, furnitureRow] = paintedFurniture ? furnitureCell[id as FurnitureId] : [0, 0];
-  const position = paintedFurniture ? `${furnitureColumn * 100 / 3}% ${furnitureRow * 20}%`
-    : `${catColumn * (100 / 3)}% ${catRow * 100}%`;
+  if (!Object.hasOwn(furnitureCell, id)) {
+    return { paintedFurniture: false, paintedCat: true, style: catPoseStyle(id as CatId, 'sit') };
+  }
+  const [column, row] = furnitureCell[id as FurnitureId];
   return {
-    paintedFurniture,
-    paintedCat,
+    paintedFurniture: true,
+    paintedCat: false,
     style: {
-      '--sprite-position': position,
-      backgroundImage: `url("${paintedFurniture ? furnitureAtlas : catSpriteAtlas}")`,
-      ...(paintedFurniture ? {} : { backgroundSize: '400% 200%' }),
-    } as CSSProperties & { '--sprite-position': string },
+      backgroundImage: `url("${furnitureAtlas}")`,
+      backgroundPosition: `${column * 100 / 3}% ${row * 20}%`,
+    } as CSSProperties,
   };
 }
 

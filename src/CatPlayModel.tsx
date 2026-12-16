@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { catPoseStyle } from './catArt.ts';
 import * as T from 'three';
-import { applyWatercolor } from './watercolorMaterial.ts';
+import { applyWatercolor, loadPigment } from './watercolorMaterial.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -35,6 +36,7 @@ const modelFacing: Record<CatId, { front: number; leftTurn: number }> = {
 
 export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; facing: Facing }) {
   const host = useRef<HTMLSpanElement>(null);
+  const [painted, setPainted] = useState<CatId>();
   const poseRef = useRef(pose);
   const facingRef = useRef(facing);
   useEffect(() => { poseRef.current = pose; }, [pose]);
@@ -43,16 +45,23 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    let renderer: T.WebGLRenderer;
+    try {
+      renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+    } catch {
+      return; // The illustrated pose also works without WebGL.
+    }
     const scene = new T.Scene();
+    const pigment = loadPigment();
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     scene.background = null;
-    scene.add(new T.HemisphereLight(0xfff7e9, 0x766b59, 2.1));
-    const key = new T.DirectionalLight(0xffffff, 2.4);
+    scene.add(new T.HemisphereLight(0xf7f3e9, 0x88899e, 2.05));
+    const key = new T.DirectionalLight(0xffe6c6, 2.15);
     key.position.set(-2.5, 4, 5);
     scene.add(key);
     const camera = new T.PerspectiveCamera(28, 1, .1, 30);
     camera.position.set(0, .88, 2.8);
     camera.lookAt(0, .48, 0);
-    const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
@@ -60,6 +69,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
     element.replaceChildren(renderer.domElement);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     let disposed = false;
+    let firstFrame = true;
     let model: T.Object3D | undefined;
     const facingRoot = new T.Group();
     scene.add(facingRoot);
@@ -95,7 +105,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
           const materials = Array.isArray(object.material) ? object.material : [object.material];
           const clones = materials.map(material => {
             const painted = material.clone();
-            applyWatercolor(painted);
+            applyWatercolor(painted, pigment, true);
             return painted;
           });
           object.material = Array.isArray(object.material) ? clones : clones[0];
@@ -119,7 +129,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
       frame = requestAnimationFrame(animate);
       const dt = previous ? Math.min(.05, (time - previous) / 1000) : .016;
       previous = time;
-      if (mixer) {
+      if (mixer && !reducedMotion.matches) {
         const next = poseRef.current === 'walk' ? walk : idle;
         if (next && next !== active) {
           next.reset().fadeIn(.18).play();
@@ -131,7 +141,12 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
       const calibration = modelFacing[id];
       facingRoot.rotation.y = facingRef.current === 'front' ? calibration.front
         : calibration.front + calibration.leftTurn * (facingRef.current === 'left' ? 1 : -1) * Math.PI / 2;
+      if (!model) return;
       renderer.render(scene, camera);
+      if (firstFrame) {
+        firstFrame = false;
+        setPainted(id);
+      }
     };
     frame = requestAnimationFrame(animate);
     return () => {
@@ -147,10 +162,15 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
           }
         });
       }
+      pigment.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, [id]);
 
-  return <span className={`cat-play-model cat-play-model--${pose}`} ref={host} role="img" aria-label={`Modelo 3D de ${cats[id].name}`} />;
+  return <span className={`cat-play-model cat-play-model--${pose}`} role="img" aria-label={cats[id].name}>
+    {painted !== id && <span className="cat-play-illustration"
+      style={{ ...catPoseStyle(id, pose), transform: facing === 'left' ? 'scaleX(-1)' : undefined }} />}
+    <span ref={host} className="cat-play-mesh" />
+  </span>;
 }

@@ -64,12 +64,12 @@ export function PropertyShop({ game, onMove }: {
         <div className="estate-info" aria-live="polite">
           <h2>{place.name}</h2>
           {exclusiveTracks.length > 0 && <div className="estate-music" aria-label={`${exclusiveTracks.length} ${exclusiveTracks.length === 1 ? 'faixa exclusiva' : 'faixas exclusivas'} do mapa ${place.name}`}>
-            <span className="estate-music-art-stack" aria-hidden="true">
-              {exclusiveTracks.slice(0, 3).map((track, index) => <span key={track.src} className="estate-music-cover" data-cover={index % 5} style={{ backgroundColor: place.color }} />)}
+            <span className="estate-music-art-stack" data-property={id} aria-hidden="true">
+              {exclusiveTracks.slice(0, 3).map(track => <span key={track.src} className="estate-music-cover" />)}
               <span className="estate-music-count">{exclusiveTracks.length}</span>
             </span>
             <span className="estate-music-copy">
-              <small>TRILHA EXCLUSIVA</small>
+              <small>Trilha exclusiva</small>
               <strong>{exclusiveTracks.length} {exclusiveTracks.length === 1 ? 'faixa' : 'faixas'} do mapa</strong>
               <span className="estate-music-titles">
                 {exclusiveTracks.map(track => <span key={track.src}><i aria-hidden="true">♫</i>{track.title}</span>)}

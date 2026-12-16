@@ -1,10 +1,10 @@
 import type { FurnitureId } from './catalog.ts';
 
 export const areas = {
-  living: { name: 'Sala', x: -4, z: 3.5, color: '#ce9863' },
-  kitchen: { name: 'Cozinha', x: -4, z: -3.5, color: '#d69c7b' },
-  bedroom: { name: 'Quarto', x: 4, z: -3.5, color: '#a7a2c7' },
-  garden: { name: 'Quintal', x: 4, z: 3.5, color: '#87a969' },
+  living: { name: 'Sala', x: -4, z: 3.5, color: '#bb8561' },
+  kitchen: { name: 'Cozinha', x: -4, z: -3.5, color: '#7c9b91' },
+  bedroom: { name: 'Quarto', x: 4, z: -3.5, color: '#9f9cb8' },
+  garden: { name: 'Quintal', x: 4, z: 3.5, color: '#789977' },
 } as const;
 
 export type AreaId = keyof typeof areas;

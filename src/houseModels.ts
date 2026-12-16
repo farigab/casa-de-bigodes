@@ -1,10 +1,15 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { applyWatercolor } from './watercolorMaterial.ts';
+import { applyWatercolor, loadPigment } from './watercolorMaterial.ts';
+import gardenAtlas from './assets/jardim.webp';
+import valley from './assets/vale.webp';
 import type { CatId, FurnitureId } from './catalog.ts';
 import { homePlan, islandCounter, verandaPosts, houseFeatures, homeWalls, type HouseFeatureId } from './house.ts';
 
+const plants = { orchard: 0, cherry: 1, palm: 2, pine: 3, meadow: 4, ivy: 5 };
+
 export class Models {
+  readonly pigment = loadPigment();
   private rounded = new RoundedBoxGeometry(1, 1, 1, 2, .12);
   private cube = new T.BoxGeometry();
   private sphere = new T.SphereGeometry(1, 14, 10);
@@ -20,7 +25,7 @@ export class Models {
   private extraMaterials: T.Material[] = [];
   private extra: T.BufferGeometry[] = [];
   private textures = new Map<string, T.Texture>();
-  private croppedTextures: T.Texture[] = [];
+  private plants = new Map<number, T.PlaneGeometry>();
 
   constructor() {
     this.toonGradient.minFilter = T.LinearFilter;
@@ -39,20 +44,49 @@ export class Models {
     return texture;
   }
 
-  cropTexture(url: string, columns: number, rows: number, column: number, row: number) {
-    const texture = this.texture(url).clone();
-    texture.repeat.set(1 / columns, 1 / rows);
-    texture.offset.set(column / columns, 1 - (row + 1) / rows);
-    texture.needsUpdate = true;
-    this.croppedTextures.push(texture);
-    return texture;
+  // The six botanical cutouts share one texture and material. Keep their feet
+  // in world coordinates so zoom, occlusion and the sun's shadows still work.
+  private foliage?: T.MeshLambertMaterial;
+  plant(parent: T.Object3D, kind: keyof typeof plants, x: number, y: number, z: number, width: number, height = width) {
+    const index = plants[kind];
+    let geometry = this.plants.get(index);
+    if (!geometry) {
+      geometry = this.trackGeometry(new T.PlaneGeometry());
+      geometry.translate(0, .5, 0);
+      const uv = geometry.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, (index % 3 + uv.getX(i)) / 3, (1 - Math.floor(index / 3) + uv.getY(i)) / 2);
+      }
+      this.plants.set(index, geometry);
+    }
+    this.foliage ??= this.trackMaterial(new T.MeshLambertMaterial({
+      map: this.texture(gardenAtlas), alphaTest: .12, transparent: true,
+      color: '#ceded6', depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
+    }));
+    const mesh = new T.Mesh(geometry, this.foliage);
+    mesh.position.set(x, y - height * .06, z);
+    mesh.scale.set(width, height, 1);
+    mesh.rotation.x = -.36;
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  windowView(parent: T.Object3D, x: number, y: number, z: number, w: number, h: number) {
+    const plane = this.trackGeometry(new T.PlaneGeometry(w, h));
+    const material = this.trackMaterial(new T.MeshLambertMaterial({
+      map: this.texture(valley), emissive: '#6d614a', emissiveMap: this.texture(valley),
+    }));
+    const view = new T.Mesh(plane, material);
+    view.position.set(x, y, z);
+    parent.add(view);
   }
 
   private mesh(parent: T.Object3D, geometry: T.BufferGeometry, color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
     let material = this.materials.get(color);
     if (!material) {
       material = new T.MeshToonMaterial({ color, gradientMap: this.toonGradient });
-      applyWatercolor(material);
+      applyWatercolor(material, this.pigment);
       this.materials.set(color, material);
     }
     const mesh = new T.Mesh(geometry, material);
@@ -149,14 +183,15 @@ export class Models {
     for (const geometry of [this.rounded, this.cube, this.sphere, this.softSphere, this.cylinder, this.cone, ...this.extra]) geometry.dispose();
     for (const material of this.materials.values()) material.dispose();
     for (const material of this.extraMaterials) material.dispose();
-    for (const texture of [...this.textures.values(), ...this.croppedTextures]) texture.dispose();
+    for (const texture of this.textures.values()) texture.dispose();
+    this.pigment.dispose();
     this.toonGradient.dispose();
   }
 }
 
-const wood = '#a46c3d';
-const lightWood = '#d1a06a';
-const sage = '#829666';
+const wood = '#886048';
+const lightWood = '#bd936a';
+const sage = '#708b78';
 const cream = '#f1dfbc';
 const terra = '#bc7050';
 const blue = '#789aa3';
@@ -492,23 +527,12 @@ export function makeFurniture(id: FurnitureId, m: Models) {
 
 function windowFrame(m: Models, root: T.Group, x: number, z: number, width: number) {
   m.box(root, wood, x, 1.33, z, width + .18, 1.37, .105);
-  m.box(root, '#bfd7d6', x, 1.33, z + .065, width, 1.19, .07);
-  m.box(root, '#9dbe9d', x, .96, z + .11, width * .91, .39, .035);
+  m.windowView(root, x, 1.33, z + .105, width, 1.19);
   for (const div of [-1, 0, 1]) {
     m.box(root, cream, x + div * width / 2, 1.34, z + .15, .045, 1.24, .049);
   }
   m.box(root, cream, x, 1.34, z + .15, width, .046, .049);
   m.box(root, lightWood, x, .68, z + .12, width + .23, .105, .27);
-}
-
-function tree(m: Models, root: T.Group, x: number, z: number, scale: number) {
-  m.disc(root, wood, x, .6 * scale, z, .15 * scale, 1.2 * scale);
-  for (const [dx, dy, dz, radius, color] of [
-    [0, 1.47, 0, .69, '#769559'], [-.41, 1.2, .09, .48, '#91aa63'],
-    [.4, 1.35, -.08, .50, '#638956'], [.07, 1.90, .05, .43, '#a1b66d'],
-  ] as const) {
-    m.orb(root, color, x + dx * scale, dy * scale, z + dz * scale, radius * scale, radius * scale, radius * scale);
-  }
 }
 
 export function makeHouse(m: Models) {
@@ -517,7 +541,7 @@ export function makeHouse(m: Models) {
   const { areas } = homePlan;
   m.box(g, '#a67a54', 0, -.39, 0, 24.45, .65, 18.45);
   m.box(g, '#ebc18d', 0, -.13, 0, 24.26, .19, 18.26);
-  m.box(g, '#afc789', 0, -.65, 0, 27.8, .24, 20.6);
+  m.box(g, '#88a18d', 0, -.65, 0, 27.8, .24, 20.6);
   for (const room of Object.values(areas)) {
     m.box(g, room.color, room.x, -.055, room.z, 2 * (12 - Math.abs(room.x)), .11, 9, true);
   }
@@ -531,13 +555,13 @@ export function makeHouse(m: Models) {
     }
     deck.push([-.3, .01, .25 + row * .5, 3.4, .03, .47]);
   }
-  m.instanced(g, '#e1ab76', planks.filter((_, i) => i % 3 !== 1));
-  m.instanced(g, '#daa16b', planks.filter((_, i) => i % 3 === 1));
-  m.instanced(g, '#c58f63', deck);
+  m.instanced(g, '#d1a27b', planks.filter((_, i) => i % 3 !== 1));
+  m.instanced(g, '#c59774', planks.filter((_, i) => i % 3 === 1));
+  m.instanced(g, '#ad815f', deck);
   for (let row = 0; row < 12; row++) for (let col = 0; col < 16; col++) {
     tiles.push([-11.625 + col * .75, .004, -8.625 + row * .75, .728, .02, .728]);
   }
-  for (const [parity, color] of ['#f2d8b5', '#fff0d5'].entries()) {
+  for (const [parity, color] of ['#b4c3b8', '#f0e3c7'].entries()) {
     m.instanced(g, color, tiles.filter((_, i) => (i + Math.floor(i / 16)) % 2 === parity));
   }
   // Woven borders frame the open play areas.
@@ -557,7 +581,7 @@ export function makeHouse(m: Models) {
     m.box(g, lightWood, wall.x, .345, wall.z, wall.halfWidth * 2, .064, wall.halfDepth * 2 + .06);
   }
   for (const x of [-6, 6]) {
-    m.box(g, x < 0 ? '#f2d2ad' : '#dec3ca', x, 1.19, -9.04, 12, 2.42, .22);
+    m.box(g, x < 0 ? '#e4d5b6' : '#c1b6c8', x, 1.19, -9.04, 12, 2.42, .22);
     m.box(g, cream, x, .13, -8.89, 12, .18, .09);
     m.box(g, lightWood, x, 2.38, -9.04, 12, .09, .25);
   }
@@ -673,11 +697,7 @@ export function makeHouse(m: Models) {
     m.box(g, wood, -2, 1.2, z, .18, 2.4, .18);
     m.box(g, lightWood, -.45, 2.38, z, 3.5, .14, .2);
     m.box(g, wood, postX, 1.2, z, .16, 2.4, .16);
-    for (let i = 0; i < 9; i++) {
-      const x = -2 + i * .4;
-      m.orb(g, i % 2 ? '#82ac67' : '#558359', x, 2.42, z, .32, .21, .29);
-      if (i % 2) m.orb(g, '#ffad95', x, 2.34, z + .23, .105, .12, .105);
-    }
+    m.plant(g, 'ivy', -.37, 1.17, z + .28, 3.8, 1.75);
   }
   // A low garden bed, stepping-stone border and colorful flowers make the yard read as a garden.
   const flowerbed = houseFeatures.flowerbed;
@@ -723,13 +743,18 @@ export function makeHouse(m: Models) {
   };
   for (const [x, z, scale] of [[-12.83, -6, 1.22], [-12.9, 1, 1.04], [-12.76, 7, .94],
     [12.75, -7, 1.28], [12.9, -1.1, 1.4], [12.77, 6.4, 1.13]]) {
-    tree(m, g, x, z, scale);
+    const blossom = x < 0 ? z < -5 : z > 6;
+    m.plant(g, blossom ? 'cherry' : 'orchard', x, -.49, z, Math.sign(x) * 2.8 * scale, 3.1 * scale);
   }
   for (const [x, z] of [[-12.7, 4], [-12.7, -3], [12.7, 3], [12.7, -4.5], [3, 9.45], [10, 9.45]]) {
-    for (let i = -1; i <= 1; i++) {
-      m.orb(g, i ? '#8fb765' : '#699555', x + i * .42, .12, z + i * .35, .54, i ? .44 : .6, .52);
-      m.orb(g, i ? '#f6b796' : '#ffdf93', x + i * .42, .48, z + i * .35 + .29, .12, .11, .12);
-    }
+    m.plant(g, 'meadow', x, -.46, z, Math.sign(z) * 2.15, 1.4 + .35 * Math.sin(x + z));
+  }
+  for (const x of [-10, -6.4, 2, 6]) {
+    m.plant(g, 'ivy', x, 1.56, -8.44, Math.sign(x) * 2.64, 1.12 + .16 * Math.cos(x));
+  }
+  for (const x of [-11.2, -9.4, -4.5, -3.1, 4.7, 8.8, 11.9]) {
+    const size = 1.85 + .88 * Math.cos(x);
+    m.plant(g, 'meadow', x, -.49, 9.85 + .13 * Math.cos(x), Math.sign(Math.sin(x)) * size, size * .73);
   }
   g.userData.featureReact = featureReact;
   return g;

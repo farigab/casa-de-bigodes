@@ -19,6 +19,7 @@ import { CatPlayDialog } from './CatPlayDialog.tsx';
 import { areas, slotById, type AreaId, type HouseFeatureId, type HouseView } from './house.ts';
 import type { MapPick } from './houseWorld.ts';
 import { Sprite } from './Art.tsx';
+import { catPoseStyle } from './catArt.ts';
 import { CatModelPreview } from './CatModelPreview.tsx';
 import { dayPhaseAt, worldBackdropAt } from './worldTime.ts';
 import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
@@ -27,6 +28,7 @@ import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
 import albumArtAtlas from './assets/album-watercolor.png';
+import keepsakeAtlas from './assets/guardados.webp';
 import propertyArtAtlas from './assets/property-vignettes.png';
 import walletCoin from './assets/wallet-coin.svg';
 
@@ -145,7 +147,10 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
       </button>
     </div>
     {open && <div className="sound-menu" id="house-sound" role="dialog" aria-labelledby="house-sound-title">
-      <h2 id="house-sound-title">Som da casa</h2>
+      <div className="sound-menu-heading">
+        <h2 id="house-sound-title">Som da casa</h2>
+        <button type="button" aria-label="Fechar som da casa" onClick={() => { toggle(); trigger.current?.focus(); }}>×</button>
+      </div>
       <div className="sound-modes" role="group" aria-label="Modo de som">
         {modes.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => audio.setMode(id)}>{label}</button>)}
       </div>
@@ -161,7 +166,7 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
           aria-label={`Capa em vídeo da faixa ${audio.currentTrack.title}`}
         />
         <div>
-          <small>{music ? 'TOCANDO AGORA' : 'FAIXA SELECIONADA'}</small>
+          <small>{music ? 'Tocando agora' : 'Faixa selecionada'}</small>
           <div className="sound-track-marquee is-moving" aria-label={audio.currentTrack.title}>
             <span><strong>{audio.currentTrack.title}</strong><strong aria-hidden="true">{audio.currentTrack.title}</strong></span>
           </div>
@@ -326,11 +331,10 @@ function WakeLockChase({ cats }: { cats: CatId[] }) {
     <motion.div className="wake-lock-chase-party" initial={prefersReducedMotion ? false : { x: '-100%' }}
       animate={prefersReducedMotion ? undefined : controls}>
       {displayedCats.map((id, index) => {
-        const catColumn = catIds.indexOf(id);
-        return <motion.span key={`${id}-${id === hoppingCat ? lap : 'steady'}`} className="wake-lock-cat-unit"
+        return <motion.span key={`${id}-${index}-${id === hoppingCat ? lap : 'steady'}`} className="wake-lock-cat-unit"
           animate={prefersReducedMotion || id !== hoppingCat ? { y: 0 } : { y: [0, -11, 0], scaleY: [1, .92, 1] }}
           transition={prefersReducedMotion || id !== hoppingCat ? { duration: .12 } : { duration: .58, delay: 2.2, ease: 'easeOut' }}
-          style={{ '--stride-speed': `${.42 + (index % 3) * .06}s`, '--stride-delay': `${index * -.1}s`, '--runner-column': `${catColumn / (catIds.length - 1) * 100}%` } as CSSProperties}>
+          style={{ '--stride-speed': `${.42 + (index % 3) * .06}s`, '--stride-delay': `${index * -.1}s` } as CSSProperties}>
           {[0, 1].map(step => <motion.span key={step} className="wake-lock-paw"
             style={{ left: movingRight ? '8%' : '92%', bottom: `${step * 7 + 3}px` }}
             initial={prefersReducedMotion ? { opacity: .25, scale: .7 } : { opacity: 0, scale: .35 }}
@@ -343,7 +347,7 @@ function WakeLockChase({ cats }: { cats: CatId[] }) {
             }}>
             <Icon name="paw" />
           </motion.span>)}
-          <span className={`wake-lock-runner${movingRight ? '' : ' wake-lock-runner--reverse'}`} />
+          <span style={catPoseStyle(id, 'walk')} className={`wake-lock-runner${movingRight ? '' : ' wake-lock-runner--reverse'}`} />
         </motion.span>;
       })}
     </motion.div>
@@ -513,12 +517,35 @@ type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId }
 
 function AlbumIllustration({ scene }: { scene: SceneId }) {
   const index = sceneIds.indexOf(scene);
-  const column = index % 3;
-  const row = Math.floor(index / 3);
+  // The printed gutters aren't uniform. Sample inside each scene on the 1013×1553 sheet.
+  const x = [9, 345, 681][index % 3];
+  const y = [9, 230, 450, 671, 892, 1112, 1332][Math.floor(index / 3)];
+  const width = 323, height = 205;
   return <span className="album-illustration" aria-hidden="true" style={{
-    backgroundImage: `url("${albumArtAtlas}")`, backgroundSize: '300% 700%',
-    backgroundPosition: `${column * 50}% ${row * (100 / 6)}%`,
+    backgroundImage: `url("${albumArtAtlas}")`,
+    aspectRatio: width / height,
+    backgroundSize: `${1013 / width * 100}% ${1553 / height * 100}%`,
+    backgroundPosition: `${x / (1013 - width) * 100}% ${y / (1553 - height) * 100}%`,
   }} />;
+}
+
+// The letter belongs to visitors, the other keepsakes share a two-column sheet.
+const keepsakes = ['first-purr', 'album', 'bonds', 'talents', 'home-explorer', 'map-explorer', 'visitors'];
+
+function SealedMemory({ index }: { index: number }) {
+  const cell = index % keepsakes.length;
+  return <span className="sealed-memory" role="img" aria-label="Cena a descobrir" style={cell >= 0 && cell < 6 ? {
+    backgroundImage: `url("${keepsakeAtlas}")`,
+    backgroundSize: '296% 302%',
+    backgroundPosition: `${cell % 2 ? 87.76 : 12.24}% ${Math.floor(cell / 2) * 50}%`,
+  } : undefined} />;
+}
+
+function AchievementIllustration({ id, complete }: { id: string; complete: boolean }) {
+  if (!complete) return <SealedMemory index={keepsakes.indexOf(id)} />;
+  if (id === 'home-explorer') return <PropertyVignette index={0} compact />;
+  if (id === 'map-explorer') return <PropertyVignette index={7} compact />;
+  return <span className="achievement-art" aria-hidden="true" />;
 }
 
 function Album({ game }: { game: GameState }) {
@@ -534,7 +561,7 @@ function Album({ game }: { game: GameState }) {
         ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
         : personalize(scene.hint);
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        <div className="photo-art">{found ? <AlbumIllustration scene={id} /> : <span aria-hidden="true">?</span>}</div>
+        <div className="photo-art">{found ? <AlbumIllustration scene={id} /> : <SealedMemory index={sceneIds.indexOf(id)} />}</div>
         <div className="photo-copy"><h2>{scene.title}</h2>
           <p>{found ? personalize(scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward"><span className="coin"><Icon name="paw" /></span> +{scene.reward} moedas</span>}</div>
@@ -606,9 +633,7 @@ function AchievementShelf({ game }: { game: GameState }) {
     <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <strong>{completed} de {achievements.length} floresceram</strong></summary>
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
-      {item.complete && item.id === 'home-explorer' ? <PropertyVignette index={0} compact />
-        : item.complete && item.id === 'map-explorer' ? <PropertyVignette index={7} compact />
-          : <span className="achievement-art" aria-hidden="true">{item.complete ? null : '?'}</span>}
+      <AchievementIllustration id={item.id} complete={item.complete} />
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
         <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
@@ -642,10 +667,7 @@ function HomeAchievementCarousel({ game, onOpen }: { game: GameState; onOpen: ()
       <small>{completed.length} de {achievements.length}</small>
     </div>
     <article key={current.id} className={`home-achievement${current.complete ? ' is-complete' : ''}`} data-achievement={current.id} aria-live="polite">
-      {current.complete && current.id === 'home-explorer' ? <PropertyVignette index={0} compact />
-        : current.complete && current.id === 'map-explorer' ? <PropertyVignette index={7} compact />
-          : current.complete ? <span className="achievement-art" aria-hidden="true" />
-            : <span className="home-achievement-art" aria-hidden="true">?</span>}
+      <AchievementIllustration id={current.id} complete={current.complete} />
       <div className="home-achievement-copy">
         <span className="home-achievement-state">{current.complete ? 'Conquistada' : 'Mais próxima'}</span>
         <h2>{current.title}</h2>
@@ -1103,8 +1125,8 @@ function App() {
   const seenAlbum = useRef(new Set(Object.keys(game.album)));
   const previousCloudStatus = useRef(cloudStatus);
   const remaining = progress.next ? progress.next - progress.points : 0;
-  const sceneTotal = progress.next ? progress.next - progress.start : 0;
-  const scenesDone = Math.max(0, progress.points - progress.start);
+  const sceneTotal = progress.next ? progress.next - progress.start : sceneIds.length;
+  const scenesDone = progress.next ? Math.max(0, progress.points - progress.start) : countAlbumScenes(game);
   const selectedSlot = selected ? findItem(game.layout, selected) : undefined;
   const purchaseItem = pendingPurchase ? furniture[pendingPurchase] : null;
   const starterItems: FurnitureId[] = ['toy', 'scratcher', 'pillow', 'bed', 'cardboard', 'yarn'];
@@ -1398,6 +1420,15 @@ function App() {
   }
 
   return <>
+    <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
+      <defs>
+        <filter id="fur-edge" colorInterpolationFilters="sRGB">
+          <feComponentTransfer>
+            <feFuncA type="table" tableValues="0 0 0.11 0.33 0.56 0.76 0.91 0.98 1" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+    </svg>
     {swap && <dialog ref={swapDialog} className="swap-dialog" aria-labelledby="swap-title" onCancel={() => setSwap(null)}>
       <h2 id="swap-title">Trocar de lugar?</h2>
       <p>{furniture[swap.item].name} e {furniture[swap.other].name} vão trocar de posição.</p>
@@ -1412,8 +1443,8 @@ function App() {
       </div>
     </dialog>}
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
-      data-phase={day.phase}
-      style={atHome ? { background: worldBackdropAt(now) } : undefined}>
+      data-phase={day.phase} data-property={atHome ? currentProperty(game) : undefined}
+      style={atHome ? { '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
       <header className="header">
         <div className="header-inner">
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {
@@ -1471,7 +1502,7 @@ function App() {
           </div>
         </div>
       </header>
-      {wakeLockEnabled && <WakeLockChase cats={game.residents} />}
+      {wakeLockEnabled && <WakeLockChase cats={game.residents.map(id => catAppearance(game, id))} />}
 
       <main className={atHome ? 'main--home' : 'main--collection'}>
         {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}

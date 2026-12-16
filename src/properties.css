@@ -11,7 +11,7 @@
 .estate-view { min-width: 0; background: var(--paper); border-radius: 26px; overflow: hidden; }
 .estate-map { position: relative; }
 .estate-map .world-toolbar { position: static; margin: 8px auto 0; }
-.estate-map .world-stage { border: 0; margin: 0; height: clamp(315px, 48svh, 540px); background: #f1eddf; box-shadow: none; }
+.estate-map .world-stage { border: 0; margin: 0; height: clamp(315px, 48svh, 540px); background: var(--landscape, #f1eddf); box-shadow: none; }
 .estate-map .world-stage--plan { height: auto; }
 .estate-map .world-zoom { right: 12px; bottom: 12px; }
 .estate-map .world-canvas canvas { cursor: default; touch-action: pan-y !important; }
@@ -19,43 +19,36 @@
 .estate-info h2 { font: 400 30px/1.1 var(--serif); }
 .estate-info .estate-music { display: flex; align-items: center; gap: 13px; margin: 12px 0; padding: 10px; border: 1px solid #dedaca; border-radius: 16px; color: var(--green); background: #fbfaf4; }
 .estate-music-art-stack { position: relative; display: block; flex: 0 0 76px; width: 76px; height: 66px; }
-.estate-music-cover { position: absolute; top: 4px; left: 0; width: 48px; height: 56px; overflow: hidden; border: 1px solid #fff9; border-radius: 8px; background-image: linear-gradient(145deg, #ffffff24, #1d302522); box-shadow: 0 2px 5px #23301c40; }
+.estate-music-cover { position: absolute; top: 4px; left: 0; width: 48px; height: 56px; overflow: hidden; border: 1px solid #fff9; border-radius: 8px; background: var(--landscape); background-size: auto 304%; box-shadow: 0 2px 5px #23301c40; }
 .estate-music-cover:nth-child(1) { left: 0; transform: rotate(-11deg); }
 .estate-music-cover:nth-child(2) { left: 12px; transform: rotate(0); }
 .estate-music-cover:nth-child(3) { left: 24px; transform: rotate(11deg); }
-.estate-music-cover::before { position: absolute; right: -10px; bottom: -8px; width: 50px; height: 50px; border: 1px solid #ffffff85; border-radius: 50%; background: repeating-radial-gradient(circle, #ffffff38 0 1px, transparent 2px 5px); content: ''; }
-.estate-music-cover[data-cover="1"] { filter: saturate(.8) brightness(1.12); }
-.estate-music-cover[data-cover="2"] { filter: hue-rotate(28deg) saturate(.9); }
-.estate-music-cover[data-cover="3"] { filter: hue-rotate(-25deg) brightness(1.08); }
-.estate-music-cover[data-cover="4"] { filter: saturate(.7) contrast(1.12); }
-.estate-music-count { position: absolute; right: 0; bottom: 0; display: grid; min-width: 24px; height: 24px; place-items: center; padding: 0 5px; border: 2px solid var(--paper); border-radius: 99px; color: var(--paper); background: var(--green); font-size: 10px; font-weight: 800; }
+.estate-music-count { position: absolute; right: 0; bottom: 0; display: grid; min-width: 24px; height: 24px; place-items: center; padding: 0 5px; border: 2px solid var(--paper); border-radius: 99px; color: var(--paper); background: var(--green); font-size: 13px; font-weight: 800; }
 .estate-music-copy { display: grid; min-width: 0; gap: 3px; }
-.estate-music-copy > small { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.estate-music-copy > small { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .02em; }
 .estate-music-copy > strong { overflow: hidden; color: #344233; font: 600 15px/1.25 Karla,sans-serif; text-overflow: ellipsis; }
 .estate-music-titles { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
-.estate-music-titles > span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 7px; border-radius: 8px; color: #40543d; background: #e9eee3; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
-.estate-music-titles i { flex: none; color: var(--green); font-size: 12px; font-style: normal; }
-.estate-music-status { display: inline-flex; align-items: center; gap: 5px; color: #80633d; font-size: 11px; font-weight: 700; }
-.estate-music-status i { display: grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: #f0e5cf; font-size: 10px; font-style: normal; }
+.estate-music-titles > span { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 7px; border-radius: 8px; color: #40543d; background: #e9eee3; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.estate-music-titles i { flex: none; color: var(--green); font-size: 13px; font-style: normal; }
+.estate-music-status { display: inline-flex; align-items: center; gap: 5px; color: #80633d; font-size: 13px; font-weight: 700; }
+.estate-music-status i { display: grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: #f0e5cf; font-size: 13px; font-style: normal; }
 .estate-music-status.is-unlocked { color: var(--green); }
 .estate-music-status.is-unlocked i { color: var(--paper); background: var(--green); }
 .estate-info progress { display: block; width: 100%; height: 9px; accent-color: var(--green); }
 .estate-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 .estate-actions button:disabled { opacity: .7; }
-.estate-map [data-property=tree], .main--home .world-stage[data-property=tree] { background: radial-gradient(ellipse, #c3d897, transparent 72%); }
-.estate-map [data-property=island], .main--home .world-stage[data-property=island] { background: radial-gradient(ellipse, #8fdad6, transparent 72%); }
-.estate-map [data-property=moon], .main--home .world-stage[data-property=moon] { background: radial-gradient(ellipse, #7c719f, transparent 72%); }
-.estate-map [data-property=village], .main--home .world-stage[data-property=village] { background: radial-gradient(ellipse, #f4c597, transparent 72%); }
+
+
+
+
 @media (max-width: 840px) {
   .estate-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
   .estate-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
   .estate-list button { padding: 10px; gap: 7px; font-size: 16px; border-radius: 13px; }
   .estate-list i { width: 8px; height: 8px; }
-  .estate-list small { font-size: 11px; }
+  .estate-list small { font-size: 13px; }
   .estate-list button:first-child { grid-column: 1/-1; }
   .estate-map .world-stage:not(.world-stage--plan) { height: clamp(260px, 76vw, 430px); }
   .estate-map .world-areas { justify-content: center; }
   .estate-info { padding: 16px; font-size: 14px; }
 }
-.estate-map [data-property=glass], .main--home .world-stage[data-property=glass] { background: radial-gradient(ellipse, #afd9bd, transparent 72%); }
-.estate-map [data-property=snow], .main--home .world-stage[data-property=snow] { background: radial-gradient(ellipse, #b3d2ef, transparent 72%); }

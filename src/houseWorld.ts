@@ -40,7 +40,7 @@ type Actor = ReturnType<typeof makeCat> & {
   id: CatId; appearance: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
   crossed: boolean; usingItem?: FurnitureId; usingFeature?: HouseFeatureId; randomSeed: number;
-  modelPending: boolean;
+  modelRequested: boolean;
   modelRoot?: T.Group; mixer?: T.AnimationMixer; modelActions?: { idle?: T.AnimationAction; walk?: T.AnimationAction };
   modelPose?: string;
 };
@@ -62,10 +62,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   // keep GPU work reasonable on high-DPI displays.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.PCFShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.04;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   renderer.domElement.style.touchAction = 'none';
   host.append(renderer.domElement);
@@ -103,12 +103,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     featureTargets.add(hitbox);
   }
   scene.add(featureTargets);
-  const sky = new T.HemisphereLight('#fff2d9', '#8e8195', 2.3);
+  const sky = new T.HemisphereLight('#f7f2e4', '#78859e', 2.3);
   scene.add(sky);
-  const lamps = new T.PointLight('#ffae50', 0, 10);
+  const lamps = new T.PointLight('#ffbc7b', 0, 10);
   lamps.position.set(2, 3, -4);
   scene.add(lamps);
-  const sun = new T.DirectionalLight('#ffe3b2', 2.6);
+  const sun = new T.DirectionalLight('#ffe6c6', 2.6);
   sun.position.set(-6, 14, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -117,6 +117,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   sun.shadow.camera.top = estate ? 17 : 13;
   sun.shadow.camera.bottom = estate ? -17 : -13;
   sun.shadow.camera.far = 35;
+  sun.shadow.radius = 2.4;
   sun.shadow.normalBias = .027;
   sun.shadow.bias = -.0002;
   scene.add(sun);
@@ -235,7 +236,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const bounds = new T.Box3().setFromObject(instance);
     const size = bounds.getSize(new T.Vector3());
     const center = bounds.getCenter(new T.Vector3());
-    const fit = 1.09 / Math.max(.001, size.y);
+    const fit = 1.22 / Math.max(.001, size.y);
     instance.scale.setScalar(fit);
     instance.position.set(-center.x * fit, -bounds.min.y * fit, -center.z * fit);
     instance.traverse(object => {
@@ -245,7 +246,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         const preservedMaterials = materials.map(material => {
           const painted = material.clone();
-          applyWatercolor(painted);
+          applyWatercolor(painted, model.pigment, true);
           return painted;
         });
         object.material = Array.isArray(object.material) ? preservedMaterials : preservedMaterials[0];
@@ -256,7 +257,6 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     modelRoot.add(instance);
     actor.root.add(modelRoot);
     actor.modelRoot = modelRoot;
-    actor.modelPending = false;
     actor.art.hidden = true;
     actor.shadow.visible = true;
     actor.shadow.material.opacity = .18;
@@ -271,6 +271,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
   }
 
+  let disposed = false;
   const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   function loadCatModel(id: CatId, actor: Actor) {
     if (catModels.has(id)) {
@@ -280,15 +281,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (loadingCatModels.has(id)) return;
     loadingCatModels.add(id);
     void gltfLoader.loadAsync(catModelUrls[id]).then(gltf => {
+      if (disposed) return;
       catModels.set(id, { scene: gltf.scene, clips: gltf.animations });
       for (const actor of actors.values()) if (actor.appearance === id) attachCatModel(actor);
-      attachCatModel(actor);
     }).catch(error => {
       console.error(`Não foi possível carregar o modelo 3D de ${id}.`, error);
-      actor.modelPending = false;
-      for (const existing of actors.values()) {
-        if (existing.appearance === id) existing.modelPending = false;
-      }
     })
       .finally(() => loadingCatModels.delete(id));
   }
@@ -307,6 +304,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     Object.assign(illustration.style, catPoseStyle(appearance, 'sit'));
     figure.append(illustration);
     art.append(figure);
+    if (!preview) art.addEventListener('click', () => {
+      if (!options?.editing) onPick({ kind: 'cat', id });
+    });
     labels.append(art);
     const label = document.createElement('button');
     label.type = 'button';
@@ -326,10 +326,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     hitArea.castShadow = false;
     hitArea.receiveShadow = false;
     scene.add(new T.Group().add(cat.root));
-    const actor: Actor = { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes), modelPending: true,
+    const actor: Actor = { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes), modelRequested: false,
       velocity: { x: 0, z: 0 }, decisionAt: 0, giveUpAt: 0, crossed: false,
       randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
-    loadCatModel(appearance, actor);
     return actor;
   }
 
@@ -560,7 +559,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         : kind === 'eat' || kind === 'drink' ? 'eat' : undefined
       : undefined;
     const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
-    if (actor.modelRoot) {
+    if (actor.modelRoot?.visible) {
       const action = pose === 'walk' ? actor.modelActions?.walk : actor.modelActions?.idle;
       if (actor.mixer && action && actor.modelPose !== pose) {
         const previous = actor.modelPose === 'walk' ? actor.modelActions?.walk : actor.modelActions?.idle;
@@ -700,16 +699,25 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const labelX = (projected.x + 1) * width / 2;
       const catY = (1 - projected.y) * height / 2;
       let labelY: number;
-      if (actor.modelRoot) {
-        // The loaded model is fitted to 1.09 world units. Add the label gap in screen pixels.
-        projected.set(x, y + 1.09, z).project(camera);
+      // At overview scale use the painted silhouettes. Keep individual poses for
+      // actions absent from the models, even when the camera moves in close.
+      const largeEnough = height / extent >= 46;
+      const pose = actor.art.dataset.pose;
+      const useModel = largeEnough && (pose === 'sit' || pose === 'walk');
+      if (useModel && !outside && !actor.modelRequested) {
+        actor.modelRequested = true;
+        loadCatModel(actor.appearance, actor);
+      }
+      if (actor.modelRoot) actor.modelRoot.visible = useModel;
+      actor.art.hidden = outside || !!actor.modelRoot?.visible;
+      if (actor.modelRoot?.visible) {
+        projected.set(x, y + 1.22, z).project(camera);
         labelY = (1 - projected.y) * height / 2;
       } else {
-        const artSize = Math.max(42, Math.min(88, 54 * scale));
-        actor.art.hidden = outside || actor.modelPending;
+        const artSize = clamp(1.53 * height / extent, width < 500 ? 38 : 45, 115);
         actor.art.style.width = `${artSize}px`;
         actor.art.style.height = `${artSize}px`;
-        labelY = catY - artSize * .83;
+        labelY = catY - artSize * .87;
         actor.art.style.transform = `translate(${labelX}px, ${labelY}px) translateX(-50%)`;
       }
       actor.label.hidden = outside || labelY < 0;
@@ -739,10 +747,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     const daylight = currentDaylight;
     const light = property === 'moon' ? daylight * .38 : daylight;
-    sky.color.setRGB(.24 + .71 * light, .24 + .66 * light, .46 + .34 * light);
-    sky.intensity = .95 + light * 1.4;
-    sun.intensity = .3 + light * 2.3;
-    lamps.intensity = (estate ? 18 : 10) * (1 - daylight);
+    sky.color.setRGB(.29 + .57 * light, .4 + .55 * light, .69 + .31 * light);
+    sky.intensity = 1.22 + light * .94;
+    sun.intensity = .34 + light * 1.88;
+    lamps.intensity = (estate ? 18 : 12) * (1 - light);
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(animate);
@@ -976,6 +984,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       refreshPlacements();
     },
     dispose() {
+      disposed = true;
       window.clearTimeout(drag?.hold);
       cancelAnimationFrame(frame);
       observer.disconnect();
