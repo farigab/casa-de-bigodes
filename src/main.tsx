@@ -1484,7 +1484,7 @@ function App() {
               title={saveFailed || cloudStatus === 'error' ? 'O salvamento falhou. Abra sua conta para verificar a sincronização.' : auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
               {auth.user ? <span className="account-avatar" aria-hidden="true">{(auth.user.displayName || auth.user.email).trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>
                 : <svg className="save-progress-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8V4M8 21v-7h8v7" /><path d="m10 17 2 2 4-4" />
+                  <path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8V4M8 21v-7h8v7" />
                 </svg>}
               <span className="account-full">{auth.user ? auth.user.displayName || auth.user.email : auth.status === 'loading' ? '…' : 'Salvar progresso'}</span>
               <span className="account-short">{auth.user ? 'Conta' : auth.status === 'loading' ? '…' : 'Salvar'}</span>

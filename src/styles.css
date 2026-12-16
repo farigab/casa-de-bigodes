@@ -81,6 +81,7 @@ nav svg, .button svg { width: 17px; height: 17px; }
   font-size: 13px;
 }
 .header-tools { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.control-ribbon { display: flex; align-items: center; gap: 8px; }
 .sound-control { position: relative; }
 .sound-toggle {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px;
@@ -1132,9 +1133,12 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .header-home-note i::after { content: ""; width: 20px; height: 20px; border-radius: inherit; background: var(--paper); }
 .back-home:hover, .sound-toggle:hover { background: var(--soft-green); }
 .sound-toggle[aria-expanded="true"]:hover { background: #414b35; }
-.account-button { max-width: min(220px, 28vw); min-height: 44px; overflow: hidden; padding: 0 17px; border: 1px solid #cdd7bd; border-radius: 999px; color: var(--green); background: var(--paper); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.account-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; max-width: min(220px, 28vw); min-height: 44px; overflow: hidden; padding: 0 17px; border: 1px solid #cdd7bd; border-radius: 999px; color: var(--green); background: var(--paper); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .account-button:hover:not(:disabled) { background: var(--soft-green); }
 .account-button:disabled { opacity: .65; }
+.account-button .save-progress-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; }
+.account-button .account-avatar { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid #b47778; border-radius: 50%; color: #fff8e9; background: #c88785; font: 400 16px var(--serif); }
+.account-button .account-full { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .button--primary { color: var(--paper); background: var(--green); box-shadow: none; }
 .button--primary:hover { color: var(--paper); background: #424c36; box-shadow: none; transform: none; }
 .button--outline { border: 2px solid var(--green); color: var(--green); background: transparent; }
