@@ -95,32 +95,6 @@ function meow(context: AudioContext, output: AudioNode, start: number, pitch: nu
   voice.stop(start + duration + .03);
 }
 
-function purr(context: AudioContext, output: AudioNode, start: number, pitch: number) {
-  const voice = context.createOscillator();
-  const modulation = context.createOscillator();
-  const depth = context.createGain();
-  const envelope = context.createGain();
-  const filter = context.createBiquadFilter();
-  voice.type = 'triangle';
-  voice.frequency.setValueAtTime(pitch * .105, start);
-  filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(240, start);
-  envelope.gain.setValueAtTime(.12, start);
-  envelope.gain.setValueAtTime(.12, start + .82);
-  envelope.gain.exponentialRampToValueAtTime(.0001, start + 1.05);
-  modulation.frequency.setValueAtTime(24, start);
-  depth.gain.setValueAtTime(.025, start);
-  modulation.connect(depth);
-  depth.connect(envelope.gain);
-  voice.connect(filter);
-  filter.connect(envelope);
-  envelope.connect(output);
-  modulation.start(start);
-  voice.start(start);
-  modulation.stop(start + 1.08);
-  voice.stop(start + 1.08);
-}
-
 function makeEngine(onTrackChange: (index: number) => void, initialTracks: MusicTrack[]) {
   const context = new AudioContext();
   const master = context.createGain();
@@ -129,6 +103,10 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
   const meowAudio = new Audio('/sounds/cat-meow.mp3');
   meowAudio.preload = 'auto';
   const meowSource = context.createMediaElementSource(meowAudio);
+  const purrBuffer = fetch('/sounds/cat-purring.mp3')
+    .then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error('Purr audio unavailable')))
+    .then(data => context.decodeAudioData(data))
+    .catch(() => null);
   master.gain.value = .72;
   effects.gain.value = .45;
   effects.connect(master);
@@ -140,6 +118,7 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
   let tracks = initialTracks;
   let musicEnabled = false;
   let lastMeowAt = Number.NEGATIVE_INFINITY;
+  let disposed = false;
   const backgroundMusic = new Audio();
   backgroundMusic.preload = 'metadata';
   backgroundMusic.src = tracks[trackIndex].src;
@@ -235,8 +214,25 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
     playCat(cat: CatId, voice: CatVoice) {
       const pitch = voicePitch[cat];
       const now = context.currentTime + .012;
-      if (voice === 'purr') purr(context, catVoices, now, pitch);
-      else if (voice === 'chirp') {
+      if (voice === 'purr') {
+        void purrBuffer.then(buffer => {
+          if (!buffer || disposed) return;
+          const start = context.currentTime + .012;
+          const length = Math.min(1.05, buffer.duration);
+          if (length <= 0) return;
+          const source = context.createBufferSource();
+          const envelope = context.createGain();
+          const fadeStart = start + length * .78;
+          source.buffer = buffer;
+          envelope.gain.setValueAtTime(.0001, start);
+          envelope.gain.linearRampToValueAtTime(.12, start + length * .04);
+          envelope.gain.setValueAtTime(.12, fadeStart);
+          envelope.gain.linearRampToValueAtTime(.0001, start + length);
+          source.connect(envelope);
+          envelope.connect(catVoices);
+          source.start(start, 0, length);
+        });
+      } else if (voice === 'chirp') {
         meow(context, catVoices, now, pitch * 1.22, .25);
         meow(context, catVoices, now + .18, pitch * 1.42, .21);
       } else if (now - lastMeowAt >= 8) {
@@ -246,6 +242,7 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
       }
     },
     dispose() {
+      disposed = true;
       backgroundMusic.removeEventListener('ended', advanceWhenEnded);
       backgroundMusic.pause();
       meowAudio.pause();
