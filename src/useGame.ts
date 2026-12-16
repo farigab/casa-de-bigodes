@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, api, type Account } from './api.ts';
+import { ApiError, api, type Account, type CloudCommand, type CloudSave } from './api.ts';
 import { advanceGame, applyAction, LEGACY_SAVE_KEYS, newGame, restoreGame, SAVE_KEY, type GameAction, type GameState } from './game.ts';
 
 function readSave(key = SAVE_KEY): GameState | null {
@@ -11,10 +11,20 @@ function readSave(key = SAVE_KEY): GameState | null {
   return null;
 }
 
+function readStoredSave(): GameState | null {
+  for (const key of [SAVE_KEY, ...LEGACY_SAVE_KEYS]) {
+    const save = readSave(key);
+    if (save) return save;
+  }
+  return null;
+}
+
 function sameGame(a: GameState, b: GameState) {
-  // restoreGame parses a fresh object each time, so reference equality alone
-  // makes the one-second progress tick look like a real game change.
   return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+function isCurrentSave(state: unknown) {
+  return !!state && typeof state === 'object' && (state as { version?: number }).version === 11;
 }
 
 export type CloudStatus = 'loading' | 'guest' | 'saved' | 'saving' | 'error';
@@ -26,30 +36,84 @@ export function useGame(user: Account | null, authLoading = false) {
         && localStorage.getItem('casa-de-bigodes:welcome-seen') !== '1';
     } catch { return false; }
   });
-  const [game, setGame] = useState(() => {
-    for (const key of [SAVE_KEY, ...LEGACY_SAVE_KEYS]) {
-      const save = readSave(key);
-      if (save) return save;
-    }
-    return newGame(Date.now());
-  });
+  const [game, setGame] = useState(() => readStoredSave() ?? newGame(Date.now()));
   const [saveFailed, setSaveFailed] = useState(false);
   const [cloudStatus, setCloudStatus] = useState<CloudStatus>(authLoading ? 'loading' : 'guest');
   const [cloudError, setCloudError] = useState('');
-  const [cloudRetry, setCloudRetry] = useState(0);
   const [now, setNow] = useState(Date.now);
   const latest = useRef(game);
   const userRef = useRef(user);
   const cloudReady = useRef(false);
   const cloudOwner = useRef<string | null>(null);
-  const cloudBlocked = useRef(false);
-  const cloudQueue = useRef<Promise<void>>(Promise.resolve());
-  const cloudSaveTimer = useRef<number | null>(null);
-  const skipCloudSave = useRef<GameState | null>(null);
+  const revision = useRef(0);
+  const serverAdvanceAt = useRef(0);
+  const serverQueue = useRef<Promise<void>>(Promise.resolve());
   userRef.current = user;
 
+  const setCanonicalSave = useCallback((save: CloudSave) => {
+    const restored = restoreGame(save.state);
+    if (!restored) throw new Error('O progresso da conta está em um formato inválido.');
+    revision.current = save.revision;
+    serverAdvanceAt.current = Date.now();
+    latest.current = restored;
+    setNow(Date.now());
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(restored));
+      setSaveFailed(false);
+    } catch { setSaveFailed(true); }
+    setGame(current => sameGame(current, restored) ? current : restored);
+    return restored;
+  }, []);
+
+  const refreshCloudSave = useCallback(async () => {
+    const remote = await api.getSave();
+    if (cloudOwner.current !== userRef.current?.id) return null;
+    return setCanonicalSave(remote);
+  }, [setCanonicalSave]);
+
   const sync = useCallback(async (returning: boolean, action?: GameAction) => {
-    if (userRef.current && !cloudReady.current) return null;
+    const currentUser = userRef.current;
+    if (currentUser) {
+      if (!cloudReady.current || cloudOwner.current !== currentUser.id) return null;
+      setNow(Date.now());
+      if (!action && !returning && Date.now() - serverAdvanceAt.current < 30_000) return null;
+
+      const result = serverQueue.current.then(async () => {
+        if (cloudOwner.current !== currentUser.id || !cloudReady.current) return null;
+        setCloudStatus('saving');
+        try {
+          const response: CloudCommand = action
+            ? await api.gameAction(action, revision.current)
+            : await api.advanceGame(revision.current, returning);
+          if (cloudOwner.current !== currentUser.id) return null;
+          const before = action
+            ? (restoreGame(response.beforeState) ?? latest.current)
+            : latest.current;
+          const after = setCanonicalSave(response);
+          setCloudError('');
+          setCloudStatus('saved');
+          return action && !sameGame(before, after) ? { before, after } : null;
+        } catch (reason) {
+          if (cloudOwner.current !== currentUser.id) return null;
+          if (reason instanceof ApiError && reason.code === 'save_conflict') {
+            try {
+              const restored = await refreshCloudSave();
+              if (restored) {
+                setCloudError('O progresso de outra sessão foi carregado. Tente a ação novamente.');
+                setCloudStatus('saved');
+                return null;
+              }
+            } catch { /* Show the original error if the latest save cannot be loaded. */ }
+          }
+          setCloudError(reason instanceof Error ? reason.message : 'Não foi possível sincronizar o progresso.');
+          setCloudStatus(reason instanceof ApiError && reason.code === 'invalid_action' ? 'saved' : 'error');
+          return null;
+        }
+      });
+      serverQueue.current = result.then(() => undefined, () => undefined);
+      return result;
+    }
+
     const update = () => {
       const saved = readSave();
       const before = saved ?? latest.current;
@@ -61,9 +125,7 @@ export function useGame(user: Account | null, authLoading = false) {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify(next));
           setSaveFailed(false);
-        } catch {
-          setSaveFailed(true);
-        }
+        } catch { setSaveFailed(true); }
       }
       if (!sameGame(latest.current, next)) {
         latest.current = next;
@@ -71,16 +133,15 @@ export function useGame(user: Account | null, authLoading = false) {
       }
       return next === advanced ? null : { before: advanced, after: next };
     };
-
-    // Serialize writes from multiple tabs where the Web Locks API is available.
     return navigator.locks ? navigator.locks.request(SAVE_KEY, update) : update();
-  }, []);
+  }, [refreshCloudSave, setCanonicalSave]);
 
   useEffect(() => {
     let active = true;
     cloudReady.current = false;
-    cloudBlocked.current = false;
     cloudOwner.current = user?.id ?? null;
+    revision.current = 0;
+    serverAdvanceAt.current = 0;
     setCloudError('');
     if (!user) {
       setCloudStatus(authLoading ? 'loading' : 'guest');
@@ -89,34 +150,47 @@ export function useGame(user: Account | null, authLoading = false) {
     setCloudStatus('loading');
     void (async () => {
       try {
-        const remote = await api.getSave();
+        let remote = await api.getSave();
         if (!active) return;
-        const restored = restoreGame(remote.state);
-        if (!restored) throw new Error('O progresso da conta está em um formato inválido.');
-        const hydrated = restored;
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(hydrated));
-        } catch { setSaveFailed(true); }
-        latest.current = hydrated;
-        // Hydration has already loaded this state from the server.
-        skipCloudSave.current = hydrated;
-        setGame(hydrated);
-        setNow(Date.now());
+        if (!isCurrentSave(remote.state)) {
+          const normalized = restoreGame(remote.state);
+          if (!normalized) throw new Error('O progresso antigo da conta não pôde ser atualizado.');
+          remote = await api.upgradeSave(normalized, remote.revision);
+        }
+        if (!active) return;
+        setCanonicalSave(remote);
         cloudReady.current = true;
         setCloudStatus('saved');
+        void sync(true);
       } catch (reason) {
         if (!active) return;
         if (reason instanceof ApiError && reason.status === 404) {
           try {
-            const initial = latest.current;
-            await api.putSave(initial);
+            const localSave = readStoredSave();
+            let created: CloudSave;
+            try {
+              if (localSave) {
+                try { created = await api.migrateSave(localSave); }
+                catch (migrationError) {
+                  if (!(migrationError instanceof ApiError) || migrationError.code !== 'legacy_import_closed') throw migrationError;
+                  created = await api.initializeSave();
+                }
+              } else {
+                created = await api.initializeSave();
+              }
+            } catch (createError) {
+              if (!(createError instanceof ApiError) || createError.code !== 'save_conflict') throw createError;
+              created = await api.getSave();
+            }
             if (!active) return;
+            setCanonicalSave(created);
             cloudReady.current = true;
             setCloudStatus('saved');
+            void sync(true);
             return;
-          } catch (uploadError) {
+          } catch (createError) {
             if (!active) return;
-            setCloudError(uploadError instanceof Error ? uploadError.message : 'Não foi possível enviar o progresso local.');
+            setCloudError(createError instanceof Error ? createError.message : 'Não foi possível criar o progresso da conta.');
             setCloudStatus('error');
             return;
           }
@@ -126,42 +200,7 @@ export function useGame(user: Account | null, authLoading = false) {
       }
     })();
     return () => { active = false; };
-  }, [user?.id, authLoading]);
-
-  useEffect(() => {
-    if (!user || !cloudReady.current || cloudOwner.current !== user.id) return;
-    if (skipCloudSave.current === game) {
-      skipCloudSave.current = null;
-      return;
-    }
-    const snapshot = game;
-    cloudSaveTimer.current = window.setTimeout(() => {
-      cloudSaveTimer.current = null;
-      setCloudStatus('saving');
-      cloudQueue.current = cloudQueue.current.then(async () => {
-        try {
-          await api.putSave(snapshot);
-          if (cloudOwner.current !== user.id) return;
-          cloudBlocked.current = false;
-          setCloudError('');
-          setCloudStatus('saved');
-        } catch (reason) {
-          if (cloudOwner.current !== user.id) return;
-          cloudBlocked.current = true;
-          setCloudError(reason instanceof Error ? reason.message : 'Não foi possível sincronizar o progresso.');
-          setCloudStatus('error');
-          cloudSaveTimer.current = window.setTimeout(() => {
-            cloudSaveTimer.current = null;
-            setCloudRetry(value => value + 1);
-          }, 3_000);
-        }
-      });
-    }, 700);
-    return () => {
-      if (cloudSaveTimer.current !== null) window.clearTimeout(cloudSaveTimer.current);
-      cloudSaveTimer.current = null;
-    };
-  }, [game, user?.id, cloudRetry]);
+  }, [user?.id, authLoading, setCanonicalSave, sync]);
 
   useEffect(() => {
     let visible = !document.hidden;
@@ -175,6 +214,7 @@ export function useGame(user: Account | null, authLoading = false) {
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key !== SAVE_KEY) return;
+      if (userRef.current) { void refreshCloudSave(); return; }
       const saved = readSave();
       if (!saved) return;
       latest.current = saved;
@@ -192,14 +232,9 @@ export function useGame(user: Account | null, authLoading = false) {
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('storage', onStorage);
     };
-  }, [sync]);
+  }, [refreshCloudSave, sync]);
 
-  const dispatch = async (action: GameAction) => {
-    return sync(false, action);
-  };
+  const dispatch = async (action: GameAction) => sync(false, action);
 
-  return {
-    game, now, saveFailed, firstVisit, cloudStatus, cloudError,
-    dispatch,
-  };
+  return { game, now, saveFailed, firstVisit, cloudStatus, cloudError, dispatch };
 }

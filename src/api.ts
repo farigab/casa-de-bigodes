@@ -45,8 +45,18 @@ export const api = {
   },
   async logout() { return request<void>('/auth/logout', { method: 'POST' }); },
   async getSave() { return request<CloudSave>('/game/save'); },
-  async putSave(state: unknown) {
-    return request<CloudSave>('/game/save', { method: 'PUT', body: JSON.stringify({ state }) });
+  async upgradeSave(state: unknown, revision: number) {
+    return request<CloudSave>('/game/save/upgrade', { method: 'POST', body: JSON.stringify({ state, revision }) });
+  },
+  async initializeSave() { return request<CloudSave>('/game/save/initialize', { method: 'POST' }); },
+  async migrateSave(state: unknown) {
+    return request<CloudSave>('/game/save/migrate', { method: 'POST', body: JSON.stringify({ state }) });
+  },
+  async gameAction(action: unknown, revision: number) {
+    return request<CloudCommand>('/game/actions', { method: 'POST', body: JSON.stringify({ action, revision }) });
+  },
+  async advanceGame(revision: number, returning: boolean) {
+    return request<CloudCommand>('/game/advance', { method: 'POST', body: JSON.stringify({ revision, returning }) });
   },
   async createDotsRoom() { return request<DotsRoom>('/dots/rooms', { method: 'POST' }); },
   async joinDotsRoom(code: string) { return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}/join`, { method: 'POST' }); },
@@ -55,3 +65,5 @@ export const api = {
     return request<DotsRoom>(`/dots/rooms/${encodeURIComponent(code)}/moves`, { method: 'POST', body: JSON.stringify({ orientation, index }) });
   },
 };
+
+export type CloudCommand = CloudSave & { beforeState?: unknown };

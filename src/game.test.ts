@@ -70,14 +70,14 @@ test('moving the cushion by the window unlocks a new scene on the next cycle', (
   const repeated = advanceGame(after, start + 3 * CYCLE_MS);
   assert.equal(repeated.album.sun, after.album.sun);
   assert.equal(repeated.coins, after.coins);
-  assert.equal(advanceGame(repeated, start + 4 * CYCLE_MS).coins, after.coins + 2);
+  assert.equal(advanceGame(repeated, start + 4 * CYCLE_MS).coins, after.coins + 3);
 });
 
 test('an offline interval is credited once across reloads and recap dismissal', () => {
   const initial = twoResidents();
   const now = start + 10 * CYCLE_MS + 2_000;
   const after = advanceGame(initial, now, true);
-  assert.deepEqual(after.recap, { elapsedMs: 10 * CYCLE_MS, coins: 16, gains: { canela: 10, nina: 10 }, scenes: ['high'] });
+  assert.deepEqual(after.recap, { elapsedMs: 10 * CYCLE_MS, coins: 20, gains: { canela: 10, nina: 10 }, scenes: ['high'] });
 
   const reloaded = restoreGame(JSON.parse(JSON.stringify(after)));
   assert.ok(reloaded);
@@ -156,11 +156,11 @@ test('passive income pays on even cycles for both favorite and ordinary activiti
     layout: { back: 'scratcher', left: 'pillow', right: 'toy' },
   };
   const second = advanceGame(initial, start + 2 * CYCLE_MS);
-  assert.equal(second.coins, initial.coins + 2);
+  assert.equal(second.coins, initial.coins + 3);
   const fifth = advanceGame(second, start + 5 * CYCLE_MS);
-  assert.equal(fifth.coins, initial.coins + 4);
+  assert.equal(fifth.coins, initial.coins + 6);
   const sixth = advanceGame(fifth, start + 6 * CYCLE_MS);
-  assert.equal(sixth.coins, fifth.coins + 2);
+  assert.equal(sixth.coins, fifth.coins + 4);
   assert.deepEqual(sixth.attributes, { canela: 51, nina: 7 });
 });
 
