@@ -2991,11 +2991,14 @@ dialog.coin-gift {
 .kitten-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 14px; }
 .kitten-card { overflow: hidden; border: 1px solid #e3ddcf; border-radius: 19px 16px 20px 17px; background: #fffefa; }
 .kitten-card--adopted { background: #f5f5ed; }
-.kitten-art { display: grid; min-height: 215px; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #fff9e8 0, #f0eddf 72%); }
-.kitten-portrait { display: block; width: min(210px, 76%); height: auto; overflow: visible; transform-origin: center 88%; transition: transform 400ms ease; }
-.kitten-portrait--newborn { transform: scale(.84); }
-.kitten-portrait--growing { transform: scale(.96); }
-.kitten-portrait--ready { transform: scale(1.08); }
+.kitten-art { display: grid; min-height: 215px; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 48%, #fffdf5 0, #f3efdf 68%, #eeeadb 100%); }
+.kitten-portrait { position: relative; display: grid; width: min(224px, 84%); aspect-ratio: 1; place-items: center; isolation: isolate; transform-origin: center 82%; transition: transform 400ms ease; }
+.kitten-portrait-wash { position: absolute; z-index: -1; inset: 8%; border-radius: 48% 52% 44% 56% / 47% 45% 55% 53%; background: radial-gradient(ellipse at 48% 40%, #fff8e6 0 40%, #e9e6d5 75%, #e5dfcc 100%); opacity: .9; }
+.kitten-portrait-cat { z-index: 1; width: 82%; background-repeat: no-repeat; }
+.kitten-portrait-ground { position: absolute; z-index: 0; bottom: 14%; left: 27%; width: 46%; height: 7%; border-radius: 50%; background: #756850; opacity: .12; filter: blur(2px); }
+.kitten-portrait--newborn { transform: scale(.78); }
+.kitten-portrait--growing { transform: scale(.9); }
+.kitten-portrait--ready { transform: scale(1); }
 .kitten-card-copy { display: grid; align-content: start; gap: 10px; padding: 16px; }
 .kitten-eyebrow { margin: 0; color: #7b896c; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .kitten-card-copy h3 { margin: -7px 0 0; color: var(--green); font: 400 23px var(--serif); }
