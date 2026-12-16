@@ -676,15 +676,17 @@ function catFatigueLabel(energy: number) {
 function CatWellbeingStatus({ game, cat, compact = false }: { game: GameState; cat: CatId; compact?: boolean }) {
   const { mood, energy } = catWellbeing(game, cat);
   const fatigue = 100 - energy;
+  const meters = [
+    { label: 'Humor', value: mood, status: catMoodLabel(mood), tone: 'mood' },
+    { label: 'Cansaço', value: fatigue, status: catFatigueLabel(energy), tone: 'fatigue' },
+  ];
   return <div className={`cat-wellbeing${compact ? ' cat-wellbeing--compact' : ''}`} aria-label={`Humor: ${catMoodLabel(mood)}. Cansaço: ${catFatigueLabel(energy)}.`}>
-    <div className="cat-wellbeing-meter">
-      <span><b>Humor</b><strong>{catMoodLabel(mood)}</strong></span>
-      {!compact && <progress value={mood} max="100" aria-label={`Humor: ${mood}%`} />}
-    </div>
-    <div className="cat-wellbeing-meter">
-      <span><b>Cansaço</b><strong>{catFatigueLabel(energy)}</strong></span>
-      {!compact && <progress value={fatigue} max="100" aria-label={`Cansaço: ${fatigue}%`} />}
-    </div>
+    {meters.map(({ label, value, status, tone }) => <div className="cat-wellbeing-meter" data-meter={tone} key={tone}>
+      <span><b>{label}</b><strong>{status}</strong></span>
+      {!compact && <div className="wellbeing-segments" role="progressbar" aria-label={`${label}: ${value}%`} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+        {Array.from({ length: 5 }, (_, index) => <i key={index} data-filled={value >= (index + 1) * 20} />)}
+      </div>}
+    </div>)}
   </div>;
 }
 
@@ -748,18 +750,19 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
   }
 
   const activity = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
+  const bond = affectionProgress(game, id);
   return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
     {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
     <div className="context-portrait" data-tone={cats[catAppearance(game, id)].color}><CatModelPreview id={catAppearance(game, id)} /></div>
-    <h2 id="inspection-title">{catName(game, id)}</h2>
+    <div className="cat-profile-title"><h2 id="inspection-title">{catName(game, id)}</h2><span className="cat-bond-pill">Afeto · Nível {bond.level}</span></div>
     {skillGain === undefined ? <p className="cat-activity">{activity.label}.</p> : <div className="skill-result">
       <span>{cat.attribute}</span><span><strong>{number.format(game.attributes[id] ?? 1)} XP</strong> <b>+{number.format(skillGain)} nesta volta</b></span>
     </div>}
     <CatWellbeingStatus game={game} cat={id} />
+    {feedback && <p role="status" className="cat-care-reward"><Icon name={feedback.startsWith('♥') ? 'heart' : 'spark'} /><span>{feedback}</span></p>}
     <button className="button button--primary" onClick={() => onInteract(id)}>Interagir</button>
     {skillGain === undefined ? <button className="button button--outline" onClick={onAlbum}>Ver no álbum</button>
       : <button className="panel-return" onClick={onClose}>Voltar para a casa</button>}
-    {feedback && <p role="status">{feedback}</p>}
   </aside>;
 }
 

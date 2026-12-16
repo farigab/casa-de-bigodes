@@ -693,6 +693,123 @@ footer svg { width: 15px; height: 15px; color: #647d54; }
   .profile-reaction { animation: none; }
 }
 
+/* House status strip: watercolor washes, a progress seal, and distinct paper controls. */
+.app--house .header {
+  isolation: isolate;
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at 13% 0%, #fff9e9d9 0 8%, transparent 42%),
+    radial-gradient(ellipse at 77% 20%, #c5d6c080 0 9%, transparent 46%),
+    repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 4px),
+    linear-gradient(105deg, #e9ebd9f2, #d9e4d8ed 56%, #e5e9d8f2);
+  background-blend-mode: normal, multiply, soft-light, normal;
+  backdrop-filter: blur(10px);
+}
+.app--house .header::after {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #9aa88f99 12%, #c9b98d88 49%, #9aa88f99 88%, transparent);
+  content: "";
+}
+.app--house .header-home-note {
+  gap: 9px;
+  padding-inline: 5px 12px;
+  border: 0;
+  border-radius: 4px 15px 6px 12px;
+  background: #f7f2dfd9;
+  box-shadow: inset 0 0 0 1px #b9aa7b57, 0 2px 5px #46533b12;
+  color: #364b3c;
+}
+.app--house .header-home-note i {
+  width: 30px;
+  height: 30px;
+  border-radius: 47% 53% 49% 51%;
+  background: conic-gradient(#768b58 var(--level-progress), #ddd8c2 0);
+  transform: rotate(-8deg);
+}
+.app--house .header-home-note i::after {
+  width: 21px;
+  height: 21px;
+  background: #f7f2df;
+}
+.app--house .wallet {
+  gap: 8px;
+  padding-inline: 11px 16px;
+  border: 1px solid #cdbd93a6;
+  border-radius: 8px 17px 9px 14px;
+  color: #4d4b35;
+  background:
+    radial-gradient(ellipse at 14% 0%, #fff9e8 0 13%, transparent 53%),
+    linear-gradient(135deg, #f7efd8, #eee5cd);
+  box-shadow: inset 0 1px #fffdf4b5, 0 2px 5px #46533b12;
+}
+.app--house .wallet .coin {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #bd9850;
+  border-radius: 47% 53% 49% 51%;
+  color: #71552c;
+  background:
+    radial-gradient(ellipse at 28% 22%, #fff0bd 0 12%, transparent 48%),
+    linear-gradient(140deg, #ead28e, #d9b968);
+  box-shadow: inset 0 0 0 1px #fff2c16e, 0 1px 2px #705b3024;
+  transform: rotate(-7deg);
+}
+.app--house .wallet .coin::after {
+  position: absolute;
+  inset: 2px;
+  border: 1px solid #a983414f;
+  border-radius: 47% 53% 49% 51%;
+  content: "";
+  pointer-events: none;
+}
+.app--house .wallet .coin svg {
+  width: 13px;
+  height: 13px;
+  filter: drop-shadow(0 1px #fff2bf80);
+}
+.app--house .wake-lock-toggle {
+  border: 1px solid #aebeaa99;
+  border-radius: 11px 15px 10px 13px;
+  color: #405747;
+  background: #eff1e4d9;
+  box-shadow: inset 0 1px #fffdf2a8;
+}
+.app--house .wake-lock-control.is-active .wake-lock-toggle {
+  border-color: #617563;
+  color: #fff9e9;
+  background: #46634f;
+  box-shadow: inset 0 1px #ffffff35, 0 2px 6px #3348361f;
+}
+.app--house .sound-toggle {
+  border: 1px solid #c2c9ad;
+  border-radius: 50%;
+  color: #455b48;
+  background: #f7f2df;
+  box-shadow: inset 0 1px #fffdf5, 0 2px 5px #46533b12;
+}
+.app--house .sound-toggle[aria-expanded="true"] {
+  color: #fff9e9;
+  background: #46634f;
+}
+.app--house .account-button {
+  border: 1px solid #c9bb96;
+  border-radius: 7px 17px 9px 15px;
+  color: #46533e;
+  background:
+    radial-gradient(ellipse at 100% 0%, #fff9e8 0 12%, transparent 48%),
+    #f6f0dd;
+  box-shadow: inset 0 1px #fffdf3, 0 2px 6px #46533b14;
+}
+.app--house .account-button:hover:not(:disabled) {
+  border-color: #9eaa8d;
+  background: linear-gradient(135deg, #f1f2e5, #e9eddf);
+}
+
 /* Cozy game dashboard refresh */
 :root {
   font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
@@ -1718,6 +1835,12 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .app--inspection .world-zoom { right: var(--gutter); }
   .home-context { max-width: min(100%, 430px); max-height: none; margin: 0 auto 14px; padding: 24px; }
   .home-context--visitor, .home-context--skills { padding: 35px 22px 22px; }
+  .app--inspection .home-context:not(.arch):not(.home-context--item) { gap: 15px; padding: 13px 22px 22px; }
+  .app--inspection .home-context:not(.arch):not(.home-context--item) .context-portrait { height: clamp(225px, 38svh, 315px); }
+  .cat-profile-title { align-items: center; }
+  .cat-bond-pill { padding: 7px 10px; font-size: 12px; }
+  .app--inspection .home-context:not(.arch):not(.home-context--item) h2 { font-size: clamp(38px, 10vw, 48px); }
+  .app--inspection .home-context .cat-care-reward { padding: 12px 14px; }
   .context-portrait { height: 126px; }
   .home-context--visitor .context-portrait { width: 126px; }
   .cat-switcher { flex-wrap: wrap; justify-content: center; }
@@ -1968,6 +2091,28 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   font-size: clamp(18px, 1.7vw, 21px);
   line-height: 1.35;
 }
+.cat-profile-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cat-profile-title h2 { min-width: 0; }
+.cat-bond-pill {
+  flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; color: #fff9eb; background: #293e34;
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.app--inspection .home-context .cat-wellbeing {
+  gap: 13px; padding: 0; border-radius: 0; background: transparent;
+}
+.app--inspection .home-context .cat-wellbeing-meter { gap: 7px; }
+.app--inspection .home-context .cat-wellbeing-meter > span { font-size: 14px; }
+.app--inspection .home-context .cat-wellbeing-meter strong { color: #35483b; font-size: 14px; font-weight: 400; }
+.wellbeing-segments { display: flex; gap: 5px; height: 9px; }
+.wellbeing-segments i { flex: 1; border-radius: 999px; background: #dcd4bf; }
+.cat-wellbeing-meter[data-meter="mood"] .wellbeing-segments i[data-filled="true"] { background: #39745c; }
+.cat-wellbeing-meter[data-meter="fatigue"] .wellbeing-segments i[data-filled="true"] { background: #c96b3c; }
+.app--inspection .home-context .cat-care-reward {
+  display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 14px 15px;
+  border-radius: 18px 22px 17px 21px; color: #35483b; background: #eee5ce; font-size: 14px; line-height: 1.45;
+}
+.cat-care-reward svg { flex: 0 0 auto; width: 18px; height: 18px; color: #c96b3c; }
+.cat-care-reward span { min-width: 0; }
 .app--inspection .home-context:not(.arch):not(.home-context--item) > .button {
   min-height: 49px;
 }
@@ -1980,6 +2125,11 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .app--inspection .home-context:not(.arch):not(.home-context--item) > .button--primary:hover {
   background: #344d40;
 }
+.app--inspection .home-context:not(.arch):not(.home-context--item) > .button--outline {
+  min-height: 42px; border: 0; border-radius: 0; background: transparent; text-decoration: underline;
+  text-decoration-color: #839080; text-underline-offset: 4px;
+}
+.app--inspection .home-context:not(.arch):not(.home-context--item) > .button--outline:hover { background: #edf0e4; }
 .app--inspection .home-context:not(.arch):not(.home-context--item) > [role="status"] {
   padding-top: 3px;
   color: #4b5848;
@@ -2113,7 +2263,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   width: 1px;
   height: 22px;
   content: "";
-  background: #cbbd98;
+  background: linear-gradient(180deg, transparent, #aa925d 22%, #d7bf86 50%, #aa925d 78%, transparent);
   transform: translateY(-50%);
 }
 .home-nav button:hover:not([aria-current]):not([aria-expanded="true"]) {
