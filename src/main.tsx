@@ -55,6 +55,15 @@ function Icon({ name }: { name: keyof typeof icons }) {
     strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
 }
 
+function HeaderLeafDivider() {
+  return <span className="header-tools-divider" aria-hidden="true">
+    <svg viewBox="0 0 28 36" fill="none">
+      <path d="M4 31C2 16 10 5 25 4c1 15-6 25-21 27Z" fill="#a2b18a" stroke="#78886c" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M5 30C10 22 16 15 23 7M10 22l-1-7m7 .5 5-1" stroke="#657b5b" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  </span>;
+}
+
 function useDisclosure() {
   const [open, setOpen] = useState(false);
   const control = useRef<HTMLDivElement>(null);
@@ -246,13 +255,13 @@ function SoundTrackCard({ track, index, selected, onSelect }: {
   </button>;
 }
 
-const wakeLockSparks = [
-  { x: 4, y: 22, dx: -13, dy: -13, size: 10, delay: 0 },
-  { x: 25, y: 2, dx: -7, dy: -17, size: 8, delay: .16 },
-  { x: 72, y: 2, dx: 9, dy: -17, size: 11, delay: .32 },
-  { x: 97, y: 28, dx: 15, dy: -8, size: 9, delay: .08 },
-  { x: 15, y: 95, dx: -10, dy: 13, size: 8, delay: .4 },
-  { x: 86, y: 95, dx: 13, dy: 13, size: 10, delay: .24 },
+const wakeLockPetals = [
+  { x: 8, y: 0, dx: -12, dy: 44, size: 9, delay: 0, color: '#d99a9b' },
+  { x: 26, y: 12, dx: 11, dy: 38, size: 8, delay: .55, color: '#e5b697' },
+  { x: 47, y: 2, dx: -8, dy: 51, size: 10, delay: 1.1, color: '#c98fa4' },
+  { x: 67, y: 15, dx: 13, dy: 42, size: 8, delay: .3, color: '#e7c69a' },
+  { x: 84, y: 0, dx: -10, dy: 48, size: 9, delay: .85, color: '#d99a9b' },
+  { x: 96, y: 18, dx: 8, dy: 36, size: 7, delay: 1.4, color: '#e5b1aa' },
 ];
 
 const walkingSprite = {
@@ -419,17 +428,19 @@ function WakeLockControl({ onEnabledChange, onActivate }: {
       <span className="wake-lock-label">{enabled ? 'Tela mantida ligada' : 'Manter tela ligada'}</span>
     </button>
     {enabled && active && <span className="wake-lock-spark-field" aria-hidden="true">
-      {wakeLockSparks.map((spark, index) => <motion.span key={index} className="wake-lock-spark"
-        style={{ left: `${spark.x}%`, top: `${spark.y}%`, width: spark.size, height: spark.size }}
-        initial={prefersReducedMotion ? { opacity: .7, scale: 1 } : { opacity: 0, scale: .3 }}
+      {wakeLockPetals.map((petal, index) => <motion.span key={index} className="wake-lock-petal"
+        style={{ left: `${petal.x}%`, top: `${petal.y}%`, width: petal.size, height: petal.size * 1.35, color: petal.color }}
+        initial={prefersReducedMotion ? { opacity: .75, scale: 1 } : { opacity: 0, scale: .65 }}
         animate={prefersReducedMotion ? { opacity: .7, scale: 1 } : {
-          opacity: [0, .95, 0], scale: [.3, 1, .15], x: [0, spark.dx], y: [0, spark.dy], rotate: [0, 40],
+          opacity: [0, .9, .75, 0], scale: [.65, 1, .8, .65],
+          x: [0, petal.dx * .45, petal.dx], y: [0, petal.dy * .48, petal.dy], rotate: [0, 65, 145],
         }}
         transition={prefersReducedMotion ? undefined : {
-          duration: 1.25, delay: spark.delay, repeat: Infinity, repeatDelay: 0, ease: 'easeOut',
+          duration: 3.8, delay: petal.delay, repeat: Infinity, repeatDelay: .15, ease: 'easeInOut',
         }}>
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 1.5c2.1 5.4 3.1 6.4 8.5 8.5-5.4 2.1-6.4 3.1-8.5 8.5-2.1-5.4-3.1-6.4-8.5-8.5 5.4-2.1 6.4-3.1 8.5-8.5Z" />
+        <svg viewBox="0 0 16 22" fill="currentColor" aria-hidden="true">
+          <path d="M8 1C2.7 4 .8 10.4 8 21c7.2-10.6 5.3-17 0-20Z" />
+          <path d="M8 3.5c.4 5 .4 10.1 0 15" fill="none" stroke="#fff8e8" strokeOpacity=".65" strokeWidth=".8" strokeLinecap="round" />
         </svg>
       </motion.span>)}
     </span>}
@@ -437,6 +448,87 @@ function WakeLockControl({ onEnabledChange, onActivate }: {
 }
 
 const number = new Intl.NumberFormat('pt-BR');
+
+function Wallet({ coins, announceRewards }: { coins: number; announceRewards: boolean }) {
+  const prefersReducedMotion = useReducedMotion();
+  const [displayedCoins, setDisplayedCoins] = useState(coins);
+  const [coinBumping, setCoinBumping] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const previousCoins = useRef(coins);
+  const displayedCoinsRef = useRef(coins);
+
+  useEffect(() => {
+    const previous = previousCoins.current;
+    previousCoins.current = coins;
+    let frame = 0;
+    let bumpTimeout = 0;
+    let announcementTimeout = 0;
+
+    if (coins > previous && announceRewards) {
+      const gain = coins - previous;
+      setAnnouncement('');
+      announcementTimeout = window.setTimeout(() => setAnnouncement(`Mais ${number.format(gain)} ${gain === 1 ? 'moeda' : 'moedas'}`), 60);
+    }
+
+    if (coins <= previous || prefersReducedMotion !== false) {
+      displayedCoinsRef.current = coins;
+      setDisplayedCoins(coins);
+      setCoinBumping(false);
+    } else {
+      const start = displayedCoinsRef.current;
+      const startTime = performance.now();
+      setCoinBumping(true);
+      bumpTimeout = window.setTimeout(() => setCoinBumping(false), 500);
+
+      const countUp = (time: number) => {
+        const progress = Math.min(1, (time - startTime) / 700);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const value = Math.round(start + (coins - start) * eased);
+        displayedCoinsRef.current = value;
+        setDisplayedCoins(value);
+        if (progress < 1) frame = window.requestAnimationFrame(countUp);
+      };
+      frame = window.requestAnimationFrame(countUp);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(bumpTimeout);
+      window.clearTimeout(announcementTimeout);
+    };
+  }, [coins, prefersReducedMotion, announceRewards]);
+
+  return <>
+    <div className="wallet" role="img" aria-label={`${number.format(coins)} moedas`}>
+      <span className={`wallet-coin${coinBumping ? ' wallet-coin--bump' : ''}`} aria-hidden="true">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <defs>
+            <filter id="wallet-coin-pigment" x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".68" numOctaves="2" seed="5" result="pigmentNoise" />
+              <feDisplacementMap in="SourceGraphic" in2="pigmentNoise" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="unevenEdge" />
+              <feColorMatrix in="pigmentNoise" type="saturate" values="0" result="grainGray" />
+              <feComponentTransfer in="grainGray" result="softGrain"><feFuncA type="table" tableValues="0 .12" /></feComponentTransfer>
+              <feBlend in="unevenEdge" in2="softGrain" mode="multiply" />
+            </filter>
+          </defs>
+          <circle cx="20" cy="20" r="17.5" fill="#e6c071" stroke="#a97c34" strokeWidth="1.8" filter="url(#wallet-coin-pigment)" />
+          <ellipse cx="14.7" cy="13.5" rx="9.4" ry="7.2" fill="#f2d890" opacity=".75" />
+          <circle cx="20" cy="20" r="14.4" fill="none" stroke="#c39a4c" strokeWidth="1" strokeDasharray="1.2 2" />
+          <g transform="translate(10 9) scale(.85)" fill="#8c5f2a">{icons.paw}</g>
+        </svg>
+      </span>
+      <span className="wallet-copy" aria-hidden="true">
+        <strong className="wallet-amount">{number.format(displayedCoins)}</strong>
+        <span className="wallet-label">moedas</span>
+        <svg className="wallet-ink-stroke" viewBox="0 0 180 8" preserveAspectRatio="none">
+          <path d="M1 5.3C14 3.4 21 2.1 34 4S54 6.8 68 4.7 90 2.4 104 4.4s23 3.2 37 .6 24-3 38-2.5" />
+        </svg>
+      </span>
+    </div>
+    <span className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</span>
+  </>;
+}
+
 type Inspection = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId };
 
 function AlbumIllustration({ scene }: { scene: SceneId }) {
@@ -1335,14 +1427,15 @@ function App() {
                   })}
                 </span>
               </div>}
-              <div className="wallet">
-                <span className="coin" aria-hidden="true"><Icon name="paw" /></span>
-                <strong>{number.format(game.coins)}</strong><span className="wallet-label">moedas</span>
-                {decorating && <span> · {Object.keys(game.layout).length} de {slots.length} lugares</span>}
+              <div className="wallet-group">
+                <Wallet coins={game.coins} announceRewards={cloudStatus !== 'loading'} />
+                {decorating && <span className="wallet-layout-count">{Object.keys(game.layout).length} de {slots.length} lugares</span>}
               </div>
             </div>}
+            {(atHome || screen === 'catalog' || screen === 'properties') && <HeaderLeafDivider />}
             <WakeLockControl onEnabledChange={setWakeLockEnabled} onActivate={() => audio.play('move')} />
             <SoundControl audio={audio} />
+            {(atHome || screen === 'catalog' || screen === 'properties') && <HeaderLeafDivider />}
             <button type="button" className="account-button" onClick={() => setAccountOpen(true)} disabled={auth.status === 'loading'}
               title={auth.user ? 'Sua conta' : 'Criar conta para salvar o progresso'}>
               <span className="account-avatar" aria-hidden="true">{(auth.user?.displayName || auth.user?.email || 'S').trim().charAt(0).toLocaleUpperCase('pt-BR')}</span>
