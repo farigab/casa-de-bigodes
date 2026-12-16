@@ -2487,6 +2487,7 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
   background: linear-gradient(90deg, transparent, #aa925d 22%, #d7bf86 50%, #aa925d 78%, transparent)
     bottom center / min(100%, 380px) 1px no-repeat;
 }
+.main--collection .litter-heading { margin: 0 auto clamp(18px, 3vw, 34px); }
 .main--collection .catalog-heading {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px;
   background-size: 100% 1px;
@@ -2992,13 +2993,11 @@ dialog.coin-gift {
 .kitten-card { overflow: hidden; border: 1px solid #e3ddcf; border-radius: 19px 16px 20px 17px; background: #fffefa; }
 .kitten-card--adopted { background: #f5f5ed; }
 .kitten-art { display: grid; min-height: 215px; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 48%, #fffdf5 0, #f3efdf 68%, #eeeadb 100%); }
-.kitten-portrait { position: relative; display: grid; width: min(224px, 84%); aspect-ratio: 1; place-items: center; isolation: isolate; transform-origin: center 82%; transition: transform 400ms ease; }
-.kitten-portrait-wash { position: absolute; z-index: -1; inset: 8%; border-radius: 48% 52% 44% 56% / 47% 45% 55% 53%; background: radial-gradient(ellipse at 48% 40%, #fff8e6 0 40%, #e9e6d5 75%, #e5dfcc 100%); opacity: .9; }
-.kitten-portrait-cat { z-index: 1; width: 82%; background-repeat: no-repeat; }
-.kitten-portrait-ground { position: absolute; z-index: 0; bottom: 14%; left: 27%; width: 46%; height: 7%; border-radius: 50%; background: #756850; opacity: .12; filter: blur(2px); }
-.kitten-portrait--newborn { transform: scale(.78); }
-.kitten-portrait--growing { transform: scale(.9); }
-.kitten-portrait--ready { transform: scale(1); }
+.kitten-portrait { display: block; width: min(224px, 84%); height: auto; overflow: visible; transform-origin: center 82%; transition: transform 400ms ease; }
+.kitten-portrait--newborn { transform: scale(.84); }
+.kitten-portrait--kitten { transform: scale(.9); }
+.kitten-portrait--juvenile { transform: scale(.97); }
+.kitten-portrait--adult { transform: scale(1.04); }
 .kitten-card-copy { display: grid; align-content: start; gap: 10px; padding: 16px; }
 .kitten-eyebrow { margin: 0; color: #7b896c; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .kitten-card-copy h3 { margin: -7px 0 0; color: var(--green); font: 400 23px var(--serif); }
