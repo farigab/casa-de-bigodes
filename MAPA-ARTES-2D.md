@@ -6,6 +6,8 @@ Inventário visual e de uso dos arquivos do frontend, conferido com `DIRECAO-ART
 
 A linguagem principal está coesa: papel e pigmento visíveis, luz quente difusa, paleta de sálvia, creme, areia, terracota e rosa antigo, e cenas com gatos fáceis de identificar. Álbum, conquistas, mapas de propriedade, móveis e mini-jogos sustentam bem o clima de livro ilustrado descrito no guia.
 
+Na tela “Quem mora aqui”, os retratos agora aparecem maiores sobre manchas de aquarela orgânicas, com grão de papel e pigmentos ligados ao tom de cada gato. Os rótulos de raridade e bem-estar seguem o mínimo de 13px dos tokens e usam cantos irregulares.
+
 ### Ajustes recomendados
 
 1. **Franja nos recortes transparentes.** Os atlas foram reexportados para versões novas e gatos e Mei agora usam composição `multiply`, que integra as bordas ao papel e ao cenário. Conferir em telas claras, escuras e com as lavagens dos quatro horários; se algum halo continuar visível em um fundo específico, ajustar a matte daquele atlas.

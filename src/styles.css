@@ -381,10 +381,10 @@ footer svg { width: 15px; height: 15px; color: #647d54; }
 .recap .button { margin-top: 15px; width: 100%; }
 
 /* Progress, catalog and interactive profiles */
-[data-tone="sage"] { --art-surface: #e6ebd8; --art-light: #f1f4e7; }
-[data-tone="sand"] { --art-surface: #f2e3c8; --art-light: #faf1df; }
-[data-tone="rose"] { --art-surface: #f1dfd1; --art-light: #f9ede5; }
-[data-tone="blue"] { --art-surface: #e0e9e8; --art-light: #eff4ef; }
+[data-tone="sage"] { --art-surface: #e6ebd8; --art-light: #f1f4e7; --art-pigment: #7f9a7a; }
+[data-tone="sand"] { --art-surface: #f2e3c8; --art-light: #faf1df; --art-pigment: #b8674a; }
+[data-tone="rose"] { --art-surface: #f1dfd1; --art-light: #f9ede5; --art-pigment: #c98b8b; }
+[data-tone="blue"] { --art-surface: #e0e9e8; --art-light: #eff4ef; --art-pigment: #5e7391; }
 
 .page-heading--house { display: grid; grid-template-columns: minmax(0, 1fr) 323px; align-items: center; gap: 22px; }
 .house-level {
@@ -1465,7 +1465,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .collection-card p { text-transform: capitalize; }
 .collection-card .button { min-height: 48px; margin-top: auto; }
 .cat-notes { max-width: 1000px; margin-inline: auto; }
-.rarity-pill { display: inline-flex; width: fit-content; align-items: center; padding: 5px 10px; border: 1px solid #d8d3c5; border-radius: 999px; color: #596153; background: #f1efe7; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.rarity-pill { display: inline-flex; width: fit-content; align-items: center; padding: 5px 10px; border: 1px solid #d8d3c5; border-radius: 8px 13px 9px 12px / 10px 8px 11px 9px; color: #596153; background: #f1efe7; font-size: 13px; }
 .rarity-pill[data-rarity="incomum"] { color: #426b69; background: #eaf2ed; }
 .rarity-pill[data-rarity="raro"] { color: #665485; background: #f0ebf6; }
 .rarity-pill[data-rarity="épico"] { color: #92563d; background: #f8eadf; }
@@ -2587,6 +2587,58 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 }
 .main--collection :is(.collection-art, .photo-art, .achievement-art) {
   border-radius: 24px 17px 21px 16px;
+}
+.main--collection .collection-art {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+  border-radius: 0;
+  background: transparent;
+}
+.main--collection .collection-art::before,
+.main--collection .collection-art::after {
+  content: "";
+  position: absolute;
+  inset: 7px 10px 4px;
+  pointer-events: none;
+}
+.main--collection .collection-art::before {
+  z-index: 0;
+  border-radius: 47% 53% 58% 42% / 48% 42% 58% 52%;
+  background:
+    radial-gradient(ellipse at 32% 30%, color-mix(in srgb, var(--art-pigment) 24%, var(--paper)) 0 23%, transparent 69%),
+    radial-gradient(ellipse at 72% 67%, color-mix(in srgb, var(--art-pigment) 16%, var(--paper)) 0 31%, transparent 73%),
+    color-mix(in srgb, var(--paper) 94%, var(--art-pigment));
+}
+.main--collection .collection-art::after {
+  z-index: 1;
+  border-radius: 47% 53% 58% 42% / 48% 42% 58% 52%;
+  opacity: .16;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+.main--collection .collection-card:nth-child(3n + 2) .collection-art::before,
+.main--collection .collection-card:nth-child(3n + 2) .collection-art::after {
+  border-radius: 54% 46% 43% 57% / 44% 56% 47% 53%;
+}
+.main--collection .collection-card:nth-child(3n) .collection-art::before,
+.main--collection .collection-card:nth-child(3n) .collection-art::after {
+  border-radius: 43% 57% 51% 49% / 55% 45% 53% 47%;
+}
+.main--collection .collection-art .sprite {
+  position: relative;
+  z-index: 2;
+  width: min(160px, 94%);
+}
+.main--collection .cat-wellbeing--compact .cat-wellbeing-meter {
+  padding: 6px 9px;
+  border-radius: 12px 15px 11px 14px;
+  background: color-mix(in srgb, var(--paper) 78%, var(--art-pigment, #7f9a7a));
+}
+.main--collection .cat-wellbeing--compact .cat-wellbeing-meter > span,
+.main--collection .cat-wellbeing--compact .cat-wellbeing-meter strong {
+  font-size: 13px;
 }
 .main--collection .collection-card h2,
 .main--collection .photo-copy h2,
