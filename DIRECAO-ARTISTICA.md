@@ -20,8 +20,11 @@ Casa de Bigodes deve parecer um conto de fadas doméstico pintado em aquarela. A
 | Cenário diurno ou noturno | [Refúgio na Árvore](src/assets/paisagens/refugio-na-arvore.webp) e [Jardim da Lua](src/assets/paisagens/jardim-da-lua.webp) | Profundidade em camadas, cor do ar e pontos de luz legíveis atrás dos controles. |
 | Lembrança | [Um raio só dela](src/assets/album/sun.webp) e [Ronrom compartilhado](src/assets/album/memory-nina.webp) | O mesmo gato em duas luzes e dois gestos. A ação precisa ser clara mesmo sem legenda. |
 | Móvel ou objeto | [Catálogo pintado](src/assets/furniture-watercolor.png) | Silhueta simples, material reconhecível, perspectiva coerente e sombra leve de contato. |
-| Conquista ou vinheta | [Guardados](src/assets/guardados.webp) e [Propriedades](src/assets/property-vignettes.png) | Uma pequena história que cabe no recorte. Preserve a leitura da atração principal. |
-| Brincadeira, minijogo ou capa | [Cômodos](src/assets/comodos.webp), [biblioteca](src/assets/arcade-watercolor.jpg) e [capa de compartilhamento](public/og-image.jpg) | Separe a área da ação dos elementos decorativos. Mantenha personagens, peças e controles fáceis de localizar. |
+| Conquista | [Bilhete lacrado](src/assets/conquistas/visitors-closed.webp) e [Porta sempre aberta](src/assets/conquistas/visitors.webp) | O objeto antecipa uma história. A cena revela quem o trouxe. |
+| Álbum de lugares | [Refúgio na Árvore](src/assets/conquistas/lugares/tree.webp) e [Jardim da Lua](src/assets/conquistas/lugares/moon.webp) | As duas atrações ficam reconhecíveis no panorama de 3:1, mesmo no cartão pequeno. |
+| Brincadeira | [Sala](src/assets/brincar/sala.webp), [quarto](src/assets/brincar/quarto.webp) e [pena](src/assets/brincar/pena.webp) | Deixe a faixa do piso livre. Acompanhe o gato e o brinquedo tanto no painel quanto no modo imersivo. |
+| Biblioteca e sala de espera | [Pescaria Lunar](src/assets/jogos/pescaria-lunar.webp), [capa da partida](src/assets/jogos/pontos.webp) e [gatos à mesa](src/assets/jogos/sala-de-espera.webp) | Use uma pintura por capa. Verifique a miniatura, o destaque, a sala de espera e os títulos em breve. |
+| Música e divulgação | [Canela no tapete](src/assets/musica/tapete.webp), [farol](src/assets/musica/farol.webp) e [compartilhamento](public/og-image.jpg) | Escolha um motivo claro que funcione em miniatura. Mantenha texto e botões fora da pintura. |
 
 A inspiração em *Child of Light* está na aquarela em camadas, no desenho delicado e na encenação dos livros ilustrados de contos de fadas. As personagens, os cenários e as composições de Casa de Bigodes são originais. A [análise da revisão](REVISAO-ARTISTICA.md) reúne as referências externas e explica as decisões.
 
@@ -53,7 +56,15 @@ A inspiração em *Child of Light* está na aquarela em camadas, no desenho deli
 
 - Pinte o acontecimento descrito no [catálogo](src/catalog.ts). Antes de aprovar, confira personagem, objeto, ação e anatomia, incluindo patas, orelhas, cauda e mãos humanas. Varie a hora, o enquadramento e a luz entre lembranças.
 - Cada lembrança usa **880 × 504 px** em WebP, com uma imagem por identificador em [album/](src/assets/album/). A miniatura e a ampliação usam o mesmo arquivo. A [prancha de 21 pinturas](src/assets/album-watercolor.png) é a matriz de consulta e fica fora do pacote do jogo.
+- No **Caderno de conquistas**, pinte duas imagens de 3:2 por meta. Mantenha um detalhe em comum entre o objeto guardado e a cena revelada, como as flores junto à manta em [O primeiro ronrom](src/assets/conquistas/first-purr.webp). Use o mesmo par no destaque da casa. As duas metas de exploração também têm cenas próprias.
+- No **Álbum de lugares**, componha uma vinheta de 3:1 por moradia. Mostre as duas atrações na mesma imagem. Preserve a paisagem de fundo da partida em seu arquivo independente. Verifique os [pares e panoramas do caderno](MAPA-ARTES-2D.md).
 - Mostre apenas o objeto fechado enquanto a cena estiver bloqueada. Verifique a revelação, a lupa, o título e o retorno do foco ao cartão. Evite qualquer faixa de uma cena vizinha.
+
+### Brincadeiras, jogos e música
+
+- Para **Brincar**, faça uma paisagem 2:1 de 1.774 × 887 px por ambiente. Concentrar os detalhes na parte alta e nas laterais ajuda a enxergar o brinquedo no piso. Confira o recorte vertical e o contador dentro do arco.
+- Para **Jogos**, exporte uma imagem 3:2 por título, com pelo menos 1.074 × 716 px. Preserve a cor da aquarela no arquivo. Em Meow City, reserve o canto inferior direito para a prévia. Em Dots and Boxes, mostre a mesma partida sob dois pontos de vista.
+- Para **Som da casa**, crie uma capa quadrada de 360 × 360 px por faixa. Centralize o assunto na faixa horizontal que aparece no seletor. Verifique a capa atual e a da loja, inclusive para mapas ainda bloqueados. O vídeo original continua disponível pelo controle da capa.
 
 ### Interface, 3D e movimento
 
@@ -66,6 +77,7 @@ A inspiração em *Child of Light* está na aquarela em camadas, no desenho deli
 
 Aplique as verificações às peças afetadas. Se algo falhar, corrija a pintura, o recorte ou a integração no ponto de origem e repita a comparação.
 
+- [ ] Comece pela [lista de artes ativas](MAPA-ARTES-2D.md) e percorra cada tela que usa a peça. Inclua estados bloqueados, itens em breve, diálogos, presentes, capas musicais, miniaturas e alternativas sem WebGL.
 - [ ] Compare lado a lado com a referência desta página, em tamanho natural e na escala real do jogo. Identifique o assunto à primeira vista.
 - [ ] Inspecione cada peça e cada quadro alterado. Verifique anatomia, transparência, margens, nitidez e ausência de vazamento entre células.
 - [ ] Confira a tela com controles reais no computador e no celular. Como base, use 1.366 × 768 e 390 × 844. Para ampliações, inclua 568 × 320 na horizontal.

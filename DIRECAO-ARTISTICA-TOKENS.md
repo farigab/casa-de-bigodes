@@ -83,8 +83,12 @@ Com `prefers-reduced-motion`, exiba o valor final imediatamente e dispense os mo
 | Galho do nível | Uma folha por cena. Preencha as concluídas e mantenha contorno nas pendentes. Informe o progresso também em texto, inclusive ao mudar de nível. |
 | Saldo | Moeda de 36 px em tela ampla, número com separador de milhar em pt-BR e traço de tinta. Confira saldos longos antes de ocultar a unidade no celular. |
 | Tela e música | Use ícone, rótulo e `aria-pressed` nos alternadores. Distinga “Manter tela ligada” de “Tela mantida ligada”. Identifique os controles que só mostram ícones. |
+| Capas musicais | Use a arte quadrada da faixa atual em 100 × 100 px. A mesma imagem aparece no seletor e na loja. Permita alternar entre **Ver vídeo** e **Ver capa**. Com movimento reduzido, mostre o título uma só vez e permita a quebra de linha. |
+| Brincadeira | Centralize o contador na parte alta do arco imersivo. Mantenha a pena visível sobre o piso claro e preserve o botão de 58 × 78 px ao reduzir a pintura. |
+| Biblioteca | Mantenha miniatura e destaque em 3:2. Em telas baixas, deixe o cabeçalho rolar com a página para liberar o espaço da pintura. |
 | Salvar | Use gota terracota para alteração pendente. Confirme o sucesso em texto. Em falha, preserve o aviso e permita tentar novamente. |
 | Retorno à casa | Página de papel com lavagens suaves, saldo em destaque e acontecimentos em linhas de caderno. Preserve uma ação clara para continuar. |
+| Caderno de conquistas | Use a proporção 3:2 para os objetos e cenas. No Álbum de lugares, use 3:1. Mostre o progresso em texto e na barra. A lupa aparece nas conquistas reveladas e nas vistas dos lugares ao passar o cursor ou dar foco, e fica visível em telas de toque. |
 | Álbum | Preserve toda a ação no recorte. Apenas lembranças reveladas têm lupa. Na ampliação, reserve espaço para título e fechamento, inclusive no celular horizontal. |
 
 ## Verificação da interface

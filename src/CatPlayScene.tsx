@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CatPlayModel } from './CatPlayModel.tsx';
+import feather from './assets/brincar/pena.webp';
 import type { CatId } from './catalog.ts';
 import type { AreaId } from './house.ts';
 
@@ -218,16 +219,7 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       <button type="button" className={`cat-play-feather${finished ? ' is-caught' : ''}`}
         aria-label={`Arraste e solte a pena para ${name} perseguir`} disabled={!canPlay || finished}
         style={{ left: `${startToy.x}%`, top: `${startToy.y}%` }} ref={toyElement} onPointerDown={startDrag}>
-        <svg viewBox="0 0 48 74" aria-hidden="true">
-          <g strokeLinecap="round" strokeLinejoin="round">
-            <path d="M18 49C3 46 3 25 16 9c-1 8 3 10 3 10l3-6c5 12 3 25-4 36Z" fill="#e5b86c" stroke="#80563f" strokeWidth="1.4" />
-            <path d="M18 48Q11 34 15 20" fill="none" stroke="#fff1ce" strokeWidth="1.6" />
-            <path d="M20 49C12 35 25 11 44 3c-4 8 2 16-7 22l6-2c-3 14-10 22-23 26Z" fill="#bd614b" stroke="#704538" strokeWidth="1.7" />
-            <path d="M21 47Q28 24 39 12M27 31l1-8m-3 14 9-6m-6-3 9-6" fill="none" stroke="#f6d0a2" strokeWidth="1.6" />
-            <path d="M13 70L21 46" fill="none" stroke="#7b5038" strokeWidth="4" />
-            <path d="M19 50C3 54 6 37 19 49c15-10 16 7 0 1zm-2 2-8 6m13-6 4 10" fill="#edcf8c" stroke="#775335" strokeWidth="2" />
-          </g>
-        </svg>
+        <img src={feather} alt="" draggable={false} />
       </button>
     </div>
     <p className={`cat-play-hint${finished ? ' is-caught' : ''}`} role="status">{message}</p>

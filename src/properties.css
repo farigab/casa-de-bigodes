@@ -24,7 +24,7 @@
 .estate-info h2 { font: 400 30px/1.1 var(--serif); }
 .estate-info .estate-music { display: flex; align-items: center; gap: 13px; margin: 12px 0; padding: 10px; border: 1px solid #dedaca; border-radius: 16px; color: var(--green); background: #fbfaf4; }
 .estate-music-art-stack { position: relative; display: block; flex: 0 0 76px; width: 76px; height: 66px; }
-.estate-music-cover { position: absolute; top: 4px; left: 0; width: 48px; height: 56px; overflow: hidden; border: 1px solid #fff9; border-radius: 8px; background: var(--landscape); box-shadow: 0 2px 5px #23301c40; }
+.estate-music-cover { position: absolute; top: 4px; left: 0; width: 48px; height: 56px; overflow: hidden; border: 1px solid #fff9; border-radius: 8px; object-fit: cover; background: var(--paper); box-shadow: 0 2px 5px #23301c40; }
 .estate-music-cover:nth-child(1) { left: 0; transform: rotate(-11deg); }
 .estate-music-cover:nth-child(2) { left: 12px; transform: rotate(0); }
 .estate-music-cover:nth-child(3) { left: 24px; transform: rotate(11deg); }

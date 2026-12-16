@@ -6,10 +6,10 @@ import { DotsAndBoxes } from './DotsAndBoxes.tsx';
 import './arcadeLibrary.css';
 
 const games = [
-  { id: 'meow-city', title: 'Meow City', genre: 'Ação', art: 'Um gato pilota um tanque de latão em um pátio de outono.', description: 'Defenda a águia, atravesse as linhas de ratos e conclua as duas fases.' },
-  { id: 'dots', title: 'Dots and Boxes', genre: 'Online · estratégia', art: 'Pontos, linhas e quadrados coloridos.', description: 'Desafie alguém online: desenhe as linhas, feche quadrados e marque pontos.' },
-  { id: 'garden', title: 'Horta Secreta', genre: 'Quebra-cabeça', art: 'Um gato branco passeia por uma horta iluminada por lampiões.', description: 'Organize os canteiros e abra caminho para a colheita.' },
-  { id: 'rooftops', title: 'Salto no Telhado', genre: 'Plataforma', art: 'Um gato preto salta entre telhados ao entardecer.', description: 'Pule de telhado em telhado enquanto a cidade dorme.' },
+  { id: 'meow-city', title: 'Meow City', genre: 'Ação', art: 'Um gato de lenço vermelho conduz um carrinho de latão pelo pátio da águia.', description: 'Defenda a águia, atravesse as linhas de ratos e conclua as duas fases.' },
+  { id: 'dots', title: 'Dots and Boxes', genre: 'Online · estratégia', art: 'Duas patas emolduram uma partida de pontos e quadrados a lápis.', description: 'Desafie alguém online: desenhe as linhas, feche quadrados e marque pontos.' },
+  { id: 'garden', title: 'Horta Secreta', genre: 'Quebra-cabeça', art: 'Um gato de pelo claro segue uma borboleta entre os canteiros da horta.', description: 'Organize os canteiros e abra caminho para a colheita.' },
+  { id: 'rooftops', title: 'Salto no Telhado', genre: 'Plataforma', art: 'Um gato de pelo escuro salta entre telhados ao entardecer.', description: 'Pule de telhado em telhado enquanto a cidade dorme.' },
   { id: 'fishing', title: 'Pescaria Lunar', genre: 'Precisão', art: 'Um gato pesca em um lago iluminado pela lua e por vaga-lumes.', description: 'Acerte o momento da fisgada sob a luz da lua.' },
 ] as const;
 

@@ -1116,10 +1116,15 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .sound-now-playing strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .sound-now-playing span { color: var(--muted); font-size: 13px; }
 .sound-track-marquee { min-width: 0; overflow: hidden; white-space: nowrap; }
-.sound-track-marquee > span { display: flex; width: max-content; gap: 48px; }
+.sound-track-marquee > span { display: flex; width: max-content; gap: 48px; padding-right: 48px; }
 .sound-track-marquee.is-moving > span { animation: sound-title-marquee 14s linear infinite; }
 .sound-track-marquee strong { overflow: visible; text-overflow: clip; }
 @keyframes sound-title-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .sound-track-marquee.is-moving > span { display: block; width: auto; padding: 0; animation: none; }
+  .sound-track-marquee strong { white-space: normal; }
+  .sound-track-marquee strong[aria-hidden] { display: none; }
+}
 .sound-progress-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sound-progress { flex: 1; height: 4px; overflow: hidden; border-radius: 99px; background: #e4e9dc; }
 .sound-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width .45s linear; }
@@ -1138,17 +1143,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .sound-track-card { display: grid; grid-template-rows: 52px minmax(25px, auto) minmax(18px, auto); align-content: start; gap: 4px; min-width: 0; padding: 5px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; text-align: left; background: #fbfaf4; scroll-snap-align: start; }
 .sound-track-card:hover { border-color: #9ba98f; transform: translateY(-1px); }
 .sound-track-card[aria-pressed="true"] { border: 2px solid var(--green); padding: 4px; box-shadow: 0 2px 7px #36513b22; }
-.sound-track-art { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 8px; color: #fff8df; background: linear-gradient(145deg, #85794f, #c6a96d 55%, #e8d9a9); }
-.sound-track-art > span { z-index: 1; display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid #fff9; border-radius: 50%; background: #ffffff35; font: 17px/1 Georgia,serif; transition: opacity .15s; }
-.sound-track-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
-.sound-track-art.is-ready video { opacity: 1; }
-.sound-track-art video, .sound-video { filter: saturate(.82) contrast(.94); }
-.sound-track-art.is-ready > span { opacity: 0; }
-.sound-track-card[data-tone="1"] .sound-track-art { background: linear-gradient(145deg, #5c7d72, #9ec4a0 55%, #d5ddb0); }
-.sound-track-card[data-tone="2"] .sound-track-art { background: linear-gradient(145deg, #686c87, #aaa9b8 55%, #e5d4c0); }
-.sound-track-card[data-tone="3"] .sound-track-art { background: linear-gradient(145deg, #784c43, #c57e5a 55%, #e8c695); }
-.sound-track-card[data-tone="4"] .sound-track-art { background: linear-gradient(145deg, #426879, #6aa6ad 55%, #c2d7c1); }
-.sound-track-card[data-tone="5"] .sound-track-art { background: linear-gradient(145deg, #745773, #b489a1 55%, #e4c5b2); }
+.sound-track-art { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; background: var(--soft-green); }
 .sound-track-card strong { display: -webkit-box; overflow: hidden; color: #344233; font-size: 13px; line-height: 1.15; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sound-track-card small { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 1.1; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sound-player-controls { display: grid; grid-area: controls; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; width: 100%; }
@@ -1156,7 +1151,16 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .sound-player-controls button:hover { background: #e1e9d9; }
 .sound-player-controls .sound-player-toggle { width: 44px; height: 44px; color: var(--paper); background: var(--green); font-size: 17px; }
 .sound-player-controls .sound-player-toggle:hover { background: #414b35; }
-.sound-video { display: block; grid-area: cover; width: 100px; height: 100px; object-fit: cover; border: 1px solid var(--line); border-radius: 11px; background: var(--landscape, #e9e6d8); }
+.sound-now-playing .sound-cover {
+  position: relative; grid-area: cover; width: 100px; height: 100px; padding: 0;
+  overflow: hidden; border: 1px solid var(--line); border-radius: 11px;
+}
+.sound-cover img, .sound-cover video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sound-cover span {
+  position: absolute; bottom: 4px; right: 4px; padding: 2px 7px; border-radius: 12px;
+  background: #fffaf0ed; color: var(--green); font-weight: 700;
+}
+.sound-cover:hover span, .sound-cover:focus-visible span { background: var(--green); color: var(--paper); }
 .sound-volume { display: grid; gap: 5px; }
 .sound-volume > span { display: flex; justify-content: space-between; gap: 10px; }
 .sound-volume input { appearance: none; width: 100%; height: 32px; margin: 0; border-radius: 99px; background: transparent; cursor: pointer; }
@@ -2927,4 +2931,27 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
   .app--house .header-inner .world-time .sky-window { width: 23px; flex-basis: 23px; }
   .app--house .header-inner .world-time .sky-window img { width: 23px; }
   .main--home .world-toolbar .world-areas { flex-wrap: wrap; }
+}
+
+dialog.coin-gift {
+  width: min(440px, 92vw);
+  max-height: 92dvh;
+  margin: auto;
+  padding: 10px 10px 24px;
+  background: var(--paper);
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 24px 20px 26px 21px;
+  text-align: center;
+  overflow: auto;
+}
+.coin-gift::backdrop { background: rgb(30 49 37 / 58%); }
+.coin-gift img { display: block; width: 100%; height: auto; border-radius: 16px 12px 18px 14px; }
+.coin-gift h2 { margin: 20px 0 10px; font: 400 clamp(26px, 7vw, 36px)/1.1 var(--serif); }
+.coin-gift p { margin: 0 0 18px; font-size: 17px; line-height: 1.5; }
+.coin-gift .button { min-height: 48px; }
+@media (max-height: 480px) and (min-width: 520px) {
+  dialog.coin-gift[open] { width: 94vw; display: grid; grid-template-columns: 42% 1fr; padding: 12px; align-items: center; justify-items: center; }
+  .coin-gift img { grid-row: 1 / 4; }
+  .coin-gift h2 { font-size: 26px; margin-top: 0; }
 }

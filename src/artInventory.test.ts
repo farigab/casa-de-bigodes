@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { backgroundTracks } from './music.ts';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+const files = (dir: string) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map(name => name.replaceAll('\\', '/'));
+const sources = files('src').filter(name => /\.(tsx?|css)$/.test(name) && !name.endsWith('.test.ts'));
+const code = sources.map(name => read('src/' + name)).join('\n');
+const inventory = read('MAPA-ARTES-2D.md').split('<!-- fim do inventário ativo -->')[0];
+
+test('cada pintura, ícone e modelo em uso tem entrada própria no inventário', () => {
+  const actual = new Set<string>();
+  const extensions = /\.(?:png|webp|jpe?g|avif|gif|svg|glb)$/i;
+  for (const file of files('src/assets')) {
+    if (extensions.test(file) && code.includes('assets/' + file)) actual.add('src/assets/' + file);
+  }
+  for (const file of files('public')) {
+    if (extensions.test(file)) actual.add('public/' + file);
+  }
+
+  const documented = new Set<string>();
+  for (const [, file] of inventory.matchAll(/(?:\(|`)((?:src\/assets|public)\/[\w./-]+)(?:\)|`)/g)) {
+    if (extensions.test(file)) documented.add(file);
+  }
+  assert.deepEqual([...actual].sort(), [...documented].sort(), 'Confira os arquivos ativos e os estudos em MAPA-ARTES-2D.md');
+});
+
+test('cada vídeo de música tem uma capa própria cadastrada', () => {
+  const videos = files('public/bgm').filter(name => name.endsWith('.mp4')).map(name => '/bgm/' + name);
+  assert.deepEqual(backgroundTracks.map(track => track.src).sort(), videos.sort());
+  assert.equal(new Set(backgroundTracks.map(track => track.cover)).size, videos.length);
+  for (const track of backgroundTracks) assert.ok(existsSync(new URL(track.cover)), track.title);
+});
+

@@ -87,24 +87,19 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 .cat-play-canvas, .cat-play-loading { height: var(--play-scene-height); }
 .cat-play-canvas { width: 100%; cursor: grab; touch-action: none; background: #d6cfc0; }
 .cat-play-canvas:active { cursor: grabbing; }
-.cat-play-room { position: relative; isolation: isolate; overflow: hidden; container-type: size; }
-.cat-play-room::before {
-  /* Crop a single room from the painted sheet without stretching its windows. */
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  left: 50%;
-  top: 50%;
-  width: max(100cqw, 200cqh);
-  aspect-ratio: 2;
-  transform: translate(-50%, -50%);
-  background: url('./assets/comodos.webp') 0 0 / 201% 202% no-repeat;
-  filter: saturate(.85);
+.cat-play-room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: size;
+  background-size: cover;
+  background-position: center 70%;
+  background-repeat: no-repeat;
 }
-.cat-play-room--kitchen::before { background-position: 100% 0; }
-.cat-play-room--bedroom::before { background-position: 0 100%; }
-.cat-play-room--garden::before { background-position: 100% 100%; }
+.cat-play-room--living { background-image: url('./assets/brincar/sala.webp'); background-position-x: 74%; }
+.cat-play-room--kitchen { background-image: url('./assets/brincar/cozinha.webp'); }
+.cat-play-room--bedroom { background-image: url('./assets/brincar/quarto.webp'); background-position-y: 30%; }
+.cat-play-room--garden { background-image: url('./assets/brincar/quintal.webp'); background-position-x: 67%; }
 .cat-play-score { position: absolute; z-index: 4; top: 14px; right: 16px; padding: 8px 13px; border: 1px solid #d9c7a6; border-radius: 999px; color: #4d633f; background: #fff9e9e8; box-shadow: 0 3px 9px #5f503322; font-size: 14px; font-weight: 650; }
 .cat-play-cat { position: absolute; z-index: 2; width: min(44cqh, clamp(108px, 25%, 190px)); aspect-ratio: 1; transform: translate(-50%, -100%); pointer-events: none; }
 .cat-play-model { position: relative; display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 3px #59493635); }
@@ -117,7 +112,7 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 @keyframes cat-model-walk { to { transform: translateY(-3px) rotate(1deg); } }
 @keyframes cat-model-paw { to { transform: translateY(-3px) rotate(-2deg); } }
 .cat-play-feather { position: absolute; z-index: 3; display: grid; width: 58px; height: 78px; place-items: center; padding: 2px; border: 0; border-radius: 50%; background: radial-gradient(ellipse, #fff5dacc, transparent 71%); transform: translate(-50%, -50%); touch-action: none; cursor: grab; transition: filter 160ms ease; }
-.cat-play-feather svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 2px #60452f60); }
+.cat-play-feather img { width: auto; height: clamp(48px, 26cqh, 72px); pointer-events: none; filter: drop-shadow(0 2px 2px #60452f80); }
 .cat-play-feather:hover { filter: brightness(1.08); }
 .cat-play-feather:active { cursor: grabbing; }
 .cat-play-feather:disabled { opacity: .6; cursor: default; }
@@ -225,6 +220,7 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 .play-dialog--immersive .play-cat p { font-size: 14px; }
 .play-dialog--immersive .play-scene { align-self: center; width: min(100%, 1760px); margin: 16px auto 20px; background: none; }
 .play-dialog--immersive .cat-play-canvas { overflow: hidden; border-radius: 35% 35% 32px 32px / 72% 72% 32px 32px; }
+.play-dialog--immersive .cat-play-score { right: 50%; transform: translateX(50%); white-space: nowrap; pointer-events: none; }
 .play-dialog--immersive .cat-play-hint { justify-items: center; min-height: 36px; padding-bottom: 0; text-align: center; }
 .play-dialog--immersive .play-progress {
   grid-template-columns: repeat(2, minmax(0, 1fr));

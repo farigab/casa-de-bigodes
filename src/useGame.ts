@@ -278,5 +278,52 @@ export function useGame(user: Account | null, authLoading = false) {
 
   const dispatch = async (action: GameAction) => sync(false, action);
 
-  return { game, now, saveFailed, firstVisit, cloudStatus, cloudError, dispatch };
+  const [gift, setGift] = useState<import('./api.ts').CoinGift>();
+  const acknowledge = useRef<(code: string) => void>(() => {});
+  const owner = user?.id;
+  useEffect(() => {
+    setGift(undefined);
+    if (!owner) return;
+    let active = true;
+    let busy = false;
+    let seen: string | undefined;
+    let next = 0;
+    const poll = async () => {
+      if (!active || busy || document.hidden || !cloudReady.current || cloudOwner.current !== owner || Date.now() < next) return;
+      busy = true;
+      const sent = seen;
+      try {
+        const pending = await api.presence(owner, sent);
+        if (!active || seen !== sent) return;
+        seen = undefined;
+        if (pending && pending.revision > revision.current) {
+          const refresh = serverQueue.current.then(async () => {
+            if (active && pending.revision > revision.current) await refreshCloudSave();
+          });
+          serverQueue.current = refresh.catch(() => {});
+          await refresh;
+        }
+        if (active && !seen) setGift(pending);
+      } catch { /* Retry on the next heartbeat. */ }
+      finally {
+        busy = false;
+        next = Date.now() + (seen ? 5000 : 20000);
+      }
+    };
+    const resume = () => { next = 0; void poll(); };
+    acknowledge.current = code => {
+      seen = code;
+      setGift(undefined);
+      resume();
+    };
+    const timer = window.setInterval(poll, 1000);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [owner, refreshCloudSave]);
+
+  return { gift, dismissGift: () => gift && acknowledge.current(gift.code), game, now, saveFailed, firstVisit, cloudStatus, cloudError, dispatch };
 }

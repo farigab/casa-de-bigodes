@@ -204,6 +204,124 @@ Use case: illustration-story
 One precision correction to this watercolor painting for the album. Reproduce it faithfully as a single full bleed 16:9 landscape illustration, same composition, scale, and delicate painted grain. The ginger tabby has an extra triangular orange shape immediately BEHIND its left ear. Remove the stray triangle completely, replacing it with the pale sage blue garden. A cat should have ONLY TWO ears in total, the two distinct well-drawn pointed ears on top of its head. Keep the gorgeous joyful expression looking upwards with closed eyes, both jumping front paws landing against the gardener's apron and two hind paws in the air. Keep the serene smiling woman, her hands gracefully stretched out to catch the cat, her dusty rose sweater, moss-green overalls, and the softly backlit cottage garden, boughs with delicate blossoms and translucent soft washes. Preserve the soft palette of the original, washed blue-green paper light and pale honey, very fine fur, whiskers, accurate anatomy and beautifully precise detail. No text, frame, graphics, extra ears, extra paws or extra fingers.
 ```
 
+## Caderno de conquistas e Álbum de lugares
+
+Os [21 WebPs do caderno](src/assets/conquistas/) foram criados com o gerador integrado. A folha de cada conquista usa [o começo do álbum](src/assets/album/home.webp) como referência de desenho e [o vale](src/assets/vale.webp) como referência de aquarela. A montagem de cada par preserva um motivo comum no objeto e na cena, com a cena na metade inferior. O recorte de cada metade elimina quatro pixels de margem vertical por lado para que a impressão vizinha fique fora da imagem. A exportação em WebP mantém 1.074 × 716 px por arte.
+
+### Texto comum aos sete pares
+
+Substitua `{objeto}` e `{cena}` pelos dois trechos de cada conquista, nesta ordem.
+
+```text
+Use case: illustration-story
+Create an original premium TWO-PANEL watercolor diptych for the fairy book of Casa de Bigodes. Reference one gives the exact quality of the character drawing, warmth and anatomy. Reference two gives the subtle watercolor and atmospheric perspective. They are style references ONLY. Discard their composition.
+Format: ONE portrait 3:4 vertical sheet consisting of EXACTLY TWO independent 3:2 horizontal paintings arranged vertically, full bleed. First painting occupies all the TOP HALF, second all the BOTTOM HALF. Hard seamless straight cut at exactly 50% height. No gutters, no border, no shared objects, each scene reaches all four edges of its half. Place each main subject fully centered in its own half with plenty of space (12 percent) above and below and clear air around its edges. No text, letters, titles, logos, labels, frames or UI.
+TOP HALF, keepsake still life: {objeto}
+BOTTOM HALF, revealed memory: {cena}
+Art direction: an exquisite golden-age illustrated fairy tale. Paint in real-looking fine traditional watercolor. Keep a few very fine, broken sepia pen strokes and dry brush details in the focus, translucent layers, subtle cold press paper texture, gentle pigment pooling, petals and fabric fibres, luminous soft atmospheric washes at the edges. Fresh cool blue-grey and grey-green shadows and porcelain lights, restrained saturation. Glowing touches of warmth on the subject only. Original compositions of simple, readable silhouettes with soft detailed botanical surroundings. Understated and airy. Beautiful coherent anatomy. No broad orange cast, no yellow filter, no noise or speckled pixel artifacts, no cartoon, no digital plastic or 3D, no harsh lines or extreme contrast.
+```
+
+#### O primeiro ronrom
+
+[Objeto guardado](src/assets/conquistas/first-purr-closed.webp) · [Conquista revelada](src/assets/conquistas/first-purr.webp)
+
+```text
+A small closed pearl linen drawstring pouch with a beautifully embroidered tiny russet cat paw, gathered lace hem, tied with a loose terracotta bow. In the foreground on an ivory chunky knit blanket by a celadon cottage window. A sprig of tiny blue forget-me-nots and two flying specks of dust, misty dawn blue valley beyond. Large, comforting, tactile and easy to read.
+The FIRST PURR. Enchanting intimate close view of Canela, the golden ginger tabby from reference one, eyes gently closed, muzzle lifted into a caress, smiling contented expression with exquisite white whiskers, pink nose, both ears and front paws visible. A single gentle human hand from the right with a soft knit sweater cuff lightly caressing behind the cat’s ear. Ginger tail curved around body. Same pale cozy knitted blanket and blue flowers, slanting pearly morning light and sage curtains behind.
+```
+
+#### Pequenas histórias, casa inteira
+
+[Objeto guardado](src/assets/conquistas/album-closed.webp) · [Conquista revelada](src/assets/conquistas/album.webp)
+
+```text
+One beautiful closed, slightly worn, sage teal clothbound photo album on a pale wooden table, embossed botanical tooling and a tiny antique brass cat charm hanging from a salmon silk ribbon that ties it shut. Visible layered pages, dried white sweet alyssum sprig tucked inside. Three quarter view slightly overhead, pale hydrangeas and the windowsill beyond in soft focus. Cool pearly afternoon.
+The family album now OPEN on the table seen from above at a slight angle, like a precious picture book. The two beautifully painted pages show LARGE frameless delicate watercolor pictures, one portrait of Canela the ginger cat on the left page and one portrait of Nina the seal point blue-eyed Siamese on the right. Both curled up and smiling with their faces turned inwards towards each other. A soft salmon ribbon bookmark unfurls, small dried sprig and brass cat charm rest at the edge. A wash of sunlight and pale leaf shadows. Absolutely no writing or letters.
+```
+
+#### Laços que florescem
+
+[Objeto guardado](src/assets/conquistas/bonds-closed.webp) · [Conquista revelada](src/assets/conquistas/bonds.webp)
+
+```text
+A pair of large matching CLOSED ornate antique heart-shaped lockets nestled into one another, one pale dusty blue enamel, one faded rose, inlaid with fine ivory forget-me-not flowers. Delicate antique gold trim. Two fine chains and a loose ribbon on pale ivory linen lace on a window seat. A little trail of white jasmine buds. Quiet blue light and tender antique atmosphere. Make the two hearts large and instantly legible.
+Two friends. Intimate portrait of exactly two whole sweet natural cats on a blue-grey velvet cushion pressed cheek to cheek. Canela the short ginger tabby from reference one gently rubs her face under the cheek of Bento, a fluffy silver-grey longhaired tabby with creamy ruff. Eyes closed, relaxed front paws together, two distinct faces. A living garland of small white jasmine flowers around the window, buds now opening, float a few white petals into silvery afternoon light. Tender and quietly luminous.
+```
+
+#### Porta sempre aberta
+
+[Objeto guardado](src/assets/conquistas/visitors-closed.webp) · [Conquista revelada](src/assets/conquistas/visitors.webp)
+
+```text
+A large single sealed ivory envelope on a blue-green cottage doorstep wrapped in fine twine, a sprig of forget-me-nots and a dusty red sealing wax seal impressed with a tiny paw shape, absolutely no lettering. The tip of a single dark and white cat paw just emerges from the right edge of the picture touching the envelope. Spring garden in cool morning mist, soft violet-blue flowers. The envelope is the clear protagonist.
+Welcome home. A single beautiful black and white tuxedo cat Salem with white muzzle, white bib and white front mittens, stepping INTO the open sage cottage door looking at the viewer, carrying a small folded ivory envelope with a red wax seal gently in his mouth. Tail raised in greeting. Viewer inside the house looking OUT. Through the open doorway a cottage garden path winds between hydrangeas, an open garden gate and pale sunlit blue hills beyond. Ferns and mauve flowers.
+```
+
+#### Talentos em harmonia
+
+[Objeto guardado](src/assets/conquistas/talents-closed.webp) · [Conquista revelada](src/assets/conquistas/talents.webp)
+
+```text
+A closed antique walnut music box on an indigo velvet cloth, scalloped feet, brass clasp, a delicate winding key at its side, large prominent gentle crescent moon in marquetry and inlaid botanical scrollwork on its lid. Atmospheric pale blue twilight, a few sparkling fireflies and a little cluster of pale yellow primroses beside it. Very clear distinct silhouette.
+Four talents. Exactly FOUR seated cats together from the front on a grassy knoll, looking up in wonder at a little swirling trail of golden fireflies in the deep blue lavender evening under one pale ivory moon. From left to right a ginger tabby, a smaller cream Siamese with chocolate ears and mask, a fluffy large silver tabby with mane, and a sleek charcoal black cat with expressive amber eyes. All four distinct heads silhouetted clearly against a pale glowing sky. A few white wildflowers, blossom branch, diffused reflections on a lake behind. Enchanting legible and poetic.
+```
+
+#### Primeiros passeios
+
+[Objeto guardado](src/assets/conquistas/home-explorer-closed.webp) · [Conquista revelada](src/assets/conquistas/home-explorer.webp)
+
+```text
+A closed lidded woven wicker picnic basket in the grass by a sunlit cottage garden path. Arched handle and one loose blue-grey gingham bow tied around it, wild daisies and a little blue butterfly. In the distance, roses, the sage shutters and wistaria of the cottage. Large central basket painted with very fine actual woven detail, an inviting morning, soft ferns in front.
+A first garden walk. A little tricolor Japanese bobtail calico cat Pingo with a short pompom tail, white bib, black and orange patches balances on a stone in a flower bed full of blue hydrangeas and leans down in playful curiosity to touch a ripple in a shimmering lily pond with ONE front paw. Its reflection is fragmented in ripples in the lower foreground. A little damselfly. In the distance a softly luminous cottage with sage shutters. Perfectly legible, low viewpoint, one beautiful natural cat.
+```
+
+#### Patinhas pelo mapa
+
+[Objeto guardado](src/assets/conquistas/map-explorer-closed.webp) · [Conquista revelada](src/assets/conquistas/map-explorer.webp)
+
+```text
+A rolled closed antique parchment map bound with a dusty blue linen ribbon and a warm terracotta wax seal. In front, an open brass pocket compass with an elegant star-shaped needle and NO lettering, resting on a rough stone parapet with a sprig of lavender. Layers of distant silvery blue-grey mountains behind. An invitation to explore.
+A new adventure. Seen from behind sitting together at the edge of a flowery lookout, Canela the orange tabby and Nina the small ivory Siamese with brown ears and tail gaze over an extraordinary luminous valley, a winding silver river flowing past a tiny village with red roofed towers to the sea and snow-capped mountains. Their two tails curl gently to either side. The cats are large clear and separated foreground silhouettes, their ears turned toward the horizon, among daisies and fern fronds. A few distant swallows, pale apricot sunrise and blue hills dissolving in mist.
+```
+
+### Vinhetas das sete propriedades
+
+A referência de acabamento é [vale.webp](src/assets/vale.webp). Cada panorama reúne as duas atrações da propriedade em 3:1. Os WebPs individuais estão em [lugares/](src/assets/conquistas/lugares/). Os três primeiros têm 1.230 × 410 px e os quatro seguintes têm 1.512 × 504 px.
+
+#### Casa de Bigodes · Refúgio na Árvore · Ilha das Patinhas
+
+```text
+Use case: illustration-story
+A single SQUARE 1:1 sheet made of exactly THREE equal-sized HORIZONTAL WATERCOLOUR LANDSCAPES arranged one above the other, in ONE vertical column. Each panorama is a different complete expansive vista, very wide 3:1 aspect ratio. Each strip reaches both lateral edges, full bleed to the edges of the sheet with no gaps, hard straight cuts at one third and two thirds of the height. NO dividers, margins or white gutters, no text anywhere.
+The reference image supplies the exquisite watercolor technique, subdued palette and brushwork ONLY. Compose new scenes with memorable silhouettes and strong environmental storytelling. They will illustrate a journey through an original fairy tale valley. These paintings, unlike the reference, are full of focused detail across the entire space and depict specific landmarks in each panorama. Make each scene readable at miniature size, with the main objects and motifs in the middle two thirds of the panel height. Keep the tops of the buildings and the foreground motifs well within each strip.
+TOP PANORAMA: An intimate sunlit flower garden outside a cream hillside cottage. Left: the cottage with soft sage shutters, a wooden bench under a wisteria pergola. Middle: a sumptuous stone FLOWERBED of pastel hydrangeas, pale pink roses, daisies and blue delphiniums spills over the stones. Right: a glistening POND with water lilies, a few stepping stones and the valley beyond. A warm late morning.
+MIDDLE PANORAMA: In the high forest. At left a delicate old wooden tree house with a glowing window, steep shingled roof, and a little wooden staircase built around an enormous mossy oak. A prominent group of russet red capped MUSHROOMS growing among the ferns in the immediate foreground. Right: a beautiful gossamer white WATERFALL cascading down successive mossy ledges into a pale celadon pool. Emerald shade and luminous mist.
+BOTTOM PANORAMA: A secluded rocky ocean cove with a soft pink dawn sky, opalescent water. LARGE beautiful spiral and scallop SHELLS on a beach framed by graceful pale grasses and flowers at the left foreground, very clear shallow turquoise TIDAL POOL with a small starfish surrounded by low rocks in the center. To the right, a tiny ivory lighthouse with red stripe up on a promontory, two distant gulls over misty islands.
+Luminous traditional watercolor on gently textured paper with a few delicate sepia pen strokes, luminous pearly highlights, understated color, soft greyed shadows, a romantic old storybook, breathtakingly fine botanical details and light touch. The distance melts into blue misty layers. Cool blue, sage, faded lavender, rose and chalk, with small warm accents. No digital glossy effects or plastic. No 3D. No excessive gold or orange wash, no pixelation or stippling, no harsh lines, no humans or cats, no interface or writing.
+```
+
+#### Jardim da Lua · Vila dos Bigodes
+
+```text
+Use case: illustration-story
+A single landscape 3:2 sheet made of exactly TWO equal-sized HORIZONTAL WATERCOLOUR LANDSCAPES arranged one above the other, in ONE vertical column. Each panorama is a different complete expansive vista, very wide 3:1 aspect ratio. Each strip reaches both lateral edges, full bleed to the edges of the sheet with no gaps, hard straight cuts exactly at half height. NO dividers, margins or white gutters, no text anywhere.
+The reference image supplies the exquisite watercolor technique, subdued palette and brushwork ONLY. Compose new scenes with memorable silhouettes and strong environmental storytelling. They will illustrate a journey through an original fairy tale valley. These paintings, unlike the reference, are full of focused detail across the entire space and depict specific landmarks in each panorama. Make each scene readable at miniature size, with the main objects and motifs in the middle two thirds of the panel height. Keep the tops of the buildings and the foreground motifs well within each strip.
+TOP PANORAMA: Enchanted moonlight over a very peaceful Japanese garden. Flowering CHERRY TREE covered in delicate pale pink blossoms in the foreground on the left, a small vermilion arched wooden footbridge in the middle, and a deep blue reflecting KOI POND with clearly visible orange and ivory koi fish swimming in the foreground. A round full moon on the right, two warm lights in stone lanterns. Luminous dusty lavender blue twilight.
+BOTTOM PANORAMA: A dreamy tranquil hill town square. At left a BREAD STALL with a faded salmon and cream striped awning, baskets of fresh round loaves and baguettes, little potted lavender. On the right a beautiful tiered stone FOUNTAIN with falling water catching the sun. A sunlit cobbled alley vanishing between them. Terra cotta rooftops, pale blue shutters, swallows, pale olive leaves. Dusty afternoon colors, no lettering.
+Luminous traditional watercolor on gently textured paper with a few delicate sepia pen strokes, luminous pearly highlights, understated color, soft greyed shadows, a romantic old storybook, breathtakingly fine botanical details and light touch. The distance melts into blue misty layers. Cool blue, sage, faded lavender, rose and chalk, with small warm accents. No digital glossy effects or plastic. No 3D. No excessive gold or orange wash, no pixelation or stippling, no harsh lines, no humans or cats, no interface or writing.
+```
+
+#### Estufa das Orquídeas · Chalé da Neve
+
+```text
+Use case: illustration-story
+A single landscape 3:2 sheet made of exactly TWO equal-sized HORIZONTAL WATERCOLOUR LANDSCAPES arranged one above the other, in ONE vertical column. Each panorama is a different complete expansive vista, very wide 3:1 aspect ratio. Each strip reaches both lateral edges, full bleed to the edges of the sheet with no gaps, hard straight cuts exactly at half height. NO dividers, margins or white gutters, no text anywhere.
+The reference image supplies the exquisite watercolor technique, subdued palette and brushwork ONLY. Compose new scenes with memorable silhouettes and strong environmental storytelling. They will illustrate a journey through an original fairy tale valley. These paintings, unlike the reference, are full of focused detail across the entire space and depict specific landmarks in each panorama. Make each scene readable at miniature size, with the main objects and motifs in the middle two thirds of the panel height. Keep the tops of the buildings and the foreground motifs well within each strip.
+TOP PANORAMA: An elegant botanical glasshouse with a pale sage painted iron structure, graceful thin arches against the soft light. One outstanding arching branch of luminous pale blush and white ORCHIDS in the foreground left, a shallow long silvery REFLECTING POOL in the center with gold glints, terracotta pots, ferns and a wooden bench at right. Reflections of tall window arches in the water. Delicate misty green atmosphere.
+BOTTOM PANORAMA: In a snowy alpine forest after fresh snow, a dark timber chalet on the left with snowy pitched roof and golden amber window lights and a thin trail of chimney smoke. A beautiful prominent bent twig laden with clusters of WINTER BERRIES in the left and central foreground, a turquoise HOT SPRING on the right with slender curls of rising mist above dark rocks. Layered snowy pines and distant mountains in pale violet twilight.
+Luminous traditional watercolor on gently textured paper with a few delicate sepia pen strokes, luminous pearly highlights, understated color, soft greyed shadows, a romantic old storybook, breathtakingly fine botanical details and light touch. The distance melts into blue misty layers. Cool blue, sage, faded lavender, rose and chalk, with small warm accents. No digital glossy effects or plastic. No 3D. No excessive gold or orange wash, no pixelation or stippling, no harsh lines, no humans or cats, no interface or writing.
+```
+
 ## Primeira rodada de pinturas
 
 Os estudos de retratos e de paisagens em uma só folha foram substituídos. Para essas duas categorias, use os exemplos em alta resolução acima.
@@ -262,7 +380,7 @@ Row 2 left to right: (4) cool blue slate field mouse with round ears and light c
 Style: charming old fairy tale book pen and watercolor miniature illustrations on grained paper inside clean silhouettes. Soft delicate linework in dark sepia, visible loose washes, gentle highlights. Simplify details to read clearly on a dark teal game board at tiny icon size. No 3D or plastic finishes. No extra objects.
 ```
 
-### [guardados.webp](src/assets/guardados.webp)
+### Estudo anterior dos objetos do caderno · [guardados.webp](src/assets/guardados.webp)
 
 ```text
 Use case: illustration-story
@@ -282,11 +400,49 @@ Para as quatro pinturas abaixo, o registro preserva o conteúdo visual do pedido
 
 Paisagem ampla em aquarela de conto de fadas, com proporção 2 × 1. Um vale de colinas e árvores em névoa azul e verde-sálvia, uma aldeia distante, flores delicadas e galhos de pereira entrando pelos cantos superiores. Margens botânicas minuciosas, centro luminoso com espaço livre para sobrepor o mapa. Papel de grão visível, pigmentos diluídos e contornos interrompidos em sépia. Sem personagens, letras ou interface.
 
-### [comodos.webp](src/assets/comodos.webp)
+### Biblioteca e sala de espera
+
+Use como referências [Uma casa, um começo](src/assets/album/home.webp) para a anatomia e [o vale](src/assets/vale.webp) para o pigmento e a atmosfera. Geramos três pranchas de 1.086 × 1.448 px. Cada uma traz duas pinturas independentes de 3:2, uma acima da outra. Conferimos o limite central e retiramos 6 px de cada lateral e 4 px do alto e da base de cada pintura. A exportação resultou em seis [WebP de 1.074 × 716 px](src/assets/jogos/), com qualidade 91.
+
+> Pinte duas cenas horizontais de conto de fadas em uma folha vertical de 3:4. Faça uma troca limpa de cena no meio, sem margens nem elementos compartilhados. Mantenha as figuras inteiras dentro de cada metade. Trabalhe com traços finos de sépia, veladuras frias, papel de grão discreto e acentos de calor nos focos. As silhuetas precisam continuar claras em miniatura. Deixe texto, molduras e controles para a interface.
+
+| Prancha | Metade superior | Metade inferior |
+| --- | --- | --- |
+| Sol | [Meow City](src/assets/jogos/meow-city.webp). Canela de lenço terracota num carrinho de latão à esquerda, águia dourada sobre o muro, arcos ao fundo e canto inferior direito livre. | [Horta Secreta](src/assets/jogos/horta-secreta.webp). Gata de pelo claro avança entre canteiros atrás de uma borboleta. Lampião, vagens, rabanetes e estufa enevoada. |
+| Lua | [Salto no Telhado](src/assets/jogos/salto-no-telhado.webp). Um gato escuro no meio do salto entre telhados, de perfil no céu de lavanda e rosa pálido. | [Pescaria Lunar](src/assets/jogos/pescaria-lunar.webp). Gato rajado de costas sobre o píer, vara de bambu, boia, lanterna, salgueiro e luar sobre a água. |
+| Partida | [Pontos](src/assets/jogos/pontos.webp). Vista de cima de um papel com quatro fileiras de quatro pontos, linhas a lápis, quadrados azuis e terracota, patas de dois gatos e flores azuis. | [Sala de espera](src/assets/jogos/sala-de-espera.webp). Revele os mesmos parceiros de jogo, um ruivo e outro cinzento. A janela ilumina a mesa e as flores. |
+
+### Ambientes de Brincar
+
+Use [o vale](src/assets/vale.webp) e [a primeira lembrança](src/assets/album/home.webp) como entradas para a qualidade da pintura. Gere uma imagem independente por linha da tabela, em 2:1. Cada [panorama](src/assets/brincar/) conserva os 1.774 × 887 px originais, em WebP com qualidade 90.
+
+> Pinte um cenário amplo na altura dos olhos do gato, sem personagens, objetos de brincadeira ou palavras. Reserve a parte baixa para um piso contínuo e claro, com variações leves de luz e sombra. Concentre plantas, objetos e arquitetura nas bordas e na parte alta. Faça as formas distantes se perderem no azul acinzentado. Use transparências sobre papel frio e pincel seco só nos detalhes. Preserve o centro legível no recorte de celular.
+
+| Cenário | Motivo e luz |
+| --- | --- |
+| [Sala](src/assets/brincar/sala.webp) | Janela à esquerda, cortina ao vento e lareira de pedra à direita. Luz de primavera no carvalho claro. |
+| [Cozinha](src/assets/brincar/cozinha.webp) | Armários sálvia, pia de porcelana sob a janela, pratos azuis, chaleira de cobre e ervas. Piso de pedra ao meio-dia. |
+| [Quarto](src/assets/brincar/quarto.webp) | Colcha de retalhos e abajur em lados opostos da janela. Lua cheia entre cortinas, reflexos em lavanda na madeira. |
+| [Quintal](src/assets/brincar/quintal.webp) | Mureta, portão à direita sob arco de rosas, macieira à esquerda e trilha que desaparece no vale. Gramado ao entardecer. |
+
+Para [a pena](src/assets/brincar/pena.webp), use a primeira lembrança como referência de pincelada. O original transparente de 1.024 × 1.536 px foi reduzido para 192 × 288 px, em WebP com qualidade 94 e alfa preservado.
+
+> Isole o brinquedo inteiro sobre transparência. Duas penas suaves, uma terracota alta inclinada para a direita, outra ocre listrada à esquerda. Prenda as hastes com um laço de seda dourada e um cabo curto. Preserve a borda em sépia e as fibras. Deixe uma margem transparente estreita e retire cenário, mão, sombra e moldura.
+
+### Capas de Som da casa
+
+Use [a primeira lembrança](src/assets/album/home.webp) e [o vale](src/assets/vale.webp) para o pigmento e a anatomia. As [dez capas individuais](src/assets/musica/) saíram de duas pranchas. Retiramos 4 px por borda de cada célula, conferimos as divisões e reduzimos cada capa para 360 × 360 px, em WebP com qualidade 91. O [inventário](MAPA-ARTES-2D.md) associa cada arquivo à faixa.
+
+> Pinte pequenas vinhetas quadradas independentes de livro de fábulas. Coloque um assunto grande por célula e mantenha seu detalhe mais reconhecível na faixa central. Use sálvia, azul frio e lavanda nas sombras, com pequenos toques de mel e terracota. Preserve as transparências e a delicadeza do papel. Pinte até as bordas sem títulos, molduras ou divisórias.
+
+- Na prancha de 1.254 × 1.254 px em duas colunas e duas linhas, pinte Canela enroscada no tapete ao sol e o orvalho na varanda. Na segunda linha, pinte uma poltrona junto à janela chuvosa e o fogo na lareira.
+- Na prancha de 1.024 × 1.536 px em duas colunas e três linhas, pinte a casa na árvore e o farol, a flor de cerejeira ao luar e a cesta de pães, a orquídea e a janela do chalé na neve.
+
+### Estudo anterior dos cômodos · [comodos.webp](src/assets/comodos.webp)
 
 Prancha horizontal 2 × 1 de quatro fundos de brincadeira em quadrantes iguais, sem separadores. Sala com janela em arco, cortinas e lareira de pedra. Cozinha com louça azul, ervas e balcão verde. Quarto à luz do luar com colcha de retalhos e abajur aceso. Quintal com arco de rosas e portão de madeira. Aquarela delicada sobre papel, luz difusa e linhas finas de livro ilustrado. Deixar o piso e o gramado desimpedidos na metade inferior para o gato e o brinquedo. Sem figuras ou textos.
 
-### [segredo.webp](src/assets/segredo.webp)
+### Estudo anterior da carta · [segredo.webp](src/assets/segredo.webp)
 
 Vinheta horizontal 3 × 2 para uma lembrança fechada. Uma carta amarrada com barbante, com lacre de cera e pequenas flores azuis, repousa sobre um livro junto à janela. Uma pata de gato rajado toca a borda. Luz quente suave, colinas frias ao fundo, papel granuloso e transparências em camadas, atmosfera de delicada curiosidade. Sem letras ou interface.
 
@@ -318,3 +474,7 @@ A antiga folha do catálogo, `legado/catalogo.webp`, recebeu uma segunda passage
 > Clean up this exact 5 column by 2 row game sprite atlas for compositing into a room. Preserve the 10 objects, their order, the painted style and the 5:2 canvas. The four cats must stay recognizably gray fluffy Maine Coon, black Bombay, white-brown Ragdoll, and calico Japanese Bobtail. Main edit: remove the cloudy white translucent background from each sprite and remove cast shadows. Put every isolated object on 100 percent clean transparent alpha with crisp silhouettes and generous zero-alpha margins. No white haze, no white pixels outside the objects, no paper or texture under objects. Leave every object's full body inside the cell padding. Give each a pixel-clear independent silhouette so it can lay over a dark floor.
 
 </details>
+
+## Presente de moedas
+
+Referência visual em src/assets/album/bond.webp. Aquarela tradicional translúcida em papel, horizontal 16:9. O mesmo gato ruivo de olhos fechados encosta a bochecha numa caixa verde-sálvia com laço rosa antigo, cheia de moedas douradas com patinhas. Algumas moedas no peitoril de madeira, flores brancas e luz suave. Sem pessoas ou letras. Manter orelhas e moedas na região central.

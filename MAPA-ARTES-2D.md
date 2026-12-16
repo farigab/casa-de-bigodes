@@ -2,6 +2,8 @@
 
 Consulte a [direção artística](DIRECAO-ARTISTICA.md) para avaliar acabamento e legibilidade. Aqui ficam os arquivos usados pelo jogo, os pontos de integração e o histórico. Confira a [interface](DIRECAO-ARTISTICA-TOKENS.md) para cores, letras e estados. O [registro de geração](PROMPTS-AQUARELA.md) preserva os pedidos das pinturas.
 
+Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.test.ts) cruza os arquivos visuais do jogo com esta lista e sinaliza importações de estudos antigos. Ao acrescentar uma peça, inclua aqui o caminho completo, avalie a imagem na tela e atualize o registro. Os testes conferem a cobertura dos arquivos. A leitura das composições, dos controles e das animações exige revisão visual.
+
 ## Onde integrar uma alteração
 
 | Conjunto | Arquivo de controle | Verificação |
@@ -10,7 +12,7 @@ Consulte a [direção artística](DIRECAO-ARTISTICA.md) para avaliar acabamento 
 | [Retratos](src/assets/retratos.webp) e poses | [catArt.ts](src/catArt.ts) e [Art.tsx](src/Art.tsx) | Confira a ordem de `catSpriteCell`, a linha das patas e a transparência sobre claro, escuro e mancha de papel. Confira cada passo e ação no recorte correspondente. |
 | [Móveis](src/assets/furniture-watercolor.png) | [furnitureArt.ts](src/furnitureArt.ts) | Preserve a correspondência de `furnitureCell` com o objeto. Confira o móvel no catálogo e na planta. |
 | [Álbum](src/assets/album/) | [catalog.ts](src/catalog.ts), [albumArt.ts](src/albumArt.ts) e [main.tsx](src/main.tsx) | Mantenha um WebP por `SceneId`. Associe cada cena pelo identificador, mesmo quando o álbum ordenar as lembranças por data. Confira cartão, ampliação e estado bloqueado. |
-| Conquistas e vinhetas | [main.tsx](src/main.tsx) e [styles.css](src/styles.css) | Verifique as versões fechada, revelada e compacta. A última célula de `achievement-vignettes.png` é papel vazio. |
+| Conquistas e vinhetas | [achievementArt.ts](src/achievementArt.ts), [main.tsx](src/main.tsx) e [styles.css](src/styles.css) | Confira os sete pares no caderno e no carrossel da casa. Abra as sete vinhetas dos lugares. |
 | Aparência dos modelos 3D | [watercolorMaterial.ts](src/watercolorMaterial.ts) e [houseModels.ts](src/houseModels.ts) | Compare textura, contraste e volume com a pintura na vista geral, no zoom e durante a troca de representação. |
 
 Ao substituir uma folha, confira as coordenadas de todas as células e a margem de transparência das figuras. Para corrigir orelhas cortadas, halos ou resíduos de uma célula vizinha, inspecione o arquivo e o recorte antes de alterar qualquer filtro global.
@@ -26,18 +28,88 @@ Ao substituir uma folha, confira as coordenadas de todas as células e a margem 
 | `src/assets/furniture-watercolor.png` | Atlas 4×6 com os 24 móveis e objetos | Miniaturas maiores no catálogo e na planta. A mistura com o papel é específica destes objetos. |
 | `src/assets/mei-assistant-clean.png` | Sprite 4×4 da Mei animada | Personagem acolhedora, com transparência ajustada e mistura suave com o papel. |
 | `src/assets/album/*.webp` | 21 lembranças, uma por arquivo | `src/albumArt.ts` relaciona cada identificador à pintura. O cartão e a ampliação compartilham a imagem. |
-| `src/assets/achievement-vignettes.png` | Atlas 2×3 de conquistas | Primeiro ronrom, álbum, visitantes e talentos. A célula inferior direita permanece sem uso. |
-| `src/assets/achievement-bonds.png` | Ilustração ampla do vínculo entre gatos | Composição afetiva, paleta suave, bom exemplo para o tom doméstico. |
-| `src/assets/property-vignettes.png` | Atlas 2×4 das propriedades e caminho | Sete propriedades e o caminho. As duas conquistas de exploração usam um recorte compacto. |
-| `src/assets/arcade-watercolor.jpg` | Quatro capas de minijogos | Aquarela e luz por período. A cena aventureira do tanque é mais fantástica, mas ainda cabe no tom lúdico. |
-| `src/assets/dots-and-boxes-watercolor-v2.png` | Capa do jogo de pontos e quadrados | Usada na biblioteca com o mesmo ajuste de saturação das outras quatro capas. |
-| `src/assets/dots-and-boxes-watercolor.jpg` | Ilustração da sala de espera | Papel e objetos pintados reforçam a leitura de página ilustrada. Mantenha peças e linhas de jogo acima da imagem legíveis. |
+| `src/assets/conquistas/*.webp` | Sete objetos guardados e sete conquistas reveladas, 1.074 × 716 px por imagem | Cada `AchievementId` tem duas pinturas. As lembranças bloqueadas também usam os objetos. |
+| `src/assets/conquistas/lugares/*.webp` | Sete vinhetas de 3:1 | Cada `PropertyId` mostra uma vista das duas atrações. A imagem integral serve ao cartão e à ampliação. |
+| `src/assets/jogos/*.webp` | Cinco capas e uma sala de espera | Imagens 3:2 independentes com foco legível nas miniaturas. |
+| `src/assets/musica/*.webp` | Quatro faixas gerais e seis exclusivas | Capas quadradas sem texto, com um motivo central por faixa. |
+| [Presente](src/assets/presente.webp) | Moedas recebidas | 880 × 495 px, com o rosto de Canela, o laço e a caixa inteira no diálogo. |
 | `src/assets/wallet-coin.svg` | Moeda do saldo | Usa os tokens de ouro, borda e textura de pigmento. Adequado a ícone simples em SVG. |
-| `src/assets/clock/{dawn,sun,dusk,night}.svg` | Ícones de período do dia | Lavagens, ruído e cores suaves traduzem bem o estado sem depender só da cor. |
+| [Amanhecer](src/assets/clock/dawn.svg) · [Sol](src/assets/clock/sun.svg) · [Anoitecer](src/assets/clock/dusk.svg) · [Noite](src/assets/clock/night.svg) | Ícones de período do dia | Lavagens, ruído e cores suaves traduzem bem o estado sem depender só da cor. |
 | `public/favicon.png` | Ícone do site | Retrato pintado mantém a identidade em tamanho pequeno. |
 | `public/og-image.jpg` | Prévia de compartilhamento, declarada no HTML | Nova pintura dos três gatos em casa, em JPEG de 1200 × 628. |
 
-As [vinhetas de propriedades](src/assets/property-vignettes.png) seguem as [vinhetas de conquistas](src/assets/achievement-vignettes.png). A folha reúne duas colunas e quatro linhas sem textos nem margens. As sete casas e o caminho têm recortes próprios. Cada cena usa a paleta e as atrações do lugar.
+### Brincar
+
+Cada ambiente tem seu próprio panorama de 1.774 × 887 px. Compare [sala](src/assets/brincar/sala.webp), [cozinha](src/assets/brincar/cozinha.webp), [quarto](src/assets/brincar/quarto.webp) e [quintal](src/assets/brincar/quintal.webp) em [catPlay.css](src/catPlay.css). Verifique o piso sob o gato, o centro da janela e a posição do portão no recorte estreito. Em [CatPlayScene.tsx](src/CatPlayScene.tsx), a [pena](src/assets/brincar/pena.webp) tem 192 × 288 px com transparência. O botão de 58 × 78 px preserva a área de arraste. No modo imersivo, mantenha o contador inteiro dentro do arco.
+
+### Biblioteca de jogos
+
+[MiniGamesPage.tsx](src/MiniGamesPage.tsx) e [arcadeLibrary.css](src/arcadeLibrary.css) compartilham a mesma pintura entre miniatura e destaque. Confira também os títulos em breve. As seis imagens têm 1.074 × 716 px cada.
+
+- [Meow City](src/assets/jogos/meow-city.webp) reserva o canto inferior direito para a prévia do tabuleiro.
+- [Dots and Boxes](src/assets/jogos/pontos.webp) mostra a partida vista de cima. Na [sala de espera](src/assets/jogos/sala-de-espera.webp) aparecem os dois gatos à mesa. Confira as duas vistas em [DotsAndBoxes.tsx](src/DotsAndBoxes.tsx) e na biblioteca.
+- [Horta Secreta](src/assets/jogos/horta-secreta.webp) · [Salto no Telhado](src/assets/jogos/salto-no-telhado.webp) · [Pescaria Lunar](src/assets/jogos/pescaria-lunar.webp)
+
+### Som da casa
+
+Cada faixa em [music.ts](src/music.ts) tem uma capa quadrada de 360 × 360 px vinculada por `cover`. O seletor de músicas e a faixa atual usam a mesma ilustração. A [loja de mapas](src/PropertyShop.tsx) também a usa nas faixas exclusivas. **Ver vídeo** mostra o MP4 original sem duplicar o som. **Ver capa** restaura a pintura.
+
+| Pintura da faixa | Disponibilidade | Assunto |
+| --- | --- | --- |
+| [Sunlight on the Rug](src/assets/musica/tapete.webp) | Geral | Canela no tapete |
+| [Dew on the Porch](src/assets/musica/orvalho.webp) | Geral | Gota sobre a folha |
+| [A Soft Gray Room](src/assets/musica/poltrona.webp) | Geral | Poltrona na chuva |
+| [Embers of December](src/assets/musica/lareira.webp) | Geral | Lenha na lareira |
+| [Paws in the Canopy](src/assets/musica/arvore.webp) | Refúgio na Árvore | Casa entre galhos |
+| [Lighthouse at Noon](src/assets/musica/farol.webp) | Ilha das Patinhas | Farol |
+| [Petals on the Pond](src/assets/musica/cerejeira.webp) | Jardim da Lua | Flor à luz da lua |
+| [Sun Over the Cobblestones](src/assets/musica/padaria.webp) | Vila dos Bigodes | Cesta de pães |
+| [Orchids Under Glass](src/assets/musica/orquidea.webp) | Estufa das Orquídeas | Orquídea rosada |
+| [Warmth Behind Glass](src/assets/musica/chale.webp) | Chalé da Neve | Janela na neve |
+
+### Lembranças
+
+A ordem da matriz segue `sceneIds` em [catalog.ts](src/catalog.ts). Verifique as 21 telas individuais com os títulos do álbum.
+
+| Esquerda | Centro | Direita |
+| --- | --- | --- |
+| [Uma casa, um começo](src/assets/album/home.webp) | [Sentinela do alto](src/assets/album/high.webp) | [Um raio só dela](src/assets/album/sun.webp) |
+| [Segredo de vime](src/assets/album/hide.webp) | [A pena fugitiva](src/assets/album/play.webp) | [O primeiro ronrom](src/assets/album/bond.webp) |
+| [Escalada cuidadosa](src/assets/album/climb.webp) | [Farejo premiado](src/assets/album/snack.webp) | [A passagem escondida](src/assets/album/tunnel.webp) |
+| [Nariz de detetive](src/assets/album/puzzle.webp) | [Lugar reservado](src/assets/album/rug.webp) | [Exploradora do jardim](src/assets/album/grass.webp) |
+| [Salto no instante certo](src/assets/album/chase.webp) | [Salto de confiança](src/assets/album/memory-canela.webp) | [Ronrom compartilhado](src/assets/album/memory-nina.webp) |
+| [Companhia escolhida](src/assets/album/memory-bento.webp) | [Um toque discreto](src/assets/album/memory-eclipse.webp) | [Espaço para dois](src/assets/album/memory-nuvem.webp) |
+| [A brincadeira continua](src/assets/album/memory-pingo.webp) | [Perseguição certeira](src/assets/album/memory-moka.webp) | [Um cantinho compartilhado](src/assets/album/memory-salem.webp) |
+
+### Modelos e pinturas do mapa
+
+Os oito modelos ativos em [houseWorld.ts](src/houseWorld.ts) e [CatPlayModel.tsx](src/CatPlayModel.tsx) recebem a textura do [material de aquarela](src/watercolorMaterial.ts). Confira a transição para a pose pintada em cada escala.
+
+[Canela](src/assets/canela_model.glb) · [Nina](src/assets/nina_model.glb) · [Bento](src/assets/bento_model.glb) · [Eclipse](src/assets/eclipse_model.glb) · [Nuvem](src/assets/nuvem_model.glb) · [Pingo](src/assets/pingo_model_optimized.glb) · [Moka](src/assets/moka_model.glb) · [Salem](src/assets/salem_model.glb)
+
+Os panoramas adicionais seguem o [vale](src/assets/vale.webp). Compare a luz na partida, na loja e nas janelas de cada mapa.
+
+[Refúgio na Árvore](src/assets/paisagens/refugio-na-arvore.webp) · [Ilha das Patinhas](src/assets/paisagens/ilha-das-patinhas.webp) · [Jardim da Lua](src/assets/paisagens/jardim-da-lua.webp) · [Vila dos Bigodes](src/assets/paisagens/vila-dos-bigodes.webp) · [Estufa das Orquídeas](src/assets/paisagens/estufa-das-orquideas.webp) · [Chalé da Neve](src/assets/paisagens/chale-da-neve.webp)
+
+O mapa também desenha arquitetura, pisos, objetos, água e vegetação em [houseModels.ts](src/houseModels.ts) e [estateModels.ts](src/estateModels.ts). Confira a planta em [HouseMap.tsx](src/HouseMap.tsx), os ícones e a barra em [main.tsx](src/main.tsx) e [styles.css](src/styles.css), o tabuleiro em [TankMiniGame.tsx](src/TankMiniGame.tsx) e as linhas e casas em [dotsAndBoxes.css](src/dotsAndBoxes.css). Essas peças exigem uma visita à tela em uso.
+
+### Caderno de conquistas
+
+A chave da meta em [game.ts](src/game.ts) identifica a arte mesmo quando o carrossel ordena as conquistas pelo progresso. A imagem com sufixo `-closed` aparece antes da conclusão. O arquivo sem o sufixo mostra a cena revelada. Cada pintura tem seu próprio WebP, sem coordenadas de recorte em CSS.
+
+| Conquista | Objeto guardado | Cena revelada |
+| --- | --- | --- |
+| [O primeiro ronrom](src/assets/conquistas/first-purr.webp) | [Saquinho bordado](src/assets/conquistas/first-purr-closed.webp) | Canela recebe um cafuné na manta. |
+| [Pequenas histórias, casa inteira](src/assets/conquistas/album.webp) | [Álbum com fita](src/assets/conquistas/album-closed.webp) | O álbum se abre nos retratos de Canela e Nina. |
+| [Laços que florescem](src/assets/conquistas/bonds.webp) | [Dois medalhões](src/assets/conquistas/bonds-closed.webp) | Canela e Bento encostam as faces. |
+| [Porta sempre aberta](src/assets/conquistas/visitors.webp) | [Carta lacrada](src/assets/conquistas/visitors-closed.webp) | Salem chega à porta com a carta. |
+| [Talentos em harmonia](src/assets/conquistas/talents.webp) | [Caixa de música](src/assets/conquistas/talents-closed.webp) | Quatro gatos acompanham os vaga-lumes. |
+| [Primeiros passeios](src/assets/conquistas/home-explorer.webp) | [Cesta de piquenique](src/assets/conquistas/home-explorer-closed.webp) | Pingo toca a água do lago em meio às flores. |
+| [Patinhas pelo mapa](src/assets/conquistas/map-explorer.webp) | [Mapa enrolado](src/assets/conquistas/map-explorer-closed.webp) | Canela e Nina contemplam o vale. |
+
+### Álbum de lugares
+
+As vinhetas de [Casa de Bigodes](src/assets/conquistas/lugares/home.webp), [Refúgio na Árvore](src/assets/conquistas/lugares/tree.webp), [Ilha das Patinhas](src/assets/conquistas/lugares/island.webp) têm 1.230 × 410 px. As de [Jardim da Lua](src/assets/conquistas/lugares/moon.webp), [Vila dos Bigodes](src/assets/conquistas/lugares/village.webp), [Estufa das Orquídeas](src/assets/conquistas/lugares/glass.webp), [Chalé da Neve](src/assets/conquistas/lugares/snow.webp) têm 1.512 × 504 px. Os vínculos ficam em `placeArt`. Para um mapa novo, inclua a vinheta e o panorama jogável descrito em [MAPAS.md](MAPAS.md).
 
 ### Cenário e elementos complementares
 
@@ -46,13 +118,13 @@ As [vinhetas de propriedades](src/assets/property-vignettes.png) seguem as [vinh
 | `src/assets/vale.webp` | Paisagem da casa inicial, vista por suas janelas e usada como fundo das páginas. |
 | `src/assets/paisagens/*.webp` | Seis panoramas independentes de 1.774 × 887 px. O arquivo `src/landscapes.ts` associa cada moradia à pintura exibida no jogo e na loja. |
 | `src/assets/jardim.webp` | Árvore frutífera, cerejeira, palmeira, pinheiro, vegetação baixa e hera. As seis figuras compartilham um material nos mapas. |
-| `src/assets/comodos.webp` | Fundos da sala, cozinha, quarto e quintal na brincadeira com penas. |
+| `src/assets/brincar/*.webp` | Fundos da sala, cozinha, quarto e quintal na brincadeira com penas. |
 | `src/assets/pigmento.webp` | Grão do papel e manchas de tinta para as superfícies do mundo, os gatos em 3D e os tabuleiros. |
-| `src/assets/segredo.webp` | Carta lacrada que guarda uma lembrança. |
-| `src/assets/guardados.webp` | Seis naturezas-mortas em aquarela para o caderno fechado. |
 | `src/assets/patio.webp` | Gato ruivo, quatro camundongos e a águia de Meow City. |
-| `public/bgm/*.mp4` | Dez capas em vídeo no controle de som. Quatro faixas gerais e seis exclusivas. |
+| `public/bgm/*.mp4` | Dez faixas originais com vídeo opcional. Quatro gerais e seis exclusivas. |
 | `public/fonts/` | Karla para comandos, números e informações, combinada com a família serifada nos títulos. |
+
+<!-- fim do inventário ativo -->
 
 ## Matriz do álbum e estudos fora do jogo
 
@@ -60,6 +132,11 @@ A [prancha do álbum](src/assets/album-watercolor.png) serve para comparar as 21
 
 | Estudo substituído | Referência em uso |
 | --- | --- |
+| `arcade-watercolor.jpg`, `dots-and-boxes-watercolor-v2.png` e `dots-and-boxes-watercolor.jpg` | [Capas individuais e sala de espera](src/assets/jogos/) |
+| `comodos.webp` | [Ambientes individuais](src/assets/brincar/) |
+| `pingo_model.glb` | [Modelo otimizado de Pingo](src/assets/pingo_model_optimized.glb) |
+| `achievement-vignettes.png`, `achievement-bonds.png`, `guardados.webp` e `segredo.webp` | [Conquistas e objetos individuais](src/assets/conquistas/) |
+| `property-vignettes.png` | [Vistas dos lugares](src/assets/conquistas/lugares/) |
 | `src/assets/lugares.webp` | [Panoramas individuais](src/assets/paisagens/) |
 | `src/assets/cats-new-painted.png` e `src/assets/cats-watercolor-clean.png` | [Retratos com transparência](src/assets/retratos.webp) |
 | `src/assets/furniture-painted.png` | [Catálogo pintado](src/assets/furniture-watercolor.png) |
@@ -82,3 +159,7 @@ Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as f
 ## Implementação das poses
 
 `catPoseStyle` seleciona agora a folha e o quadro de acordo com `sit`, `walk`, `paw`, `sniff`, `eat`, `curl` e `lie`. O ciclo de caminhada do mundo e da faixa de tela ligada percorre quatro quadros e contempla todos os oito gatos. A terceira fileira de `cats-action-poses.png` contém uma variação de sono que não entra no ciclo atual. As versões visuais foram geradas com imagegen, usando o atlas de gatos existente como referência de identidade e acabamento.
+
+## Presente de moedas
+
+O diálogo de presente usa como referência a cena de [carinho](src/assets/album/bond.webp). A conferência cobriu 1.366 × 768, 390 × 844 e 568 × 320, com movimento reduzido e fechamento por Escape.

@@ -66,7 +66,7 @@ export function PropertyShop({ game, onMove }: {
           <h2>{place.name}</h2>
           {exclusiveTracks.length > 0 && <div className="estate-music" aria-label={`${exclusiveTracks.length} ${exclusiveTracks.length === 1 ? 'faixa exclusiva' : 'faixas exclusivas'} do mapa ${place.name}`}>
             <span className="estate-music-art-stack" aria-hidden="true">
-              {exclusiveTracks.slice(0, 3).map(track => <span key={track.src} className="estate-music-cover" />)}
+              {exclusiveTracks.slice(0, 3).map(track => <img key={track.src} className="estate-music-cover" src={track.cover} alt="" />)}
               <span className="estate-music-count">{exclusiveTracks.length}</span>
             </span>
             <span className="estate-music-copy">

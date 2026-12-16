@@ -36,15 +36,14 @@
 .arcade-games small { font-size: 13px; margin-top: 3px; color: #e2e4d0; }
 .arcade-thumbnail, .arcade-cover {
   aspect-ratio: 3 / 2;
-  filter: saturate(.73) contrast(.93);
-  background-image: url('./assets/arcade-watercolor.jpg');
-  background-size: 200% 200%;
+  background: center / cover no-repeat;
 }
 .arcade-thumbnail { border: 1px solid #e9d3a67a; border-radius: 5px; }
-[data-art="garden"] { background-position: 100% 0; }
-[data-art="rooftops"] { background-position: 0 100%; }
-[data-art="fishing"] { background-position: 100% 100%; }
-[data-art="dots"] { background-image: url('./assets/dots-and-boxes-watercolor-v2.png'); background-position: center; background-size: cover; }
+[data-art="meow-city"] { background-image: url('./assets/jogos/meow-city.webp'); }
+[data-art="dots"] { background-image: url('./assets/jogos/pontos.webp'); }
+[data-art="garden"] { background-image: url('./assets/jogos/horta-secreta.webp'); }
+[data-art="rooftops"] { background-image: url('./assets/jogos/salto-no-telhado.webp'); }
+[data-art="fishing"] { background-image: url('./assets/jogos/pescaria-lunar.webp'); }
 .arcade-cursor { color: var(--arcade-gold); font-size: 13px; visibility: hidden; }
 .arcade-games button[aria-current] .arcade-cursor { visibility: visible; }
 .arcade-detail { min-width: 0; }
@@ -71,6 +70,12 @@
 .arcade-upcoming { border: 1px solid #627057; color: #d0d8c4; }
 .arcade-console button:focus-visible { outline: 2px solid var(--arcade-gold); outline-offset: 2px; }
 .minigame-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Keep the controls above the illustration when the whole screen is shorter than a cover. */
+@media (max-height: 480px) {
+  .app--minigames .header { position: relative; }
+  .arcade-screen { max-width: 135svh; margin-inline: auto; }
+}
 
 @media (max-width: 620px) {
   .arcade-console { grid-template-columns: minmax(0, 1fr); gap: 14px; }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type DotsRoom } from './api.ts';
 import type { Account } from './api.ts';
 import './dotsAndBoxes.css';
-import dotsArt from './assets/dots-and-boxes-watercolor.jpg';
+import dotsArt from './assets/jogos/sala-de-espera.webp';
 
 export function DotsAndBoxes({ user }: { user: Account | null }) {
   const [room, setRoom] = useState<DotsRoom | null>(null);

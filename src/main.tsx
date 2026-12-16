@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import {
@@ -97,6 +97,7 @@ function useDisclosure() {
 function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   const { open, control, trigger, toggle } = useDisclosure();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [showVideo, setShowVideo] = useState(false);
   const [tracksOpen, setTracksOpen] = useState(false);
   const [playback, setPlayback] = useState(audio.getPlaybackProgress);
   const { music, effects, musicVolume, catVolume } = audio.settings;
@@ -111,7 +112,7 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
     if (!video) return;
     if (music) void video.play().catch(() => {});
     else video.pause();
-  }, [music, audio.currentTrack.src, open]);
+  }, [music, audio.currentTrack.src, open, showVideo]);
 
   useEffect(() => {
     function updatePlayback() {
@@ -156,16 +157,14 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
         {modes.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => audio.setMode(id)}>{label}</button>)}
       </div>
       <div className="sound-now-playing" aria-live="polite">
-        <video
-          ref={videoRef}
-          key={audio.currentTrack.src}
-          className="sound-video"
-          src={audio.currentTrack.src}
-          muted
-          loop
-          playsInline
-          aria-label={`Capa em vídeo da faixa ${audio.currentTrack.title}`}
-        />
+        <button type="button" className="sound-cover" onClick={() => setShowVideo(value => !value)}
+          aria-label={`${showVideo ? 'Ver capa' : 'Ver vídeo'} de ${audio.currentTrack.title}`}>
+          {showVideo
+            ? <video ref={videoRef} key={audio.currentTrack.src} src={audio.currentTrack.src}
+                poster={audio.currentTrack.cover} muted loop playsInline aria-hidden="true" />
+            : <img src={audio.currentTrack.cover} alt="" />}
+          <span>{showVideo ? 'Ver capa' : 'Ver vídeo'}</span>
+        </button>
         <div>
           <small>{music ? 'Tocando agora' : 'Faixa selecionada'}</small>
           <div className="sound-track-marquee is-moving" aria-label={audio.currentTrack.title}>
@@ -196,7 +195,7 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
           <span className="sound-track-picker-meta">{audio.tracks.length} faixas<i aria-hidden="true" /></span>
         </button>
         {tracksOpen && <div className="sound-track-list" id="sound-track-list" role="group" aria-label="Faixas de música">
-          {audio.tracks.map((track, index) => <SoundTrackCard key={track.src} track={track} index={index}
+          {audio.tracks.map((track, index) => <SoundTrackCard key={track.src} track={track}
             selected={index === audio.currentTrack.index} onSelect={() => audio.selectTrack(index)} />)}
         </div>}
       </div>
@@ -214,50 +213,13 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
   </div>;
 }
 
-function SoundTrackCard({ track, index, selected, onSelect }: {
-  track: ReturnType<typeof useAudio>['tracks'][number]; index: number; selected: boolean; onSelect: () => void;
+function SoundTrackCard({ track, selected, onSelect }: {
+  track: ReturnType<typeof useAudio>['tracks'][number]; selected: boolean; onSelect: () => void;
 }) {
-  const card = useRef<HTMLButtonElement>(null);
-  const [previewReady, setPreviewReady] = useState(false);
-
-  useEffect(() => {
-    const button = card.current;
-    const video = button?.querySelector('video');
-    if (!button || !video) return;
-    const loadPreview = () => {
-      video.src = track.src;
-      video.preload = 'metadata';
-      video.load();
-    };
-    if (!('IntersectionObserver' in window)) {
-      loadPreview();
-      return;
-    }
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      loadPreview();
-      observer.disconnect();
-    }, { rootMargin: '100px' });
-    observer.observe(button);
-    return () => observer.disconnect();
-  }, [track.src]);
-
-  function showPreviewFrame(event: SyntheticEvent<HTMLVideoElement>) {
-    const video = event.currentTarget;
-    if (Number.isFinite(video.duration) && video.duration > 0) {
-      video.currentTime = Math.min(1.25, video.duration * .15);
-    }
-  }
-
-  return <button ref={card} type="button" className="sound-track-card" data-tone={index % 6}
-    aria-pressed={selected}
+  return <button type="button" className="sound-track-card" aria-pressed={selected}
     aria-label={`Selecionar ${track.title}${track.property ? `, exclusiva de ${properties[track.property].name}` : ', faixa geral'}`}
     onClick={onSelect}>
-    <span className={`sound-track-art${previewReady ? ' is-ready' : ''}`} aria-hidden="true">
-      <span>♫</span>
-      <video muted playsInline preload="none" tabIndex={-1} onLoadedMetadata={showPreviewFrame}
-        onSeeked={() => setPreviewReady(true)} onLoadedData={() => setPreviewReady(true)} />
-    </span>
+    <img className="sound-track-art" src={track.cover} loading="lazy" alt="" />
     <strong>{track.title}</strong>
     <small>{track.property ? properties[track.property].name : 'Faixa geral'}</small>
   </button>;
@@ -995,6 +957,19 @@ function RecapDialog({ recap, game, onCat, onClose }: { recap: Recap; game: Game
 }
 
 
+function GiftDialog({ amount, onClose }: { amount: number; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return <dialog ref={ref} className="coin-gift" aria-labelledby="gift-title" aria-describedby="gift-detail"
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <img src={new URL('./assets/presente.webp', import.meta.url).href} width="880" height="495"
+      alt="Gato ruivo aconchegado numa caixa de moedas com um laço rosa" />
+    <h2 id="gift-title">Um mimo para você</h2>
+    <p id="gift-detail">Você ganhou <strong>{amount.toLocaleString('pt-BR')} {amount === 1 ? 'moeda' : 'moedas'}</strong>!<br />O presente já está no seu saldo.</p>
+    <button className="button button--primary" onClick={onClose}>Voltar para casa</button>
+  </dialog>;
+}
+
 function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -1099,7 +1074,7 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
 
 function App() {
   const auth = useAuth();
-  const { game, now, dispatch, saveFailed, cloudStatus, cloudError } = useGame(auth.user, auth.status === 'loading');
+  const { game, now, dispatch, saveFailed, cloudStatus, cloudError, gift, dismissGift } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio(currentProperty(game));
   const [wakeLockEnabled, setWakeLockEnabled] = useState(false);
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties'>('house');
@@ -1648,6 +1623,8 @@ function App() {
       onClose={() => setInspection(null)} onSelect={select} onCare={action => void care(action, true)} onAdopt={adopt} />}
     {recap && <RecapDialog recap={recap} game={game} onClose={() => { changeTab('house'); setEditing(false); navigateMap('all'); void dispatch({ type: 'dismiss-recap' }); }}
       onCat={(id, gain) => { openResident(id, gain); void dispatch({ type: 'dismiss-recap' }); }} />}
+    {gift && auth.user && !welcome && !recap && levelUp === null && !accountOpen && !dialogInspection &&
+      <GiftDialog amount={gift.amount} onClose={dismissGift} />}
     {levelUp !== null && !recap && !welcome && <LevelUpDialog level={levelUp} onClose={() => setLevelUp(null)}
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
     {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} onLogin={() => setAccountOpen(true)} />}

@@ -33,7 +33,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
+export type CoinGift = { code: string; amount: number; revision: number };
+
 export const api = {
+  presence(owner: string, seen?: string) {
+    return request<CoinGift | undefined>('/game/presence', { method: 'POST', body: JSON.stringify({ owner, seen }) });
+  },
   base: apiBase,
   googleStartURL: `${apiBase}/auth/google/start`,
   async me() { return request<{ user: Account }>('/auth/me'); },
