@@ -76,7 +76,8 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
       if (!active) return;
       world.current = createHouseWorld(host, choice => pickRef.current(choice), onRoom, property, preview);
       world.current.sync(optionsRef.current);
-      setMode('3d');
+      // Keep the loading cover until the world's first animation frame has rendered.
+      requestAnimationFrame(() => { if (active) setMode('3d'); });
     }).catch(() => {
       if (!active) return;
       world.current?.dispose();

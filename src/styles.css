@@ -239,7 +239,10 @@ main { width: min(1380px, 100% - 64px); margin: auto; }
 .world-zoom button { width: 40px; height: 40px; border: 0; background: #fffaf0; color: var(--green); font-size: 23px; line-height: 1; }
 .world-zoom button:hover { background: #f0f5e6; }
 .world-zoom button:disabled { opacity: .45; }
-.world-loading { display: grid; inset: 0; position: absolute; place-items: center; color: var(--green); font-size: 14px; }
+.world-loading {
+  display: grid; inset: 0; position: absolute; z-index: 2; place-items: center; color: var(--green); font-size: 14px;
+  background: linear-gradient(145deg, #f2e8d6 0%, #e7e7d2 46%, #dce8ce 100%);
+}
 .world-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 15px; min-height: 42px; font-size: 13px; color: var(--muted); }
 .world-count { white-space: nowrap; font-size: 13px; }
 .world-stage--plan { height: auto; min-height: 300px; }
