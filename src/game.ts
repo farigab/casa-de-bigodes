@@ -25,7 +25,7 @@ export type CafeState = { level: number; open: boolean; crew: Partial<Record<Caf
 export type KittenCare = 'warm' | 'feed' | 'play';
 export type KittenPattern = 'tabby' | 'points' | 'solid' | 'patches' | 'rosettes' | 'tuxedo';
 export type KittenAppearance = { coat: string; accent: string; pattern: KittenPattern; eyes: string; seed: number };
-export type LitterKitten = { id: string; name: string; appearance: KittenAppearance; care: KittenCare[]; adoptedAt?: number };
+export type LitterKitten = { id: string; name: string; appearance: KittenAppearance; care: KittenCare[]; adoptedAt?: number; poem?: string };
 export type Litter = { id: string; parents: [CatId, CatId]; createdAt: number; readyAt?: number; kittens: LitterKitten[]; completedAt?: number };
 export const LITTER_GESTATION_MS = 60 * CYCLE_MS;
 export const cafeMenu: Record<CafeMenuId, { name: string; steps: readonly string[]; basePrice: number; icon: string }> = {
@@ -105,7 +105,7 @@ export type GameAction =
   | { type: 'litter-start'; parents: [CatId, CatId] }
   | { type: 'litter-care'; litter: string; kitten: string; care: KittenCare }
   | { type: 'litter-name'; litter: string; kitten: string; name: string }
-  | { type: 'litter-adopt'; litter: string; kitten: string }
+  | { type: 'litter-adopt'; litter: string; kitten: string; poem: string }
   | { type: 'dismiss-recap' };
 
 export function newGame(now: number): GameState {
@@ -242,6 +242,48 @@ export function litterTemperament(kitten: LitterKitten) {
     case 'play': return { name: 'Aventureiro', story: 'A primeira brincadeira transformou cada novidade em descoberta.' };
     default: return undefined;
   }
+}
+
+export function kittenAdoptionPoem(kitten: LitterKitten) {
+  const openings = [
+    `${kitten.name}, teu passo borda a manhã`,
+    `${kitten.name}, pequena faísca do dia`,
+    `${kitten.name}, a casa aprende teu ritmo`,
+    `${kitten.name}, teu nome floresce baixinho`,
+    `${kitten.name}, no mapa cabe um caminho`,
+    `${kitten.name}, teu miado acorda as janelas`,
+    `${kitten.name}, o sol te guarda um lugar`,
+    `${kitten.name}, levas ternura nas patas`,
+  ];
+  const patterns: Record<KittenPattern, string[]> = {
+    tabby: ['listras desenham rios no pelo', 'teus riscos carregam mapas secretos', 'cada listra passeia sem pressa'],
+    points: ['pontos de luz te acompanham', 'teu pelo guarda pequenas estrelas', 'manchinhas acendem o caminho'],
+    solid: ['uma cor inteira abraça teu corpo', 'teu manto reúne a calma da tarde', 'uma só cor, mil jeitos de brilhar'],
+    patches: ['retalhos de cor contam histórias', 'cada mancha guarda um pedacinho de céu', 'tuas cores se encontram como amigos'],
+    rosettes: ['rosas miúdas florescem no pelo', 'teus círculos lembram jardins secretos', 'rosetas passeiam como luas'],
+    tuxedo: ['vestes a noite com peito de lua', 'teu traje elegante guarda um segredo', 'preto e branco dançam no teu pelo'],
+  };
+  const careLines: Record<KittenCare, string[]> = {
+    warm: ['o colo te ensinou que há portos tranquilos', 'um carinho virou abrigo no peito', 'mãos gentis te deram coragem de ir'],
+    feed: ['o primeiro sabor abriu novas trilhas', 'cada cheiro anuncia uma descoberta', 'curioso, farejas promessas no ar'],
+    play: ['uma brincadeira te emprestou asas', 'teu salto transforma o chão em aventura', 'a alegria corre ligeira contigo'],
+  };
+  const endings = [
+    'e um novo lar te chama pelo nome.',
+    'que a vida te encontre sempre em flor.',
+    'vai, que há carinho te esperando além.',
+    'teu próximo capítulo começa em paz.',
+    'e a saudade aprende a ser gratidão.',
+    'que nunca te falte janela e calor.',
+    'há braços e histórias no teu amanhã.',
+    'teu ronrom seguirá aceso por lá.',
+  ];
+  const seed = kitten.appearance.seed >>> 0;
+  const nameSeed = [...`${kitten.id}:${kitten.name}`].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const pick = (length: number, shift: number) => (((seed >>> shift) ^ (nameSeed >>> shift)) >>> 0) % length;
+  const care = kitten.care[0] ?? 'warm';
+  return [openings[pick(openings.length, 0)], patterns[kitten.appearance.pattern][pick(3, 5)],
+    careLines[care][pick(3, 11)], endings[pick(endings.length, 17)]].join('\n');
 }
 
 export function catAppearance(state: GameState, cat: CatId): CatId {
@@ -696,7 +738,7 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
       nextKitten = { ...kitten, name };
     } else {
       if (!litterReadyForHome(kitten)) return state;
-      nextKitten = { ...kitten, adoptedAt: now };
+      nextKitten = { ...kitten, adoptedAt: now, poem: action.poem || kittenAdoptionPoem(kitten) };
       coins += 8;
     }
     const kittens = litter.kittens.map((candidate, index) => index === kittenIndex ? nextKitten : candidate);

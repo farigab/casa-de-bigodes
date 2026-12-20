@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { catAppearance, catName, litterGestating, LITTER_GESTATION_MS, litterReadyForHome, litterTemperament, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
+import { catAppearance, catName, kittenAdoptionPoem, litterGestating, LITTER_GESTATION_MS, litterReadyForHome, litterTemperament, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
 import type { CatId } from './catalog.ts';
 import { KittenPortrait, type KittenStage } from './KittenPortrait.tsx';
 import { litterPortraits, type KittenArt } from './kittenArt.ts';
@@ -33,6 +33,7 @@ function KittenCard({ kitten, art, onAction, litterId }: {
       {kitten.adoptedAt ? <>
         <p className="kitten-eyebrow">Foi para uma família · {litterDate.format(kitten.adoptedAt)}</p><h3>{kitten.name}</h3>
         <p>{temperament?.story ?? 'As patinhas seguiram para um novo lar.'} Você recebeu 8 moedas pelo cuidado.</p>
+        {kitten.poem && <blockquote className="kitten-poem">{kitten.poem}</blockquote>}
       </> : <>
         <p className="kitten-eyebrow">Um pequeno morador temporário</p>
         <form className="kitten-name-form" onSubmit={saveName}>
@@ -63,7 +64,7 @@ function KittenCard({ kitten, art, onAction, litterId }: {
           })}
         </div>
         {ready && <button className="button button--primary kitten-home-button" type="button"
-          onClick={() => void onAction({ type: 'litter-adopt', litter: litterId, kitten: kitten.id })}>Encontrar uma família</button>}
+          onClick={() => void onAction({ type: 'litter-adopt', litter: litterId, kitten: kitten.id, poem: kittenAdoptionPoem(kitten) })}>Encontrar uma família</button>}
       </>}
     </div>
   </article>;

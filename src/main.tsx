@@ -590,6 +590,7 @@ function Album({ game }: { game: GameState }) {
           <KittenPortrait art={art} name={kitten.name} stage="adult" />
           <div><p className="litter-eyebrow">{temperament?.name ?? 'Adoção'}</p><h3>{kitten.name}</h3>
             <p>{temperament?.story ?? 'As patinhas seguiram para uma nova família.'}</p>
+            {kitten.poem && <blockquote className="kitten-poem">{kitten.poem}</blockquote>}
             <p>Filhote de {catName(game, litter.parents[0])} e {catName(game, litter.parents[1])}.</p>
             {kitten.adoptedAt && <time dateTime={new Date(kitten.adoptedAt).toISOString()}>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(kitten.adoptedAt)}</time>}
           </div>
