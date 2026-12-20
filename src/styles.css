@@ -3330,6 +3330,75 @@ dialog.coin-gift {
   .app--exploring .home-notebook-content { display: grid; gap: 10px; }
 }
 
+@media (min-width: 761px) and (max-width: 1100px) and (max-height: 560px) {
+  .app--exploring .home-layout {
+    grid-template-columns: 58px minmax(0, 1fr) minmax(170px, 21vw);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+    min-height: 0;
+  }
+  .app--exploring .home-left-rail { grid-column: 1; grid-row: 1; align-self: center; }
+  .app--exploring .home-nav { gap: 3px; padding: 5px; }
+  .app--exploring .home-nav button { justify-content: center; min-height: 42px; padding: 0; font-size: 0; }
+  .app--exploring .home-nav svg { flex-basis: 20px; width: 20px; height: 20px; }
+  .app--exploring .home-nav .nav-games { margin-top: 4px; }
+  .app--exploring .home-nav .nav-games::before { left: 5px; width: calc(100% - 10px); }
+  .app--exploring .world-panel { grid-column: 2; grid-row: 1; }
+  .app--exploring .main--home .world-stage:not(.world-stage--plan) {
+    height: clamp(190px, calc(100svh - 155px), 360px);
+    min-height: 0;
+  }
+  .app--exploring .home-summary { grid-column: 3; grid-row: 1; display: block; min-width: 0; }
+  .app--exploring .home-notebook-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    color: var(--green);
+    background: var(--paper);
+    font: 400 14px/1.2 var(--serif);
+    list-style: none;
+    cursor: pointer;
+  }
+  .app--exploring .home-notebook-toggle::-webkit-details-marker { display: none; }
+  .app--exploring .home-notebook-toggle > small { margin-left: auto; color: var(--muted); font: 600 11px Karla, sans-serif; white-space: nowrap; }
+  .app--exploring .home-notebook-chevron { color: #8a7042; font: 600 17px/1 Karla, sans-serif; }
+  .app--exploring .home-notebook-content { padding-top: 8px; }
+  .app--exploring .home-residents-link { width: 100%; min-height: 44px; margin-top: 8px; padding-inline: 8px; }
+  .app--exploring .home-residents-link span { font-size: 13px; }
+  .app--exploring .home-residents-link small { font-size: 11px; }
+  .app--exploring .home-left-rail .door-prompt { position: fixed; z-index: 11; right: var(--gutter); bottom: 10px; left: auto; width: min(260px, 35vw); min-height: 46px; padding: 4px 10px 4px 4px; font-size: 12px; }
+}
+
+.app--exploring .home-request-status {
+  position: fixed;
+  z-index: 11;
+  top: calc(76px + env(safe-area-inset-top));
+  right: var(--gutter);
+  width: min(340px, calc(100vw - 2 * var(--gutter)));
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid #cbbd98;
+  border-radius: 13px 16px 12px 15px;
+  color: var(--green);
+  background: #fdf7e9ed;
+  box-shadow: 0 5px 16px #293b3024;
+  font-size: 14px;
+  line-height: 1.4;
+  animation: request-toast-in 180ms ease-out both;
+}
+@keyframes request-toast-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app--exploring .home-request-status { animation: none; }
+}
+
 .home-achievements.is-unlocking {
   position: relative;
   z-index: 1;

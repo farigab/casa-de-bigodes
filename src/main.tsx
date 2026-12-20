@@ -1250,7 +1250,7 @@ function App() {
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   const [friendsOpen, setFriendsOpen] = useState(false);
-  const [notebookExpanded, setNotebookExpanded] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
+  const [notebookExpanded, setNotebookExpanded] = useState(() => !window.matchMedia('(max-width: 760px), (max-height: 560px)').matches);
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
   const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: UnlockNoticeItem[] } | null>(null);
   const [achievementSpotlight, setAchievementSpotlight] = useState<{ id: string; token: number } | null>(null);
@@ -1267,7 +1267,7 @@ function App() {
   const achievementSpotlightSerial = useRef(0);
 
   useEffect(() => {
-    const compact = window.matchMedia('(max-width: 760px)');
+    const compact = window.matchMedia('(max-width: 760px), (max-height: 560px)');
     const sync = () => setNotebookExpanded(!compact.matches);
     sync();
     compact.addEventListener('change', sync);
@@ -1505,7 +1505,9 @@ function App() {
       setFurnitureRequest({ feature: choice.id, nonce: Date.now() });
       setInspection(null);
       setStatus(`${properties[currentProperty(game)][choice.id]} · um gato foi explorar.`);
-      setFeedback({ at: Date.now(), text: `${properties[currentProperty(game)][choice.id]}: um gato vai até lá interagir.` });
+      const at = Date.now();
+      setFeedback({ at, text: `${properties[currentProperty(game)][choice.id]}: um gato vai até lá interagir.` });
+      window.setTimeout(() => setFeedback(current => current?.at === at ? null : current), 5000);
     }
     else if (choice.kind === 'area') navigateMap(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
@@ -1749,6 +1751,7 @@ function App() {
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">
+              {furnitureRequest && feedback && <p className="home-request-status" role="status">{feedback.text}</p>}
               <details className="home-notebook" open={notebookExpanded} onToggle={event => setNotebookExpanded(event.currentTarget.open)}>
                 <summary className="home-notebook-toggle"><span>✦ Caderno de conquistas</span>
                   <small>{gameAchievements(game).filter(item => item.complete).length} de {gameAchievements(game).length}</small>
@@ -1756,7 +1759,6 @@ function App() {
                 <div className="home-notebook-content">
                   <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')}
                     spotlightId={achievementSpotlight?.id} spotlightToken={achievementSpotlight?.token} />
-                  {furnitureRequest && feedback && <p className="home-request-status" role="status">{feedback.text}</p>}
                 </div>
               </details>
               <button type="button" className="home-residents-link" onClick={() => changeTab('cats')}>
