@@ -760,7 +760,7 @@ export function makeHouse(m: Models) {
   return g;
 }
 
-/** 2D cat art is layered over the projected world; this root keeps movement and hit testing in world space. */
+/** Painted cat sprites share the world depth buffer; this root keeps movement and hit testing in world space. */
 export function makeCat(_id: CatId, m: Models) {
   const root = new T.Group();
   root.name = 'CatRoot';

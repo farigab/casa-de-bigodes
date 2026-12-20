@@ -19,6 +19,77 @@ const actionRows = {
 const actionColumns = [0, 201, 394, 598, 792, 997, 1189, 1391, 1585];
 const pawColumns = [0, 201, 394, 614, 792, 997, 1189, 1391, 1585];
 const walkColumns = [0, 228, 449, 677, 886, 1135, 1333, 1559, 1774];
+const poseImages = { sit: catAtlas, walk: walkAtlas, paw: actionAtlas, sniff: actionAtlas, eat: eatingAtlas, curl: actionAtlas, lie: actionAtlas } as const;
+const poseCanvasCache = new Map<string, Promise<HTMLCanvasElement>>();
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+
+function imageAt(url: string) {
+  let image = imageCache.get(url);
+  if (!image) {
+    image = new Promise((resolve, reject) => {
+      const source = new Image();
+      source.onload = () => resolve(source);
+      source.onerror = () => reject(new Error(`Não foi possível carregar a ilustração ${url}.`));
+      source.src = url;
+    });
+    imageCache.set(url, image);
+  }
+  return image;
+}
+
+export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = false) {
+  const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
+  const key = `${id}:${pose}:${step}:${flipped}`;
+  let pending = poseCanvasCache.get(key);
+  if (pending) return pending;
+  pending = imageAt(poseImages[pose]).then(image => {
+    const canvas = document.createElement('canvas');
+    const outputSize = 384;
+    canvas.width = outputSize;
+    canvas.height = outputSize;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Não foi possível desenhar a pose do gato.');
+
+    let sourceSize: number, sourceX: number, sourceY: number;
+    if (pose === 'sit' || pose === 'eat') {
+      const [column, row] = catSpriteCell[id];
+      sourceSize = Math.min(image.width / 4, image.height / 2);
+      sourceX = column * image.width / 4 + (image.width / 4 - sourceSize) / 2;
+      sourceY = row * image.height / 2 + image.height / 2 - sourceSize;
+    } else if (pose === 'walk') {
+      const column = catIds.indexOf(id);
+      sourceSize = 249;
+      const rowHeight = image.height / 4;
+      const top = step * rowHeight;
+      const left = walkColumns[column], right = walkColumns[column + 1];
+      sourceX = left - (sourceSize - right + left) / 2;
+      sourceY = top - (sourceSize - rowHeight);
+    } else {
+      const column = catIds.indexOf(id);
+      const columns = pose === 'paw' ? pawColumns : actionColumns;
+      const [top, bottom] = actionRows[pose];
+      const left = columns[column], right = columns[column + 1];
+      sourceSize = Math.max(right - left, bottom - top);
+      sourceX = left - (sourceSize - right + left) / 2;
+      sourceY = top - (sourceSize - bottom + top);
+    }
+
+    const scale = outputSize / sourceSize;
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    if (flipped) {
+      context.translate(outputSize, 0);
+      context.scale(-1, 1);
+    }
+    context.drawImage(image, -sourceX * scale, -sourceY * scale, image.width * scale, image.height * scale);
+    return canvas;
+  }).catch(error => {
+    poseCanvasCache.delete(key);
+    throw error;
+  });
+  poseCanvasCache.set(key, pending);
+  return pending;
+}
 
 function percent(n: number) { return `${n * 100}%`; }
 

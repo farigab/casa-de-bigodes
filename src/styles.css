@@ -1257,6 +1257,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-cat-illustration.is-idle, .world-cat-illustration.is-resting { animation: painted-cat-breathe 3.15s ease-in-out infinite; }
 .world-cat-illustration.is-playing.is-pawing { animation: painted-cat-paw .56s ease-in-out infinite; }
 .world-cat-illustration.is-sniffing { animation: painted-cat-sniff .68s ease-in-out infinite; }
+.world-cat-illustration.is-bumping { animation: painted-cat-bump .32s ease-in-out; }
 .world-cat-illustration.is-eating { animation: painted-cat-eat .42s ease-in-out infinite; }
 .world-cat-illustration.is-landing { animation: painted-cat-land .2s cubic-bezier(.2,.7,.35,1) both; }
 @media (prefers-reduced-motion: reduce) {
@@ -1264,6 +1265,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   .world-cat-illustration.is-playing,
   .world-cat-illustration.is-pawing,
   .world-cat-illustration.is-sniffing,
+  .world-cat-illustration.is-bumping,
   .world-cat-illustration.is-eating,
   .world-cat-illustration.is-idle,
   .world-cat-illustration.is-resting,
@@ -1295,6 +1297,11 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   0%, 100% { transform: translateY(0) rotate(0) scale(1); }
   35% { transform: translateY(1px) rotate(1.5deg) scale(1.015, .985); }
   62% { transform: translateY(2px) rotate(2deg) scale(1.02, .98); }
+}
+@keyframes painted-cat-bump {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  24% { transform: translateY(1px) rotate(-3deg) scale(1.04, .94); }
+  62% { transform: translateY(-1px) rotate(2deg) scale(.98, 1.03); }
 }
 @keyframes painted-cat-eat {
   0%, 100% { transform: translateY(0) rotate(0) scale(1); }
