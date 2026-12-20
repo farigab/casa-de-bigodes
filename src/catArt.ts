@@ -51,6 +51,7 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
     if (!context) throw new Error('Não foi possível desenhar a pose do gato.');
 
     let sourceSize: number, sourceX: number, sourceY: number;
+    let clipLeft = 0, clipTop = 0;
     if (pose === 'sit' || pose === 'eat') {
       const [column, row] = catSpriteCell[id];
       sourceSize = Math.min(image.width / 4, image.height / 2);
@@ -62,16 +63,22 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
       const rowHeight = image.height / 4;
       const top = step * rowHeight;
       const left = walkColumns[column], right = walkColumns[column + 1];
-      sourceX = left - (sourceSize - right + left) / 2;
+      const margin = (sourceSize - right + left) / 2;
+      sourceX = left - margin;
       sourceY = top - (sourceSize - rowHeight);
+      clipLeft = (margin + 5) / sourceSize;
+      clipTop = (sourceSize - rowHeight) / sourceSize;
     } else {
       const column = catIds.indexOf(id);
       const columns = pose === 'paw' ? pawColumns : actionColumns;
       const [top, bottom] = actionRows[pose];
       const left = columns[column], right = columns[column + 1];
       sourceSize = Math.max(right - left, bottom - top);
-      sourceX = left - (sourceSize - right + left) / 2;
+      const margin = (sourceSize - right + left) / 2;
+      sourceX = left - margin;
       sourceY = top - (sourceSize - bottom + top);
+      clipLeft = (margin + 1) / sourceSize;
+      clipTop = (sourceSize - bottom + top) / sourceSize;
     }
 
     const scale = outputSize / sourceSize;
@@ -80,6 +87,12 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
     if (flipped) {
       context.translate(outputSize, 0);
       context.scale(-1, 1);
+    }
+    if (clipLeft || clipTop) {
+      context.beginPath();
+      context.rect(outputSize * clipLeft, outputSize * clipTop,
+        outputSize * (1 - clipLeft), outputSize * (1 - clipTop));
+      context.clip();
     }
     context.drawImage(image, -sourceX * scale, -sourceY * scale, image.width * scale, image.height * scale);
     return canvas;
