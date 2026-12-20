@@ -51,7 +51,7 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
     if (!context) throw new Error('Não foi possível desenhar a pose do gato.');
 
     let sourceSize: number, sourceX: number, sourceY: number;
-    let clipLeft = 0, clipTop = 0;
+    let clipSide = 0, clipTop = 0;
     if (pose === 'sit' || pose === 'eat') {
       const [column, row] = catSpriteCell[id];
       sourceSize = Math.min(image.width / 4, image.height / 2);
@@ -66,7 +66,7 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
       const margin = (sourceSize - right + left) / 2;
       sourceX = left - margin;
       sourceY = top - (sourceSize - rowHeight);
-      clipLeft = (margin + 5) / sourceSize;
+      clipSide = (margin + 5) / sourceSize;
       clipTop = (sourceSize - rowHeight) / sourceSize;
     } else {
       const column = catIds.indexOf(id);
@@ -77,7 +77,7 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
       const margin = (sourceSize - right + left) / 2;
       sourceX = left - margin;
       sourceY = top - (sourceSize - bottom + top);
-      clipLeft = (margin + 1) / sourceSize;
+      clipSide = (margin + 1) / sourceSize;
       clipTop = (sourceSize - bottom + top) / sourceSize;
     }
 
@@ -88,10 +88,10 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
       context.translate(outputSize, 0);
       context.scale(-1, 1);
     }
-    if (clipLeft || clipTop) {
+    if (clipSide || clipTop) {
       context.beginPath();
-      context.rect(outputSize * clipLeft, outputSize * clipTop,
-        outputSize * (1 - clipLeft), outputSize * (1 - clipTop));
+      context.rect(outputSize * clipSide, outputSize * clipTop,
+        outputSize * (1 - clipSide * 2), outputSize * (1 - clipTop));
       context.clip();
     }
     context.drawImage(image, -sourceX * scale, -sourceY * scale, image.width * scale, image.height * scale);
