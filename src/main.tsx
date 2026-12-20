@@ -747,7 +747,8 @@ function DecorationInventory({ items, game, selected, showUnlocks, onItem, onCat
 }
 
 function catRoom(game: GameState, id: CatId, current?: AreaId) {
-  const { slot } = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
+  const wellbeing = catWellbeing(game, id);
+  const { slot } = activityFor(id, game.layout, Math.max(1, game.cycle), wellbeing.energy, wellbeing.mood);
   const area = current ?? (slot ? slotById.get(slot)?.area : undefined);
   switch (area) {
     case 'kitchen': return 'na cozinha';
@@ -848,7 +849,8 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
     </aside>;
   }
 
-  const activity = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
+  const wellbeing = catWellbeing(game, id);
+  const activity = activityFor(id, game.layout, Math.max(1, game.cycle), wellbeing.energy, wellbeing.mood);
   const bond = affectionProgress(game, id);
   return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
     {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
@@ -1639,7 +1641,8 @@ function App() {
   const moreItems = otherCatalog.filter(id => !nextCatalogUnlocks.includes(id));
   const dialogInspection = !welcome && !recap && !atHome ? inspection : null;
   const playId = interacting ?? (dialogInspection?.kind === 'cat' && game.residents.includes(dialogInspection.id) ? dialogInspection.id : null);
-  const playActivity = playId ? activityFor(playId, game.layout, Math.max(1, game.cycle)) : null;
+  const playActivity = playId ? activityFor(playId, game.layout, Math.max(1, game.cycle),
+    catWellbeing(game, playId).energy, catWellbeing(game, playId).mood) : null;
   const playArea = (playId && rooms[playId]) || (playActivity?.slot && slotById.get(playActivity.slot)?.area) || 'living';
 
   function openPlay(id: CatId) {

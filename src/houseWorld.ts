@@ -359,7 +359,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       let actor = actors.get(id);
       if (!actor) { actor = makeActor(id, index, game); actors.set(id, actor); }
       const previous = actor.target?.visit;
-      const action = activityFor(id, game.layout, Math.max(1, game.cycle), catWellbeing(game, id).energy);
+      const wellbeing = catWellbeing(game, id);
+      const action = activityFor(id, game.layout, Math.max(1, game.cycle), wellbeing.energy, wellbeing.mood);
       if (previous && isAvailableVisit(previous, game)
         && (actor.target?.requested || (action.slot && game.layout[action.slot] === previous.item))) return;
       const slot = action.slot && slotById.get(action.slot);

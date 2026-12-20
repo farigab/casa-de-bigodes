@@ -255,8 +255,8 @@ function changeWellbeing(status: CatWellbeing, mood: number, energy: number): Ca
   return { mood: clampStatus(status.mood + mood), energy: clampStatus(status.energy + energy) };
 }
 
-function wellbeingAfterRoutine(status: CatWellbeing, activity: ActivityKind, cycle: number): CatWellbeing {
-  const mood = activity === 'play' ? 2 : cycle % 12 === 0 ? -1 : 0;
+function wellbeingAfterRoutine(status: CatWellbeing, activity: ActivityKind): CatWellbeing {
+  const mood = activity === 'rest' ? 5 : activity === 'play' ? 2 : -1;
   switch (activity) {
     case 'play': return changeWellbeing(status, mood, -5);
     case 'climb': return changeWellbeing(status, mood, -4);
@@ -441,12 +441,19 @@ export function careWait(state: GameState, cat: CatId, now: number) {
   return last === undefined ? 0 : Math.max(0, last + CARE_MS - now);
 }
 
-export function activityFor(cat: CatId, layout: Layout, cycle: number, energy = 100): Activity {
+export function activityFor(cat: CatId, layout: Layout, cycle: number, energy = 100, mood = 72): Activity {
   const place = (item: FurnitureId, label: string, kind: ActivityKind, scene?: SceneId): Activity | undefined => {
     const slot = findItem(layout, item);
     return slot ? { slot, label, kind, scene } : undefined;
   };
   const idle: Activity = { label: 'Passeando pela sala', kind: 'idle' };
+
+  if (mood <= 30 && energy > 50) {
+    return place('bed', 'Procurando um canto tranquilo', 'rest')
+      ?? place('pillow', 'Descansando em silêncio', 'rest')
+      ?? place('rug', 'Ficando um pouco no tapete', 'rest')
+      ?? { label: 'Tirando um tempo em um canto tranquilo', kind: 'rest' };
+  }
 
   if (energy <= 50) {
     return place('bed', 'Recuperando as energias na toca', 'rest')
@@ -456,7 +463,7 @@ export function activityFor(cat: CatId, layout: Layout, cycle: number, energy = 
   }
 
   const toy = findItem(layout, 'toy');
-  if (toy && cycle % 3 === 0) {
+  if (toy && cycle % (mood >= 75 ? 2 : 3) === 0) {
     if (cat === 'canela' || cat === 'nina' || cat === 'moka' || cat === 'salem') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
     if (cat === 'pingo') return { slot: toy, label: 'Perseguindo as penas', scene: 'chase', kind: 'play' };
   }
@@ -537,8 +544,9 @@ export function advanceGame(state: GameState, now: number, returning = false): G
   for (let step = 1; step <= cycles; step++) {
     const cycle = state.cycle + step;
     for (const id of residents) {
-      const activity = activityFor(id, state.layout, cycle % 6, wellbeing[id]?.energy ?? startingWellbeing.energy);
-      wellbeing[id] = wellbeingAfterRoutine(wellbeing[id] ?? startingWellbeing, activity.kind, cycle);
+      const activity = activityFor(id, state.layout, cycle % 6, wellbeing[id]?.energy ?? startingWellbeing.energy,
+        wellbeing[id]?.mood ?? startingWellbeing.mood);
+      wellbeing[id] = wellbeingAfterRoutine(wellbeing[id] ?? startingWellbeing, activity.kind);
       const { slot, scene } = activity;
       if (!slot) continue;
 
@@ -781,12 +789,13 @@ function applyCare(state: GameState, action: CareAction, now: number): GameState
   if (activity === 'practice' && !favorite) return state;
 
   const practice = activity === 'practice' || (activity === 'explore' && favorite);
-  const xp = activity === 'pet' ? 1 : activity === 'play' ? 2 : practice ? 3 : 0;
+  const tired = activity === 'play' && catWellbeing(state, cat).energy < 30;
+  const xp = activity === 'pet' ? 1 : activity === 'play' ? (tired ? 1 : 2) : practice ? 3 : 0;
   const points = activity === 'pet' ? 3 : activity === 'play' || practice ? 2 : 1;
   const careCoins = CARE_REWARD[activity];
   const affection = Math.min(affectionThresholds[affectionThresholds.length - 1], (state.affection[cat] ?? 0) + points);
   const firstPet = activity === 'pet' && state.album.bond === undefined;
-  const moodGain = activity === 'pet' ? 16 : activity === 'play' ? 18 : activity === 'practice' ? 8 : 7;
+  const moodGain = activity === 'pet' ? 16 : activity === 'play' ? (tired ? 8 : 18) : activity === 'practice' ? 8 : 7;
   const energyChange = activity === 'pet' ? 4 : activity === 'play' ? -14 : activity === 'practice' ? -10 : -6;
   return { ...state, lastCare: { ...state.lastCare, [cat]: now },
     attributes: { ...state.attributes, [cat]: (state.attributes[cat] ?? 1) + xp },
