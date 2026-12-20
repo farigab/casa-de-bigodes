@@ -182,7 +182,7 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
             : <img src={audio.currentTrack.cover} alt="" />}
           <span>{showVideo ? 'Ver capa' : 'Ver vídeo'}</span>
         </button> : <div className="sound-cover"><img src={audio.currentTrack.cover} alt="" /></div>}
-        <div>
+        <div className="sound-track-details">
           <small>{music ? 'Tocando agora' : 'Faixa selecionada'}</small>
           <div className="sound-track-marquee is-moving" aria-label={audio.currentTrack.title}>
             <span><strong>{audio.currentTrack.title}</strong><strong aria-hidden="true">{audio.currentTrack.title}</strong></span>
