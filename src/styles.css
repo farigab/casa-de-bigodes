@@ -3126,43 +3126,6 @@ dialog.coin-gift {
   45% { transform: translate(19px, 46vh); }
   to { transform: translate(-8px, 103vh); }
 }
-.christmas-ornaments {
-  position: absolute;
-  right: clamp(12px, 3vw, 48px);
-  top: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-}
-.christmas-ornaments i {
-  position: relative;
-  width: 18px;
-  aspect-ratio: 1;
-  margin-top: 92px;
-  border-radius: 48% 52% 50% 50%;
-  background: radial-gradient(at 33% 27%, #edcfac, #aa5650 48%, #814940);
-  border: 1px solid #795b4255;
-  transform: translateY(var(--drop, 0px));
-}
-.christmas-ornaments i::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 1px;
-  height: 150px;
-  background: #ae966d;
-  border-bottom: 4px solid #9f865a;
-}
-.christmas-ornaments i:nth-child(2) {
-  --drop: 20px;
-  width: 22px;
-  background: radial-gradient(at 33% 27%, #f6e8c9, #c8a15f 52%, #997a49);
-}
-.christmas-ornaments i:last-child {
-  --drop: -10px;
-  background: radial-gradient(at 33% 27%, #dedfc6, #859779 52%, #637761);
-}
 @media (prefers-reduced-motion: reduce) {
   .christmas-flake { display: none; }
 }
@@ -3172,7 +3135,6 @@ dialog.coin-gift {
   z-index: auto;
   container-type: size;
 }
-.world-stage .christmas-ornaments i { margin-top: 19px; }
 .world-stage .christmas-flake { animation-name: map-snowfall; }
 @keyframes map-snowfall {
   45% { transform: translate(12px, 47cqh); }
