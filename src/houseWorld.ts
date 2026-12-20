@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
-import { activityFor, catAppearance, catName, catWellbeing, findItem, type GameState } from './game.ts';
+import { activityFor, catAppearance, catName, catWellbeing, findItem, litterGestating, type GameState } from './game.ts';
 import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
@@ -252,6 +252,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   let disposed = false;
+  let gestationTimeout: number | undefined;
+  let scheduledGestationAt: number | undefined;
 
   function makeActor(id: CatId, n: number, game: GameState, genes: CatGenes = catGenes[id]): Actor {
     const cat = makeCat(catAppearance(game, id), model);
@@ -350,12 +352,35 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   function setTargets(game: GameState) {
+    const now = Date.now();
+    const gestating = game.litters.find(litter => litterGestating(litter, now));
+    const readyAt = gestating?.readyAt;
+    if (readyAt !== scheduledGestationAt) {
+      window.clearTimeout(gestationTimeout);
+      scheduledGestationAt = readyAt;
+      if (readyAt !== undefined) {
+        gestationTimeout = window.setTimeout(() => {
+          gestationTimeout = undefined;
+          scheduledGestationAt = undefined;
+          if (!disposed && options) setTargets(options.game);
+        }, Math.max(0, readyAt - now) + 20);
+      }
+    }
+    const away = new Set(gestating?.parents ?? []);
+    for (const [id, actor] of actors) {
+      if (!away.has(id)) continue;
+      if (actor.root.parent) scene.remove(actor.root.parent);
+      actor.art.remove();
+      actor.label.remove();
+      actors.delete(id);
+    }
     const occupied = new Set<FurnitureId>();
     for (const actor of actors.values()) {
       const visit = actor.target?.visit;
       if (visit && isAvailableVisit(visit, game)) occupied.add(visit.item);
     }
     game.residents.forEach((id, index) => {
+      if (away.has(id)) return;
       let actor = actors.get(id);
       if (!actor) { actor = makeActor(id, index, game); actors.set(id, actor); }
       const previous = actor.target?.visit;
@@ -998,13 +1023,16 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         return [item ?? null, item ? next.game.rotations?.[item] ?? 0 : 0];
       }));
       if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
-      const planKey = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
+      const breedingKey = next.game.litters.filter(litter => litterGestating(litter, Date.now()))
+        .map(litter => `${litter.id}:${litter.readyAt}:${litter.parents.join(',')}`).join('|');
+      const planKey = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}|${breedingKey}`;
       if (planKey !== previousPlan) { previousPlan = planKey; setTargets(next.game); }
       if (next.request && next.request !== previousRequest) invite(next.request, next.game);
       refreshPlacements();
     },
     dispose() {
       disposed = true;
+      window.clearTimeout(gestationTimeout);
       window.clearTimeout(drag?.hold);
       cancelAnimationFrame(frame);
       observer.disconnect();

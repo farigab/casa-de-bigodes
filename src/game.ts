@@ -26,7 +26,8 @@ export type KittenCare = 'warm' | 'feed' | 'play';
 export type KittenPattern = 'tabby' | 'points' | 'solid' | 'patches' | 'rosettes' | 'tuxedo';
 export type KittenAppearance = { coat: string; accent: string; pattern: KittenPattern; eyes: string; seed: number };
 export type LitterKitten = { id: string; name: string; appearance: KittenAppearance; care: KittenCare[]; adoptedAt?: number };
-export type Litter = { id: string; parents: [CatId, CatId]; createdAt: number; kittens: LitterKitten[]; completedAt?: number };
+export type Litter = { id: string; parents: [CatId, CatId]; createdAt: number; readyAt?: number; kittens: LitterKitten[]; completedAt?: number };
+export const LITTER_GESTATION_MS = 5 * CYCLE_MS;
 export const cafeMenu: Record<CafeMenuId, { name: string; steps: readonly string[]; basePrice: number; icon: string }> = {
   latte: { name: 'Latte de mel', steps: ['Moer os grãos', 'Preparar espresso', 'Espumar o leite'], basePrice: 14, icon: '☕' },
   tea: { name: 'Chá de ervas', steps: ['Aquecer a água', 'Infundir as ervas', 'Servir na xícara'], basePrice: 10, icon: '🍵' },
@@ -228,6 +229,10 @@ export function litterUnlockRequirements(state: GameState) {
 
 export function litterReadyForHome(kitten: LitterKitten) {
   return (['warm', 'feed', 'play'] as KittenCare[]).every(care => kitten.care.includes(care)) && !kitten.adoptedAt;
+}
+
+export function litterGestating(litter: Litter, now: number) {
+  return !litter.completedAt && Number.isFinite(litter.readyAt) && (litter.readyAt ?? 0) > now;
 }
 
 export function litterTemperament(kitten: LitterKitten) {
@@ -670,12 +675,13 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
       id: `litter-${serial}-kitten-${index + 1}`, name: `Filhote ${index + 1}`,
       appearance: generatedAppearance(state.customLooks[parents[0]] ?? parents[0], state.customLooks[parents[1]] ?? parents[1], serial, index), care: [],
     }));
-    return { ...state, litters: [...state.litters, { id: `litter-${serial}`, parents, createdAt: now, kittens }] };
+    return { ...state, litters: [...state.litters, { id: `litter-${serial}`, parents, createdAt: now, readyAt: now + LITTER_GESTATION_MS, kittens }] };
   }
   if (action.type === 'litter-care' || action.type === 'litter-name' || action.type === 'litter-adopt') {
     const litterIndex = state.litters.findIndex(litter => litter.id === action.litter && !litter.completedAt);
     if (litterIndex < 0) return state;
     const litter = state.litters[litterIndex];
+    if (litterGestating(litter, now)) return state;
     const kittenIndex = litter.kittens.findIndex(kitten => kitten.id === action.kitten && !kitten.adoptedAt);
     if (kittenIndex < 0) return state;
     const kitten = litter.kittens[kittenIndex];

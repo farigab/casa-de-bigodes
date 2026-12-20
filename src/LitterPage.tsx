@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { catName, litterReadyForHome, litterTemperament, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
+import { useEffect, useState, type FormEvent } from 'react';
+import { catAppearance, catName, litterGestating, LITTER_GESTATION_MS, litterReadyForHome, litterTemperament, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
 import type { CatId } from './catalog.ts';
 import { KittenPortrait, type KittenStage } from './KittenPortrait.tsx';
 import { litterPortraits, type KittenArt } from './kittenArt.ts';
+import { Sprite } from './Art.tsx';
 
 const careOptions: Array<{ id: KittenCare; label: string; description: string }> = [
   { id: 'warm', label: 'Aconchegar', description: 'O primeiro cuidado revela um jeitinho acolhedor' },
@@ -76,8 +77,16 @@ export function LitterPage({ game, onAction }: {
   const active = game.litters.find(litter => !litter.completedAt);
   const completed = game.litters.filter(litter => litter.completedAt);
   const readyCount = active?.kittens.filter(litterReadyForHome).length ?? 0;
+  const [now, setNow] = useState(Date.now);
   const [first, setFirst] = useState<CatId>(parents[0] ?? game.residents[0] ?? 'canela');
   const [second, setSecond] = useState<CatId>(parents.find(id => id !== first) ?? game.residents.find(id => id !== first) ?? 'nina');
+  const gestating = !!active && litterGestating(active, now);
+  const remaining = active?.readyAt ? Math.max(0, active.readyAt - now) : 0;
+  useEffect(() => {
+    if (!active?.readyAt || active.completedAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [active?.readyAt, active?.completedAt]);
   const canStart = requirements.house && requirements.residents && requirements.bonds && !active && first !== second
     && parents.includes(first) && parents.includes(second);
   return <div className="litter-page">
@@ -94,9 +103,24 @@ export function LitterPage({ game, onAction }: {
         <li data-done={requirements.residents}>Dois gatos moradores</li>
         <li data-done={requirements.bonds}>Dois laços de confiança</li>
       </ul>
+    </section> : active && gestating ? <section className="litter-incubation paper-panel" aria-labelledby="nest-title">
+      <div><p className="litter-eyebrow">O ninho está pronto</p><h2 id="nest-title">Um tempo juntinhos</h2>
+        <p>{catName(game, active.parents[0])} e {catName(game, active.parents[1])} estão descansando no ninho. Os dois voltam para a casa quando os filhotes chegarem.</p></div>
+      <div className="litter-nest-map" role="img" aria-label={`No ninho, ${catName(game, active.parents[0])} e ${catName(game, active.parents[1])} descansam juntinhos`}>
+        <span className="litter-nest-map-label">Ninho · quarto</span>
+        <div className="litter-nest-rug"><span aria-hidden="true">♡</span></div>
+        <span className="litter-nest-parent litter-nest-parent--first"><Sprite id={catAppearance(game, active.parents[0])} /><small>{catName(game, active.parents[0])}</small></span>
+        <span className="litter-nest-parent litter-nest-parent--second"><Sprite id={catAppearance(game, active.parents[1])} /><small>{catName(game, active.parents[1])}</small></span>
+      </div>
+      <div className="litter-countdown">
+        <span>Chegada da ninhada</span>
+        <strong>{`${String(Math.floor(remaining / 60_000)).padStart(2, '0')}:${String(Math.floor((remaining % 60_000) / 1_000)).padStart(2, '0')}`}</strong>
+        <progress max={LITTER_GESTATION_MS} value={Math.max(0, Math.min(LITTER_GESTATION_MS, LITTER_GESTATION_MS - remaining))}
+          aria-label="Tempo de gestação" />
+      </div>
     </section> : !active ? <section className="litter-start paper-panel">
       <h2>Quem vai receber os pequenos?</h2>
-      <p>Escolha dois moradores com laços de confiança. A aparência de cada filhote combina características dos dois.</p>
+      <p>Escolha dois moradores com laços de confiança. A aparência de cada filhote combina características dos dois. A gestação leva cinco minutos; durante esse tempo, os pais descansam no ninho.</p>
       <div className="litter-parents">
         <label>Primeiro gato<select value={first} onChange={event => setFirst(event.currentTarget.value as CatId)}>
           {parents.map(id => <option key={id} value={id}>{catName(game, id)}</option>)}
