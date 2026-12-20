@@ -14,7 +14,7 @@ import { catPoseCanvas, catPoseStyle, type CatPose } from './catArt.ts';
 import { daylightAt } from './worldTime.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId } | { kind: 'feature'; id: HouseFeatureId }
-  | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
+  | { kind: 'rotate'; item: FurnitureId } | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
@@ -54,7 +54,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
-  renderer.domElement.setAttribute('aria-hidden', 'true');
+  renderer.domElement.tabIndex = 0;
+  renderer.domElement.setAttribute('aria-label', 'Mapa da casa. No modo de decoração, clique com o botão direito em um móvel ou pressione R para girá-lo.');
   renderer.domElement.style.touchAction = 'none';
   host.append(renderer.domElement);
   const labels = document.createElement('div');
@@ -238,11 +239,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       let model3d = physical.get(id);
       if (!model3d) {
         model3d = makeFurniture(id, model);
+        model3d.userData.baseRotationY = model3d.rotation.y;
         model3d.userData.pick = { kind: 'item', id } satisfies MapPick;
         physical.set(id, model3d);
       }
       model3d.position.set(slot.x, heightAt(slot.z), slot.z);
-      model3d.rotation.y = ((game.rotations?.[id] ?? 0) % 4) * Math.PI / 2;
+      model3d.rotation.y = (model3d.userData.baseRotationY ?? 0) + ((game.rotations?.[id] ?? 0) % 4) * Math.PI / 2;
       props.set(id, model3d);
       scene.add(model3d);
     }
@@ -945,6 +947,26 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     else if (!finished.active) onPick({ kind: 'item', id: finished.item });
   }
 
+  function rotateAt(clientX: number, clientY: number) {
+    if (!options?.editing) return false;
+    setPointerRay(clientX, clientY);
+    const pick = pickTarget(Array.from(props.values()));
+    if (pick?.kind !== 'item') return false;
+    onPick({ kind: 'rotate', item: pick.id });
+    return true;
+  }
+
+  function contextMenu(event: MouseEvent) {
+    if (rotateAt(event.clientX, event.clientY)) event.preventDefault();
+  }
+
+  function keyDown(event: KeyboardEvent) {
+    if (event.key.toLowerCase() !== 'r' || !options?.editing || !options.selected) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    onPick({ kind: 'rotate', item: options.selected });
+  }
+
   function pointerCancel(event: PointerEvent) {
     if (tap?.pointerId === event.pointerId) {
       tap = undefined;
@@ -958,6 +980,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   }
 
   if (!preview) renderer.domElement.addEventListener('pointerdown', pointerDown);
+  if (!preview) renderer.domElement.addEventListener('contextmenu', contextMenu);
+  if (!preview) renderer.domElement.addEventListener('keydown', keyDown);
   renderer.domElement.addEventListener('pointermove', pointerMove);
   renderer.domElement.addEventListener('pointerleave', pointerLeave);
   if (!preview) renderer.domElement.addEventListener('pointerup', pointerUp);
@@ -984,6 +1008,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       cancelAnimationFrame(frame);
       observer.disconnect();
       renderer.domElement.removeEventListener('pointerdown', pointerDown);
+      renderer.domElement.removeEventListener('contextmenu', contextMenu);
+      renderer.domElement.removeEventListener('keydown', keyDown);
       renderer.domElement.removeEventListener('pointermove', pointerMove);
       renderer.domElement.removeEventListener('pointerleave', pointerLeave);
       renderer.domElement.removeEventListener('pointerup', pointerUp);

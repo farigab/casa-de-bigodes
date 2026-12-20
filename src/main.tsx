@@ -1524,11 +1524,11 @@ function App() {
     }
   }
 
-  async function rotateSelected() {
-    if (!selected || !selectedSlot) return;
-    if (await dispatch({ type: 'rotate', item: selected })) {
-      const angle = ((game.rotations?.[selected] ?? 0) + 1) % 4 * 90;
-      setStatus(`${furniture[selected].name} · ${angle}°`);
+  async function rotateFurniture(item: FurnitureId) {
+    if (await dispatch({ type: 'rotate', item })) {
+      const angle = ((game.rotations?.[item] ?? 0) + 1) % 4 * 90;
+      setSelected(item);
+      setStatus(`${furniture[item].name} · ${angle}°`);
       audio.play('move');
     }
   }
@@ -1540,6 +1540,7 @@ function App() {
       setInspection(null);
     }
     else if (choice.kind === 'area') navigateMap(choice.id);
+    else if (choice.kind === 'rotate') void rotateFurniture(choice.item);
     else if (choice.kind === 'slot') void place(choice.id);
     else if (choice.kind === 'move') void moveFurniture(choice.item, choice.slot);
     else if (choice.kind === 'move-start') {
@@ -1830,8 +1831,6 @@ function App() {
             </div>}
             {(selected || status) && <div className="edit-status">
               <span role="status">{status || 'Escolha um lugar destacado no mapa.'}</span>
-              {selectedSlot && <button className="text-button" aria-label={`Girar ${furniture[selected!].name} 90 graus`}
-                onClick={() => void rotateSelected()}>Girar 90°</button>}
               {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
               {selected && <button className="text-button" onClick={() => { setSelected(null); setStatus(''); }}>Cancelar seleção</button>}
             </div>}
