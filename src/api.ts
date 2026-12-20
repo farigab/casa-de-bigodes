@@ -1,6 +1,8 @@
 export type Account = { id: string; email: string; displayName: string };
 export type CloudSave = { state: unknown; revision: number; updatedAt: string };
 export type DotsRoom = { code: string; host: string; guest: string; horizontal: boolean[]; vertical: boolean[]; horizontalOwner?: number[]; verticalOwner?: number[]; boxes: number[]; turn: number; status: string; player: number };
+export type SocialHouse = { owner: { id: string; displayName: string }; state: unknown; canSnack: boolean };
+export type SocialVisit = { id: number; visitorName: string; catId: string; createdAt: string };
 
 const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api').replace(/\/+$/, '');
 const apiBase = configuredApiBase.endsWith('/api') ? configuredApiBase : `${configuredApiBase}/api`;
@@ -39,6 +41,11 @@ export const api = {
   presence(owner: string, seen?: string) {
     return request<CoinGift | undefined>('/game/presence', { method: 'POST', body: JSON.stringify({ owner, seen }) });
   },
+  async socialHouse(id: string) { return request<SocialHouse>(`/social/house/${encodeURIComponent(id)}`); },
+  async socialSnack(id: string, catId: string) {
+    return request<SocialVisit>(`/social/house/${encodeURIComponent(id)}/snacks`, { method: 'POST', body: JSON.stringify({ catId }) });
+  },
+  async socialVisits() { return request<{ visits: SocialVisit[] }>('/social/visits'); },
   base: apiBase,
   googleStartURL: `${apiBase}/auth/google/start`,
   async me() { return request<{ user: Account }>('/auth/me'); },

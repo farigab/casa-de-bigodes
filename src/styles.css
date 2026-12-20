@@ -1888,7 +1888,7 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
   .app--exploring .world-zoom { position: static; justify-self: end; }
   .main--home .world-zoom button { width: 40px; height: 40px; }
   .home-bottom { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 0; }
-  .home-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-radius: 28px; padding: 5px; }
+  .home-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-radius: 28px; padding: 5px; }
   .home-nav button { min-width: 0; min-height: 52px; padding: 4px 0; font-size: 13px; border-radius: 23px; flex-direction: column; gap: 3px; }
   .home-nav svg { display: block; width: 20px; height: 20px; }
   .cafe-hero { align-items: flex-start; gap: 14px; padding: 20px; }
@@ -2813,6 +2813,67 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
 }
 .home-nav button[aria-current] svg { opacity: 1; }
 .home-nav :focus-visible { outline-color: #5e7391; outline-offset: 2px; }
+
+.friends-dialog {
+  width: min(760px, calc(100% - 24px)); max-width: 760px; max-height: min(92svh, 940px); overflow: auto;
+  padding: clamp(18px, 3vw, 30px); border: 1px solid #cbbd98; border-radius: 22px 17px 25px 19px;
+  color: var(--green); background: var(--paper); box-shadow: 0 18px 60px #14231944;
+}
+.friends-dialog::backdrop { background: #1b3020ad; }
+.friends-dialog .dialog-close { position: sticky; z-index: 2; float: right; top: 0; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 1px solid var(--line); border-radius: 50%; color: var(--green); background: var(--paper-light); }
+.friends-heading { display: flex; align-items: flex-start; gap: 13px; margin: 0 44px 20px 0; }
+.friends-heading > span { color: #a18142; font-size: 28px; line-height: 1; }
+.friends-heading h2 { font: 400 clamp(25px, 4vw, 34px)/1.1 var(--serif); }
+.friends-heading p, .friend-code-card small, .friend-treats > p, .friend-guestbook > p { display: block; margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.friends-signin { display: grid; justify-items: start; gap: 12px; padding: 18px; border-radius: 16px; background: #f0eedf; }
+.friend-code-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px 19px 15px 18px; background: #f7f2e4; }
+.friend-code-card > div { min-width: 0; }
+.friend-code-card strong { display: block; }
+.friend-code-card code { overflow-wrap: anywhere; color: #586449; font-size: 12px; }
+.friend-code-card .button, .friend-code-form .button { min-height: 44px; }
+.friend-code-form { display: grid; gap: 8px; margin-top: 18px; }
+.friend-code-form > label, .friend-treats h4 { font-weight: 700; }
+.friend-code-form > div { display: flex; gap: 8px; }
+.friend-code-form input { flex: 1; min-width: 0; min-height: 48px; padding: 0 13px; border: 1px solid #cbbd98; border-radius: 13px; color: var(--green); background: var(--paper-light); }
+.friend-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.friend-shortcuts button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--green); background: #f7f2e4; }
+.friend-shortcuts button span { margin-left: 6px; }
+.friends-error, .friends-notice { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.friends-error { color: #813d34; background: #f6e5db; }
+.friends-notice { color: #38513d; background: #e8edda; }
+.friend-house { margin-top: 20px; padding-top: 18px; border-top: 1px dashed #cbbd98; }
+.friend-house > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.friend-house h3, .friend-guestbook h3 { font: 400 22px/1.2 var(--serif); }
+.friend-house > header p { margin-top: 3px; color: var(--muted); font-size: 13px; }
+.friend-house-map { overflow: hidden; border: 1px solid #d0c5a7; border-radius: 18px 14px 19px 15px; background: #e6e7d7; }
+.friend-house-map .world-toolbar { padding: 8px; }
+.friend-house-map .world-areas button { pointer-events: none; }
+.friend-house-map .world-stage { height: clamp(220px, 35vw, 340px); }
+.friend-house-map .world-zoom { right: 8px; bottom: 8px; }
+.friend-house-map .world-zoom button { width: 42px; height: 42px; }
+.friend-treats { margin-top: 16px; }
+.friend-treats > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 9px; margin-top: 11px; }
+.friend-treats > div > button { display: grid; justify-items: center; gap: 4px; min-height: 118px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 15px 19px 14px 17px; color: var(--green); background: #f8f2e3; }
+.friend-treats > div > button:not(:disabled):hover { background: #e8edda; }
+.friend-treats > div > button:disabled { opacity: .68; }
+.friend-cat-portrait { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border-radius: 50%; background: var(--soft-green); }
+.friend-cat-portrait .sprite { width: 48px; }
+.friend-treats > div > button strong { font-size: 14px; }
+.friend-treats > div > button small { color: var(--muted); font-size: 12px; }
+.friend-guestbook { margin-top: 20px; padding-top: 16px; border-top: 1px dashed #cbbd98; }
+.friend-guestbook ul { display: grid; gap: 0; margin: 8px 0 0; padding: 0; list-style: none; }
+.friend-guestbook li { display: grid; grid-template-columns: 25px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 10px 2px; border-bottom: 1px solid #ded4b9; font-size: 14px; line-height: 1.4; }
+.friend-guestbook li > span:first-child { color: #a18142; }
+.friend-guestbook li time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .friends-dialog { width: calc(100% - 12px); max-height: 96svh; padding: 16px 12px; }
+  .friend-code-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .friend-code-card code { grid-column: 1; grid-row: 2; }
+  .friend-code-card .button { grid-column: 2; grid-row: 1 / span 2; padding-inline: 10px; }
+  .friend-house-map .world-stage { height: clamp(210px, 62vw, 310px); }
+  .friend-guestbook li { grid-template-columns: 24px minmax(0, 1fr); }
+  .friend-guestbook li time { grid-column: 2; }
+}
 .home-residents-link {
   display: flex;
   align-items: center;

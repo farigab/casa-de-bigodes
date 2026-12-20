@@ -7,7 +7,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, personalizeCatNames, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, personalizeCatNames, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, restoreGame, visitorUnlockSteps,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -25,7 +25,7 @@ import { CatModelPreview } from './CatModelPreview.tsx';
 import { landscapeStyle } from './landscapes.ts';
 import { dayPhaseAt, worldBackdropAt } from './worldTime.ts';
 import { furnitureUse, type HouseRequest } from './furnitureUse.ts';
-import { api } from './api.ts';
+import { api, type Account, type SocialHouse, type SocialVisit } from './api.ts';
 import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
@@ -1085,6 +1085,107 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
   </dialog>;
 }
 
+function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; user: Account | null; onLogin: () => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [code, setCode] = useState('');
+  const [friends, setFriends] = useState<string[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem('casa-de-bigodes:friends') ?? '[]');
+      return Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : [];
+    }
+    catch { return []; }
+  });
+  const [house, setHouse] = useState<SocialHouse | null>(null);
+  const [visits, setVisits] = useState<SocialVisit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const remoteGame = house ? restoreGame(house.state) : null;
+
+  useEffect(() => {
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+    else if (!open && dialog.current?.open) dialog.current.close();
+  }, [open]);
+  useEffect(() => {
+    if (!open || !user) return;
+    let active = true;
+    void api.socialVisits().then(result => { if (active) setVisits(result.visits); })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Não foi possível carregar as visitas.'); });
+    return () => { active = false; };
+  }, [open, user]);
+  useEffect(() => {
+    try { localStorage.setItem('casa-de-bigodes:friends', JSON.stringify(friends)); } catch { /* The list can stay in memory for this session. */ }
+  }, [friends]);
+
+  async function openHouse(id: string) {
+    setBusy(true); setError(''); setNotice(''); setHouse(null);
+    try {
+      const result = await api.socialHouse(id.trim());
+      if (!restoreGame(result.state)) throw new Error('Esta casa ainda não está pronta para visitas.');
+      setHouse(result); setCode(id.trim()); setZoom(1);
+      setFriends(current => current.includes(id.trim()) ? current : [...current, id.trim()]);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível abrir esta casa.'); }
+    finally { setBusy(false); }
+  }
+  async function submitCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (code.trim()) await openHouse(code);
+  }
+  async function leaveSnack(cat: CatId) {
+    if (!house || !remoteGame) return;
+    setBusy(true); setError('');
+    try {
+      await api.socialSnack(house.owner.id, cat);
+      setHouse({ ...house, canSnack: false });
+      setNotice(`${catName(remoteGame, cat)} ganhou um petisco. Que carinho!`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível deixar o petisco.'); }
+    finally { setBusy(false); }
+  }
+  async function copyCode() {
+    if (!user) return;
+    try { await navigator.clipboard.writeText(user.id); setNotice('Código copiado. Envie para seu amigo.'); }
+    catch { setNotice(`Seu código de visita: ${user.id}`); }
+  }
+
+  return <dialog ref={dialog} className="friends-dialog" aria-labelledby="friends-title"
+    onClose={onClose} onCancel={event => { event.preventDefault(); onClose(); }}>
+    <button type="button" className="dialog-close" onClick={onClose} aria-label="Fechar visitas"><Icon name="close" /></button>
+    <header className="friends-heading"><span aria-hidden="true">✦</span><div><h2 id="friends-title">Visitas e petiscos</h2><p>Uma casa fica mais alegre quando alguém passa para dar oi.</p></div></header>
+    {!user ? <section className="friends-signin"><p>Entre ou crie uma conta para visitar casas e receber amigos.</p>
+      <button className="button button--primary" onClick={() => { onClose(); onLogin(); }}>Entrar ou criar conta</button></section> : <>
+      <section className="friend-code-card"><div><strong>Seu código de visita</strong><small>Compartilhe para seus amigos encontrarem sua casa.</small></div>
+        <code>{user.id}</code><button className="button button--quiet" onClick={() => void copyCode()}>Copiar código</button></section>
+      <form className="friend-code-form" onSubmit={event => void submitCode(event)}>
+        <label htmlFor="friend-code">Visitar a casa de um amigo</label>
+        <div><input id="friend-code" value={code} onChange={event => setCode(event.currentTarget.value)} placeholder="Cole o código de visita" autoComplete="off" />
+          <button className="button button--primary" type="submit" disabled={busy || !code.trim()}>{busy ? 'Abrindo…' : 'Visitar'}</button></div>
+      </form>
+      {friends.length > 0 && <div className="friend-shortcuts" aria-label="Casas visitadas">{friends.map(id => <button key={id} type="button" onClick={() => void openHouse(id)} disabled={busy}>
+        {house?.owner.id === id ? house.owner.displayName || 'Casa do amigo' : `Casa · ${id.slice(0, 8)}`} <span aria-hidden="true">→</span></button>)}</div>}
+      {error && <p className="friends-error" role="alert">{error}</p>}
+      {notice && <p className="friends-notice" role="status" aria-live="polite">{notice}</p>}
+      {house && remoteGame && <section className="friend-house" aria-label={`Casa de ${house.owner.displayName || 'seu amigo'}`}>
+        <header><div><h3>Casa de {house.owner.displayName || 'seu amigo'}</h3><p>{remoteGame.residents.length} {remoteGame.residents.length === 1 ? 'gato' : 'gatos'} por aqui</p></div>
+          <button type="button" className="text-button" onClick={() => setHouse(null)}>Fechar casa</button></header>
+        <div className="friend-house-map"><HouseMap key={house.owner.id} preview game={remoteGame} view="all" zoom={zoom} editing={false} selected={null} request={null}
+          onView={() => {}} onPick={() => {}} onRoom={() => {}} onZoom={setZoom} /></div>
+        <div className="friend-treats"><h4>Deixar um petisco</h4><p>Escolha um gato. Dá para presentear esta casa uma vez por dia.</p>
+          {remoteGame.residents.length ? <div>{remoteGame.residents.map(cat => <button key={cat} type="button" disabled={!house.canSnack || busy} onClick={() => void leaveSnack(cat)}>
+            <span className="friend-cat-portrait" data-tone={cats[catAppearance(remoteGame, cat)].color}><Sprite id={catAppearance(remoteGame, cat)} /></span>
+            <strong>{catName(remoteGame, cat)}</strong><small>{house.canSnack ? 'Oferecer petisco' : 'Petisco entregue hoje'}</small></button>)}</div>
+            : <p>Esta casa ainda está esperando seus primeiros gatos.</p>}
+        </div>
+      </section>}
+      <section className="friend-guestbook"><h3>Quem passou na sua casa</h3>
+        {visits.length ? <ul>{visits.map(visit => <li key={visit.id}><span aria-hidden="true">🐾</span><span><strong>{visit.visitorName || 'Uma visita'}</strong> deixou um petisco para <strong>{cats[visit.catId as CatId]?.name ?? 'um gato'}</strong></span>
+          <time dateTime={visit.createdAt}>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(new Date(visit.createdAt))}</time></li>)}</ul>
+          : <p>Ainda não há visitas. Compartilhe seu código para abrir a porta.</p>}
+      </section>
+    </>}
+  </dialog>;
+}
+
 function App() {
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError, gift, dismissGift } = useGame(auth.user, auth.status === 'loading');
@@ -1114,6 +1215,7 @@ function App() {
   const [poppingLeaf, setPoppingLeaf] = useState<number | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(() => new URLSearchParams(window.location.search).has('reset'));
+  const [friendsOpen, setFriendsOpen] = useState(false);
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
   const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: UnlockNoticeItem[] } | null>(null);
   const progress = houseProgress(game);
@@ -1617,6 +1719,7 @@ function App() {
             </button>}
             <nav className="home-nav" aria-label="Navegação da casa">
               <button type="button" aria-current={view === 'all' ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
+              <button type="button" onClick={() => setFriendsOpen(true)}><Icon name="paw" />Visitas</button>
               <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
               <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
               <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
@@ -1708,6 +1811,7 @@ function App() {
       onCatalog={() => { setLevelUp(null); setFilter('shop'); changeTab('catalog'); }} />}
     {welcome && <WelcomeDialog onEnter={(cat, appearance, name) => void startHome(cat, appearance, name)} onLogin={() => setAccountOpen(true)} />}
     <AuthDialog open={accountOpen} required={false} auth={auth} cloudError={cloudError} onClose={() => setAccountOpen(false)} />
+    <FriendVisitsDialog open={friendsOpen} user={auth.user} onLogin={() => setAccountOpen(true)} onClose={() => setFriendsOpen(false)} />
   </>;
 }
 
