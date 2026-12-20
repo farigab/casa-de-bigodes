@@ -235,6 +235,15 @@ export function catName(state: GameState | undefined, cat: CatId) {
   return state?.customNames[cat] ?? cats[cat].name;
 }
 
+const catIdsByName = new Map(catIds.map(id => [cats[id].name as string, id]));
+
+export function personalizeCatNames(state: GameState, text: string) {
+  return text.replace(/\p{L}+/gu, word => {
+    const id = catIdsByName.get(word);
+    return id ? catName(state, id) : word;
+  });
+}
+
 export function catWellbeing(state: GameState, cat: CatId) {
   return state.wellbeing[cat] ?? startingWellbeing;
 }

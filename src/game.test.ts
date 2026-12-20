@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { furniture } from './catalog.ts';
+import { furniture, scenes } from './catalog.ts';
 import {
   advanceGame, affectionProgress, applyAction, cafeUnlockRequirements, CARE_MS, CYCLE_MS, catProgress, gameAchievements, houseProgress,
-  knownFavorites, MAX_AWAY_MS, memoryFor, newGame, residentLimit, restoreGame, type GameState,
+  knownFavorites, MAX_AWAY_MS, memoryFor, newGame, personalizeCatNames, residentLimit, restoreGame, type GameState,
 } from './game.ts';
 import { propertyIds, propertyMemoryFeatures } from './properties.ts';
 
@@ -280,4 +280,14 @@ test('a bonded cat unlocks one distinct album reward at affection level four', (
   assert.equal(recorded.album[memoryFor('canela')], undefined);
   assert.equal(recorded.coins, game.coins + 12);
   assert.equal(applyAction(recorded, record), recorded);
+});
+
+test('album captions and hints use the resident name independently of model and other aliases', () => {
+  const game = newGame(start);
+  game.customLooks.bento = 'nina';
+  game.customNames.bento = 'Nina';
+  game.customNames.nina = 'Flor de Lua';
+  assert.equal(personalizeCatNames(game, scenes.snack.text), scenes.snack.text.replace('Bento', 'Nina'));
+  assert.equal(personalizeCatNames(game, scenes.sun.hint), scenes.sun.hint.replace('Nina', 'Flor de Lua'));
+  assert.equal(personalizeCatNames(game, scenes.grass.text), scenes.grass.text);
 });

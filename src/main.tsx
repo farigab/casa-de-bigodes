@@ -6,7 +6,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, personalizeCatNames, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, visitorUnlockSteps,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -538,18 +538,18 @@ function Album({ game }: { game: GameState }) {
   const entries = albumIds.filter(id => game.album[id] !== undefined)
     .sort((a, b) => game.album[b]! - game.album[a]!);
 
-  const personalize = (text: string) => text.replaceAll('Canela', catName(game, 'canela')).replaceAll('Nina', catName(game, 'nina'));
   const cards = [...entries, ...albumIds.filter(id => game.album[id] === undefined)].map(id => {
       const found = game.album[id] !== undefined;
       const scene = scenes[id];
+      const sceneHint = personalizeCatNames(game, scene.hint);
       const hint = 'resident' in scene && !game.residents.includes(scene.resident)
-        ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${personalize(scene.hint).toLowerCase()}`
-        : personalize(scene.hint);
+        ? `Procure o bilhete de ${catName(game, scene.resident)} e adote esse gato. Depois, ${sceneHint.charAt(0).toLowerCase() + sceneHint.slice(1)}`
+        : sceneHint;
       return <article key={id} className={`photo-card ${found ? '' : 'photo-card--locked'}`}>
-        {found ? <PaintingButton kind="photo-art" src={albumArt[id]} title={scene.title} description={personalize(scene.text)} />
+        {found ? <PaintingButton kind="photo-art" src={albumArt[id]} title={scene.title} description={personalizeCatNames(game, scene.text)} />
           : <div className="photo-art"><SealedMemory index={sceneIds.indexOf(id)} /></div>}
         <div className="photo-copy"><h2>{scene.title}</h2>
-          <p>{found ? personalize(scene.text) : hint}</p>
+          <p>{found ? personalizeCatNames(game, scene.text) : hint}</p>
           {found && scene.reward > 0 && <span className="photo-reward"><span className="coin"><Icon name="paw" /></span> +{scene.reward} moedas</span>}</div>
       </article>;
   });
@@ -898,7 +898,7 @@ function ItemDetails({ id, game, now, feedback, onSelect, onCare }: {
     <div className="inspector-title">
       <div><p>{placed ? `${areas[placed.area].name} · ${placed.name}` : (owned ? 'No inventário' : 'Catálogo de objetos')}</p><h2 id="inspection-title">{item.name}</h2></div>
     </div>
-    <p className="inspector-advice">{item.detail.replaceAll('Canela', catName(game, 'canela')).replaceAll('Nina', catName(game, 'nina'))}</p>
+    <p className="inspector-advice">{personalizeCatNames(game, item.detail)}</p>
     {interested.length > 0 && <div className="training-progress">
       <strong>Interesse dos gatos</strong>
       <p>{interested.map(id => catName(game, id)).join(', ')}</p>
