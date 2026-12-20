@@ -1,5 +1,6 @@
 import { dimensions, homePlan, type FloorPlan, type Obstacle, type Point } from './house.ts';
 import type { Layout } from './game.ts';
+import type { FurnitureId } from './catalog.ts';
 
 const step = .5;
 type Floor = readonly Obstacle[] & { plan?: FloorPlan };
@@ -22,14 +23,17 @@ function inside(point: Point, { plan = homePlan }: Floor) {
 // cat-to-cat separation aligned with the visible 2D body footprint.
 export const catBodyRadius = .48;
 
-export function houseObstacles(layout: Layout, plan: FloorPlan = homePlan) {
+export function houseObstacles(layout: Layout, plan: FloorPlan = homePlan, rotations?: Partial<Record<FurnitureId, number>>) {
   const obstacles = [...plan.obstacles, ...Object.values(plan.features).map(feature => ({
     x: feature.x, z: feature.z, halfWidth: feature.width / 2, halfDepth: feature.depth / 2,
   }))];
   for (const slot of plan.slots) {
     const item = layout[slot.id];
     if (!item || item === 'rug' || item === 'mat') continue;
-    const [width, depth] = dimensions[item];
+    const [baseWidth, baseDepth] = dimensions[item];
+    const rotated = ((rotations?.[item] ?? 0) % 2) !== 0;
+    const width = rotated ? baseDepth : baseWidth;
+    const depth = rotated ? baseWidth : baseDepth;
     obstacles.push({ x: slot.x, z: slot.z, halfWidth: width / 2, halfDepth: depth / 2 });
   }
   return Object.assign(obstacles, { plan });

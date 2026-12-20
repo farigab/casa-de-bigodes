@@ -1524,6 +1524,15 @@ function App() {
     }
   }
 
+  async function rotateSelected() {
+    if (!selected || !selectedSlot) return;
+    if (await dispatch({ type: 'rotate', item: selected })) {
+      const angle = ((game.rotations?.[selected] ?? 0) + 1) % 4 * 90;
+      setStatus(`${furniture[selected].name} · ${angle}°`);
+      audio.play('move');
+    }
+  }
+
   function pick(choice: MapPick) {
     if (choice.kind === 'feature') {
       if (!game.residents.length) return;
@@ -1821,6 +1830,8 @@ function App() {
             </div>}
             {(selected || status) && <div className="edit-status">
               <span role="status">{status || 'Escolha um lugar destacado no mapa.'}</span>
+              {selectedSlot && <button className="text-button" aria-label={`Girar ${furniture[selected!].name} 90 graus`}
+                onClick={() => void rotateSelected()}>Girar 90°</button>}
               {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
               {selected && <button className="text-button" onClick={() => { setSelected(null); setStatus(''); }}>Cancelar seleção</button>}
             </div>}

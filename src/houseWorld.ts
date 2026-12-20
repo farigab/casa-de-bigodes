@@ -242,10 +242,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         physical.set(id, model3d);
       }
       model3d.position.set(slot.x, heightAt(slot.z), slot.z);
+      model3d.rotation.y = ((game.rotations?.[id] ?? 0) % 4) * Math.PI / 2;
       props.set(id, model3d);
       scene.add(model3d);
     }
-    obstacles = houseObstacles(game.layout, plan);
+    obstacles = houseObstacles(game.layout, plan, game.rotations);
   }
 
   let disposed = false;
@@ -967,7 +968,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const previousRequest = options?.request;
       options = next;
       if (next.editing) showCatHighlight(undefined);
-      const decor = JSON.stringify(slots.map(slot => next.game.layout[slot.id] ?? null));
+      const decor = JSON.stringify(slots.map(slot => {
+        const item = next.game.layout[slot.id];
+        return [item ?? null, item ? next.game.rotations?.[item] ?? 0 : 0];
+      }));
       if (decor !== previousDecor) { previousDecor = decor; setDecor(next.game); }
       const planKey = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}`;
       if (planKey !== previousPlan) { previousPlan = planKey; setTargets(next.game); }

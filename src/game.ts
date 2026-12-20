@@ -56,6 +56,7 @@ export type GameState = {
   cycle: number;
   owned: FurnitureId[];
   layout: Layout;
+  rotations?: Partial<Record<FurnitureId, number>>;
   property?: PropertyId;
   otherHomes?: Partial<Record<PropertyId, Layout>>;
   bonusRemainder?: number;
@@ -88,6 +89,7 @@ export type GameAction =
   | { type: 'move-home'; id: PropertyId }
   | { type: 'buy'; item: FurnitureId }
   | { type: 'place'; item: FurnitureId; slot: SlotId }
+  | { type: 'rotate'; item: FurnitureId }
   | { type: 'store'; item: FurnitureId }
   | CareAction
   | { type: 'adopt'; cat: VisitorId }
@@ -113,6 +115,7 @@ export function newGame(now: number): GameState {
     cycle: 0,
     owned: ['scratcher', 'pillow'],
     layout: { back: 'scratcher', left: 'pillow' },
+    rotations: {},
     attributes: {},
     affection: {},
     wellbeing: {},
@@ -723,6 +726,12 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
     return { ...state, coins: state.coins - cost, cafe: { ...state.cafe, level: state.cafe.level + 1 } };
   }
   if (action.type === 'care') return applyCare(state, action, now);
+
+  if (action.type === 'rotate') {
+    if (!state.owned.includes(action.item) || !findItem(state.layout, action.item)) return state;
+    const current = state.rotations?.[action.item] ?? 0;
+    return { ...state, rotations: { ...state.rotations, [action.item]: (current + 1) % 4 } };
+  }
 
   const { item } = action;
   if (action.type === 'buy') {
