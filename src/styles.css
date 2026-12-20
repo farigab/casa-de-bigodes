@@ -2531,7 +2531,7 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
   background: linear-gradient(90deg, transparent, #aa925d 22%, #d7bf86 50%, #aa925d 78%, transparent)
     bottom center / min(100%, 380px) 1px no-repeat;
 }
-.main--collection .litter-heading { margin: 0 auto clamp(18px, 3vw, 34px); }
+.main--collection .collection-heading.litter-heading { margin: 0 auto clamp(18px, 3vw, 34px); }
 .main--collection .catalog-heading {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px;
   background-size: 100% 1px;
