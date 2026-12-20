@@ -33,6 +33,8 @@ import { LitterPage } from './LitterPage.tsx';
 import { albumArt } from './albumArt.ts';
 import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
 
+const ignoreHouseRoom = (_id: CatId, _area: AreaId) => {};
+
 function explorationWish(game: GameState) {
   const property = currentProperty(game);
   const feature = propertyMemoryFeatures.find(id => game.propertyMemories?.[property]?.[id] === undefined);
@@ -1230,7 +1232,7 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
         <header><div><h3>Casa de {house.owner.displayName || 'seu amigo'}</h3><p>{remoteGame.residents.length} {remoteGame.residents.length === 1 ? 'gato' : 'gatos'} por aqui</p></div>
           <button type="button" className="text-button" onClick={() => setHouse(null)}>Fechar casa</button></header>
         <div className="friend-house-map"><HouseMap key={house.owner.id} preview game={remoteGame} view="all" zoom={zoom} editing={false} selected={null} request={null}
-          onView={() => {}} onPick={() => {}} onRoom={() => {}} onZoom={setZoom} /></div>
+          onView={() => {}} onPick={() => {}} onRoom={ignoreHouseRoom} onZoom={setZoom} /></div>
         <div className="friend-treats"><h4>Deixar um petisco</h4><p>Escolha um gato. Dá para presentear esta casa uma vez por dia.</p>
           {remoteGame.residents.length ? <div>{remoteGame.residents.map(cat => <button key={cat} type="button" disabled={!house.canSnack || busy} onClick={() => void leaveSnack(cat)}>
             <span className="friend-cat-portrait" data-tone={cats[catAppearance(remoteGame, cat)].color}><Sprite id={catAppearance(remoteGame, cat)} /></span>
