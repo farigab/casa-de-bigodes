@@ -1203,18 +1203,6 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   max-width: 100%; border: 0; padding: 0; color: var(--muted); background: none; text-decoration: underline; text-underline-offset: .1em;
 }
 .home-summary > p { margin-top: 18px; color: var(--muted); font-size: 16px; line-height: 1.55; }
-.home-summary > .home-request-status {
-  box-sizing: border-box;
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--green);
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
 .home-achievements {
   position: relative; overflow: hidden; padding: 17px;
   border: 1px solid #bba779; border-radius: 23px 31px 20px 29px / 21px 28px 17px 32px;
@@ -3372,31 +3360,6 @@ dialog.coin-gift {
   .app--exploring .home-residents-link span { font-size: 13px; }
   .app--exploring .home-residents-link small { font-size: 11px; }
   .app--exploring .home-left-rail .door-prompt { position: fixed; z-index: 11; right: var(--gutter); bottom: 10px; left: auto; width: min(260px, 35vw); min-height: 46px; padding: 4px 10px 4px 4px; font-size: 12px; }
-}
-
-.app--exploring .home-request-status {
-  position: fixed;
-  z-index: 11;
-  top: calc(76px + env(safe-area-inset-top));
-  right: var(--gutter);
-  width: min(340px, calc(100vw - 2 * var(--gutter)));
-  margin: 0;
-  padding: 10px 13px;
-  border: 1px solid #cbbd98;
-  border-radius: 13px 16px 12px 15px;
-  color: var(--green);
-  background: #fdf7e9ed;
-  box-shadow: 0 5px 16px #293b3024;
-  font-size: 14px;
-  line-height: 1.4;
-  animation: request-toast-in 180ms ease-out both;
-}
-@keyframes request-toast-in {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app--exploring .home-request-status { animation: none; }
 }
 
 .home-achievements.is-unlocking {

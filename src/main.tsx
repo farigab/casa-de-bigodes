@@ -1520,10 +1520,6 @@ function App() {
       if (!game.residents.length) return;
       setFurnitureRequest({ feature: choice.id, nonce: Date.now() });
       setInspection(null);
-      setStatus(`${properties[currentProperty(game)][choice.id]} · um gato foi explorar.`);
-      const at = Date.now();
-      setFeedback({ at, text: `${properties[currentProperty(game)][choice.id]}: um gato vai até lá interagir.` });
-      window.setTimeout(() => setFeedback(current => current?.at === at ? null : current), 5000);
     }
     else if (choice.kind === 'area') navigateMap(choice.id);
     else if (choice.kind === 'slot') void place(choice.id);
@@ -1767,7 +1763,6 @@ function App() {
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">
-              {furnitureRequest && feedback && <p className="home-request-status" role="status">{feedback.text}</p>}
               <details className="home-notebook" open={notebookExpanded} onToggle={event => setNotebookExpanded(event.currentTarget.open)}>
                 <summary className="home-notebook-toggle"><span>✦ Caderno de conquistas</span>
                   <small>{gameAchievements(game).filter(item => item.complete).length} de {gameAchievements(game).length}</small>
