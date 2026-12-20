@@ -1250,30 +1250,63 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-cat-label.is-using:not(.is-hovered) { color: #304427; background: #f0f4d9; box-shadow: 0 0 0 1px #c1ce9e; }
 .world-stage:not(.world-stage--editing) .world-cat-art { pointer-events: auto; cursor: pointer; }
 .world-cat-art { position: absolute; top: 0; left: 0; width: 54px; height: 54px; padding: 0; background: transparent; }
-.world-cat-figure { display: block; width: 100%; height: 100%; transform-origin: center; transition: transform .16s ease-in-out; }
-.world-cat-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat; transform-origin: 50% 90%; }
-.world-cat-illustration.is-walking { animation: isometric-cat-walk .5s ease-in-out infinite; will-change: transform; }
-.world-cat-illustration.is-playing { animation: isometric-cat-play .42s ease-in-out infinite alternate; }
-.world-cat-illustration.is-pawing { animation: isometric-cat-paw .48s ease-in-out infinite alternate; }
-.world-cat-illustration.is-sniffing { animation: isometric-cat-sniff .62s ease-in-out infinite alternate; }
-.world-cat-illustration.is-eating { animation: isometric-cat-eat .34s ease-in-out infinite alternate; }
+.world-cat-figure { display: block; width: 100%; height: 100%; transform-origin: center; transition: filter .18s ease; }
+.world-cat-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat; transform-origin: 50% 88%; backface-visibility: hidden; }
+.world-cat-illustration.is-walking { animation: painted-cat-walk .48s ease-in-out infinite; will-change: transform; }
+.world-cat-illustration.is-walking.is-jumping { animation-name: painted-cat-jump; animation-duration: .38s; }
+.world-cat-illustration.is-idle, .world-cat-illustration.is-resting { animation: painted-cat-breathe 3.15s ease-in-out infinite; }
+.world-cat-illustration.is-playing.is-pawing { animation: painted-cat-paw .56s ease-in-out infinite; }
+.world-cat-illustration.is-sniffing { animation: painted-cat-sniff .68s ease-in-out infinite; }
+.world-cat-illustration.is-eating { animation: painted-cat-eat .42s ease-in-out infinite; }
+.world-cat-illustration.is-landing { animation: painted-cat-land .2s cubic-bezier(.2,.7,.35,1) both; }
 @media (prefers-reduced-motion: reduce) {
   .world-cat-illustration.is-walking,
   .world-cat-illustration.is-playing,
   .world-cat-illustration.is-pawing,
   .world-cat-illustration.is-sniffing,
-  .world-cat-illustration.is-eating { animation: none; }
+  .world-cat-illustration.is-eating,
+  .world-cat-illustration.is-idle,
+  .world-cat-illustration.is-resting,
+  .world-cat-illustration.is-jumping,
+  .world-cat-illustration.is-landing { animation: none; }
 }
-@keyframes isometric-cat-walk {
-  0%, 100% { transform: translateY(0) rotate(0) scaleY(1); }
-  25% { transform: translateY(-1px) rotate(-.7deg) scaleY(1.008); }
-  50% { transform: translateY(-2px) rotate(0) scaleY(1.015); }
-  75% { transform: translateY(-1px) rotate(.7deg) scaleY(1.008); }
+@keyframes painted-cat-walk {
+  0%, 100% { transform: translateY(1px) rotate(-1.1deg) scale(.97, .98); }
+  24% { transform: translateY(-2px) rotate(.7deg) scale(1.01, 1.025); }
+  50% { transform: translateY(-3px) rotate(1deg) scale(1.025, .97); }
+  76% { transform: translateY(-1px) rotate(-.6deg) scale(.99, 1.02); }
 }
-@keyframes isometric-cat-play { to { transform: translateY(-5px) rotate(-4deg) scale(1.03); } }
-@keyframes isometric-cat-paw { to { transform: translateY(-1px) rotate(-1deg) scale(1.01); } }
-@keyframes isometric-cat-sniff { to { transform: translateY(1px) rotate(1deg) scaleY(.98); } }
-@keyframes isometric-cat-eat { to { transform: rotate(3deg) translateY(1px); } }
+@keyframes painted-cat-jump {
+  0%, 100% { transform: translateY(0) scale(.95, 1.04) rotate(-2deg); }
+  50% { transform: translateY(-4px) scale(1.02, 1.08) rotate(2deg); }
+}
+@keyframes painted-cat-breathe {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  38% { transform: translateY(-1px) scale(1.012, 1.018); }
+  68% { transform: translateY(-1.5px) scale(1.018, 1.012); }
+}
+@keyframes painted-cat-paw {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  28% { transform: translateY(-2px) rotate(-2deg) scale(1.025, .98); }
+  55% { transform: translateY(1px) rotate(2deg) scale(.98, 1.015); }
+  78% { transform: translateY(-1px) rotate(-1deg) scale(1.01, .99); }
+}
+@keyframes painted-cat-sniff {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  35% { transform: translateY(1px) rotate(1.5deg) scale(1.015, .985); }
+  62% { transform: translateY(2px) rotate(2deg) scale(1.02, .98); }
+}
+@keyframes painted-cat-eat {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  35% { transform: translateY(1px) rotate(2deg) scale(1.01, .985); }
+  70% { transform: translateY(-.5px) rotate(-1deg) scale(.99, 1.01); }
+}
+@keyframes painted-cat-land {
+  0% { transform: translateY(-2px) scale(1.05, 1.1); }
+  48% { transform: translateY(2px) scale(1.08, .84); }
+  76% { transform: translateY(-1px) scale(.98, 1.04); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
 .world-destinations { position: absolute; inset: 0; pointer-events: none; }
 .world-destinations button { position: absolute; top: 0; left: 0; width: 29px; height: 29px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .world-destinations button:focus-visible { background: #fff1b080; outline-offset: 0; }

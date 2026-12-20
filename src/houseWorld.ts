@@ -39,6 +39,7 @@ type Actor = ReturnType<typeof makeCat> & {
   label: HTMLButtonElement; art: HTMLSpanElement; figure: HTMLSpanElement; illustration: HTMLSpanElement; room?: AreaId;
   id: CatId; appearance: CatId; path: Point[]; target?: MotionTarget; jump?: Jump; perch?: Point; needsRoute: boolean;
   genes: CatGenes; profile: MotionProfile; velocity: Velocity; decisionAt: number; giveUpAt: number;
+  gaitDistance: number; landingUntil: number;
   crossed: boolean; usingItem?: FurnitureId; usingFeature?: HouseFeatureId; randomSeed: number;
   modelRequested: boolean;
   modelRoot?: T.Group; mixer?: T.AnimationMixer; modelActions?: { idle?: T.AnimationAction; walk?: T.AnimationAction };
@@ -327,6 +328,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     hitArea.receiveShadow = false;
     scene.add(new T.Group().add(cat.root));
     const actor: Actor = { ...cat, id, appearance, label, art, figure, illustration, path: [], needsRoute: true, genes, profile: profileForCat(id, genes), modelRequested: false,
+      gaitDistance: 0, landingUntil: 0,
       velocity: { x: 0, z: 0 }, decisionAt: 0, giveUpAt: 0, crossed: false,
       randomSeed: Math.floor(Math.random() * 0xffffffff) || 1 };
     return actor;
@@ -471,7 +473,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       position.lerpVectors(jump.from, jump.to, p);
       position.y += jump.arc * 4 * p * (1 - p);
       moving = jump.arc === 0;
-      if (p === 1) actor.jump = undefined;
+      if (p === 1) {
+        actor.jump = undefined;
+        actor.landingUntil = time + .2;
+      }
     } else if (actor.needsRoute) {
       if (actor.perch) {
         const stepOff = nearestFloor(actor.perch, obstacles);
@@ -559,6 +564,11 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         : kind === 'eat' || kind === 'drink' ? 'eat' : undefined
       : undefined;
     const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
+    const speed = Math.hypot(actor.velocity.x, actor.velocity.z);
+    actor.gaitDistance += (moving ? Math.max(.28, speed) : actor.jump ? .72 : 0) * dt;
+    actor.illustration.classList.toggle('is-idle', pose === 'sit' && !using);
+    actor.illustration.classList.toggle('is-jumping', !!actor.jump && actor.jump.arc > 0);
+    actor.illustration.classList.toggle('is-landing', time < actor.landingUntil);
     if (actor.modelRoot?.visible) {
       const action = pose === 'walk' ? actor.modelActions?.walk : actor.modelActions?.idle;
       if (actor.mixer && action && actor.modelPose !== pose) {
@@ -582,7 +592,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.art.dataset.walkFrame = '';
     }
     if (pose === 'walk' && !reduce.matches) {
-      const frameIndex = Math.floor(time * 8 + actor.id.length * .37) % 4;
+      const frameIndex = Math.floor(actor.gaitDistance * 5.4 + actor.id.length * .37) % 4;
       if (actor.art.dataset.walkFrame !== String(frameIndex)) {
         actor.art.dataset.walkFrame = String(frameIndex);
         Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, 'walk', frameIndex));
@@ -699,11 +709,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const labelX = (projected.x + 1) * width / 2;
       const catY = (1 - projected.y) * height / 2;
       let labelY: number;
-      // At overview scale use the painted silhouettes. Keep individual poses for
-      // actions absent from the models, even when the camera moves in close.
-      const largeEnough = height / extent >= 46;
-      const pose = actor.art.dataset.pose;
-      const useModel = largeEnough && (pose === 'sit' || pose === 'walk');
+      // Keep the map cats as painted 2D silhouettes while their 3D models are paused.
+      const useModel = false;
       if (useModel && !outside && !actor.modelRequested) {
         actor.modelRequested = true;
         loadCatModel(actor.appearance, actor);
