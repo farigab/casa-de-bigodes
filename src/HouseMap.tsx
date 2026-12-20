@@ -17,7 +17,7 @@ type Props = {
   assistant?: ReactNode;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
-  onFeatureVisit?: (id: HouseFeatureId) => void;
+  onFeatureVisit?: (id: HouseFeatureId, cat?: CatId) => void;
   onDecorate?: () => void;
   onZoom: Dispatch<SetStateAction<number>>;
 };

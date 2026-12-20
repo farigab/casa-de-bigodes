@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { createRoot } from 'react-dom/client';
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import {
-  cats, catIds, furniture, furnitureIds, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
+  cats, catGenes, catIds, furniture, furnitureIds, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
@@ -32,6 +32,15 @@ import { MiniGamesPage } from './MiniGamesPage.tsx';
 import { LitterPage } from './LitterPage.tsx';
 import { albumArt } from './albumArt.ts';
 import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
+
+function explorationWish(game: GameState) {
+  const property = currentProperty(game);
+  const feature = propertyMemoryFeatures.find(id => game.propertyMemories?.[property]?.[id] === undefined);
+  if (!feature || game.residents.length === 0) return undefined;
+  const gene = feature === 'flowerbed' ? 'curiosity' : 'playfulness';
+  const cat = [...game.residents].sort((a, b) => catGenes[b][gene] - catGenes[a][gene])[0];
+  return { property, feature, cat };
+}
 
 type UnlockKind = 'achievement' | 'album' | 'place';
 type UnlockNoticeItem = { kinds: UnlockKind[]; title: string };
@@ -1534,11 +1543,11 @@ function App() {
     else inspect(choice);
   }
 
-  async function recordFeatureVisit(feature: HouseFeatureId) {
+  async function recordFeatureVisit(feature: HouseFeatureId, cat?: CatId) {
     const property = currentProperty(game);
     if (game.propertyMemories?.[property]?.[feature] !== undefined) return;
-    if (await dispatch({ type: 'visit-feature', property, feature })) {
-      setFeedback({ at: Date.now(), text: `${properties[property][feature]} entrou no álbum de lugares.` });
+    if (await dispatch({ type: 'visit-feature', property, feature, cat })) {
+      setFeedback({ at: Date.now(), text: `${properties[property][feature]} entrou no álbum. +12 moedas pela descoberta!` });
     }
   }
 
@@ -1763,6 +1772,19 @@ function App() {
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">
+              {explorationWish(game) && (() => {
+                const wish = explorationWish(game)!;
+                return <section className="exploration-wish" aria-label="Pedido de exploração">
+                  <div className="exploration-wish-mark" aria-hidden="true">✦</div>
+                  <div className="exploration-wish-copy">
+                    <strong>Um pedido de {catName(game, wish.cat)}</strong>
+                    <span>Quer conhecer {properties[wish.property][wish.feature].toLowerCase()}.</span>
+                  </div>
+                  <button type="button" onClick={() => setFurnitureRequest({ feature: wish.feature, cat: wish.cat, nonce: Date.now() })}>
+                    Ajudar <span aria-hidden="true">→</span>
+                  </button>
+                </section>;
+              })()}
               <details className="home-notebook" open={notebookExpanded} onToggle={event => setNotebookExpanded(event.currentTarget.open)}>
                 <summary className="home-notebook-toggle"><span>✦ Caderno de conquistas</span>
                   <small>{gameAchievements(game).filter(item => item.complete).length} de {gameAchievements(game).length}</small>

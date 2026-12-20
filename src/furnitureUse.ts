@@ -4,7 +4,7 @@ import { passable } from './houseNavigation.ts';
 
 type UseKind = 'rest' | 'climb' | 'play' | 'sniff' | 'drink' | 'eat' | 'tunnel';
 export type FurnitureRequest = { cat: CatId; item: FurnitureId };
-export type FeatureRequest = { feature: HouseFeatureId; nonce: number };
+export type FeatureRequest = { feature: HouseFeatureId; nonce: number; cat?: CatId };
 export type HouseRequest = FurnitureRequest | FeatureRequest;
 
 const useByItem = {

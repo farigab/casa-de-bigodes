@@ -83,7 +83,7 @@ export type CareAction = { type: 'care'; cat: CatId } & (
   | { activity: 'explore'; item: FurnitureId }
 );
 export type GameAction =
-  | { type: 'visit-feature'; property: PropertyId; feature: HouseFeatureId }
+  | { type: 'visit-feature'; property: PropertyId; feature: HouseFeatureId; cat?: CatId }
   | { type: 'buy-property'; id: PropertyId }
   | { type: 'move-home'; id: PropertyId }
   | { type: 'buy'; item: FurnitureId }
@@ -607,8 +607,10 @@ export function applyAction(state: GameState, action: GameAction, now = state.pr
     const { property, feature } = action;
     const memories = state.propertyMemories?.[property];
     if (property !== currentProperty(state) || !state.residents.length
-      || !propertyMemoryFeatures.includes(feature) || memories?.[feature] !== undefined) return state;
-    return { ...state, propertyMemories: { ...state.propertyMemories, [property]: { ...memories, [feature]: now } } };
+      || !propertyMemoryFeatures.includes(feature) || memories?.[feature] !== undefined
+      || (action.cat !== undefined && !state.residents.includes(action.cat))) return state;
+    return { ...state, coins: state.coins + 12,
+      propertyMemories: { ...state.propertyMemories, [property]: { ...memories, [feature]: now } } };
   }
   if (action.type === 'buy-property' || action.type === 'move-home') {
     const { id } = action;

@@ -2512,6 +2512,33 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
   width: 100%; max-width: none; padding: 0; border: 0; border-radius: 0;
   background: transparent; box-shadow: none;
 }
+.exploration-wish {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #c9cba9;
+  border-radius: 17px 20px 16px 19px;
+  color: var(--green);
+  background: linear-gradient(125deg, #f8f1dc 0%, #edf0df 100%);
+  box-shadow: 0 3px 10px var(--paper-shadow), inset 0 0 0 1px #fff9e780;
+}
+.exploration-wish-mark {
+  display: grid; width: 28px; height: 28px; place-items: center;
+  border-radius: 50%; color: #98753e; background: #efe1ba; font-size: 17px;
+}
+.exploration-wish-copy { display: grid; gap: 2px; min-width: 0; }
+.exploration-wish-copy strong { font: 600 13px/1.2 Karla, sans-serif; }
+.exploration-wish-copy span { overflow: hidden; color: var(--muted); font: 500 12px/1.25 Karla, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.exploration-wish button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 10px;
+  border: 1px solid #365343; border-radius: 999px; color: #fff8e7; background: #304a3b;
+  font: 600 12px/1 Karla, sans-serif; cursor: pointer;
+}
+.exploration-wish button:hover { background: #45644f; }
+.exploration-wish button:focus-visible { outline: 2px solid #a98248; outline-offset: 2px; }
 .app--exploring .main--home { --intro-width: clamp(248px, 25vw, 318px); }
 .app--exploring .home-summary h1 { font-size: clamp(23px, 2.35vw, 36px); }
 .app--exploring .home-summary > p { margin-top: 12px; }

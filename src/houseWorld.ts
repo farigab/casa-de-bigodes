@@ -30,7 +30,7 @@ export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: Furniture
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
-  selected: FurnitureId | null; request: HouseRequest | null; onFeatureVisit?: (id: HouseFeatureId) => void };
+  selected: FurnitureId | null; request: HouseRequest | null; onFeatureVisit?: (id: HouseFeatureId, cat?: CatId) => void };
 
 type HouseVisit = FurnitureVisit & { feature?: HouseFeatureId };
 type MotionTarget = { ground: Point; visit?: HouseVisit; requested?: boolean };
@@ -405,7 +405,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   function invite(request: HouseRequest, game: GameState) {
     if ('feature' in request) {
-      const candidates = Array.from(actors.values()).flatMap(actor => {
+      const candidates = Array.from(actors.values()).filter(actor => !request.cat || actor.id === request.cat).flatMap(actor => {
         const visit = closestFeatureVisit(actor, request.feature);
         return visit ? [{ actor, visit, distance: distance(actor.perch ?? actor.root.position, visit.ground) }] : [];
       }).sort((a, b) => a.distance - b.distance);
@@ -516,7 +516,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const startedVisit = feature && feature !== actor.usingFeature;
     actor.usingFeature = feature;
     if (feature && startedVisit && !preview && options?.game.propertyMemories?.[property]?.[feature] === undefined) {
-      options?.onFeatureVisit?.(feature);
+      options?.onFeatureVisit?.(feature, actor.id);
     }
     if (using && !landing && !visit.exit) {
       const heading = Math.atan2(visit.focus.x - position.x, visit.focus.z - position.z);
