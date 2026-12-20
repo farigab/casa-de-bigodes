@@ -7,7 +7,7 @@ import {
   type CatId, type FurnitureId, type SlotId, type VisitorId,
 } from './catalog.ts';
 import {
-  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, personalizeCatNames, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, restoreGame, visitorUnlockSteps,
+  activityFor, affectionProgress, CARE_REWARD, careWait, catAppearance, catName, litterTemperament, personalizeCatNames, catWellbeing, countAlbumScenes, countPropertyMemories, findItem, gameAchievements, houseProgress, knownFavorites, memoryFor, residentLimit, restoreGame, visitorUnlockSteps,
   type CareAction, type GameState, type Recap,
 } from './game.ts';
 import { useGame } from './useGame.ts';
@@ -30,6 +30,8 @@ import { useAuth } from './useAuth.ts';
 import './styles.css';
 import { MiniGamesPage } from './MiniGamesPage.tsx';
 import { LitterPage } from './LitterPage.tsx';
+import { KittenPortrait } from './KittenPortrait.tsx';
+import { litterPortraits } from './kittenArt.ts';
 import { albumArt } from './albumArt.ts';
 import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
 
@@ -549,6 +551,10 @@ function Album({ game }: { game: GameState }) {
   const albumIds = sceneIds;
   const entries = albumIds.filter(id => game.album[id] !== undefined)
     .sort((a, b) => game.album[b]! - game.album[a]!);
+  const adoptionMemories = game.litters.flatMap(litter => litterPortraits(litter)
+    .filter(({ kitten }) => kitten.adoptedAt !== undefined)
+    .map(({ kitten, art }) => ({ litter, kitten, art })))
+    .sort((a, b) => (b.kitten.adoptedAt ?? 0) - (a.kitten.adoptedAt ?? 0));
 
   const cards = [...entries, ...albumIds.filter(id => game.album[id] === undefined)].map(id => {
       const found = game.album[id] !== undefined;
@@ -575,6 +581,21 @@ function Album({ game }: { game: GameState }) {
     {cards.length > visible && <details className="more-content"><summary>Mais cenas do álbum</summary>
       <div className="album-grid">{cards.slice(visible)}</div>
     </details>}
+    {adoptionMemories.length > 0 && <section className="litter-album" aria-labelledby="litter-album-title">
+      <div className="collection-heading"><h2 id="litter-album-title">Um novo lar para cada focinho</h2>
+        <p>{adoptionMemories.length} lembranças de adoção</p></div>
+      <div className="album-grid">{adoptionMemories.map(({ litter, kitten, art }) => {
+        const temperament = litterTemperament(kitten);
+        return <article className="litter-album-card" key={kitten.id}>
+          <KittenPortrait art={art} name={kitten.name} stage="adult" />
+          <div><p className="litter-eyebrow">{temperament?.name ?? 'Adoção'}</p><h3>{kitten.name}</h3>
+            <p>{temperament?.story ?? 'As patinhas seguiram para uma nova família.'}</p>
+            <p>Filhote de {catName(game, litter.parents[0])} e {catName(game, litter.parents[1])}.</p>
+            {kitten.adoptedAt && <time dateTime={new Date(kitten.adoptedAt).toISOString()}>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' }).format(kitten.adoptedAt)}</time>}
+          </div>
+        </article>;
+      })}</div>
+    </section>}
   </>;
 }
 

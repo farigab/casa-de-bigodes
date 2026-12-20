@@ -3161,10 +3161,18 @@ dialog.coin-gift {
   content: "";
   background: radial-gradient(ellipse, #57463136, transparent 70%);
 }
-.kitten-portrait--newborn { transform: scale(.78); }
-.kitten-portrait--kitten { transform: scale(.86); }
-.kitten-portrait--juvenile { transform: scale(.93); }
+.kitten-portrait--newborn { transform: scale(.68); }
+.kitten-portrait--kitten { transform: scale(.79); }
+.kitten-portrait--juvenile { transform: scale(.9); }
 .kitten-card-copy { display: grid; align-content: start; gap: 10px; padding: 16px; }
+.kitten-stage-copy { margin: 0; color: var(--muted); font-size: 14px; }
+.kitten-growth { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.kitten-growth li { display: grid; justify-items: center; gap: 4px; color: #8b8878; font-size: 10px; }
+.kitten-growth i { width: 100%; height: 5px; border-radius: 99px; background: #e5dfd0; }
+.kitten-growth [data-done="true"] i { background: #8a9a77; }
+.kitten-growth [data-current="true"] { color: #425b43; font-weight: 700; }
+.kitten-temperament { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.kitten-temperament strong { color: var(--green); }
 .kitten-eyebrow { margin: 0; color: #7b896c; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .kitten-card-copy h3 { margin: -7px 0 0; color: var(--green); font: 400 23px var(--serif); }
 .kitten-card-copy > p:not(.kitten-eyebrow) { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
@@ -3183,17 +3191,35 @@ dialog.coin-gift {
 .kitten-home-button { min-height: 48px; }
 .litter-history { margin-top: 22px; border-top: 1px solid #e4dece; }
 .litter-history > summary { min-height: 52px; padding: 14px 2px; color: #506247; font: 400 19px var(--serif); cursor: pointer; }
+.litter-history-groups { display: grid; gap: 18px; }
+.litter-history-group { display: grid; gap: 10px; }
+.litter-history-group > header { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e3ddcf; border-radius: 14px; background: #f7f5eb; }
+.litter-history-group > header p { margin: 0 0 3px; color: #78866b; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.litter-history-group > header h3 { color: var(--green); font: 400 19px/1.2 var(--serif); }
+.litter-history-group > header time { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .kitten-memory { display: flex; min-height: 88px; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #e3ddcf; border-radius: 15px; background: #fffefa; }
 .kitten-memory .kitten-portrait { width: 72px; flex: 0 0 72px; }
 .kitten-memory > div { display: grid; gap: 3px; }
 .kitten-memory strong { color: var(--green); font: 400 18px var(--serif); }
 .kitten-memory span { color: var(--muted); font-size: 13px; }
+.litter-album { margin-top: 24px; }
+.litter-album .collection-heading { margin: 26px 0 18px; }
+.litter-album .collection-heading h2 { color: var(--green); font: 400 25px/1.2 var(--serif); }
+.litter-album-card { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 14px; min-width: 0; padding: 14px; border: 1px solid #e3ddcf; border-radius: 18px 15px 19px 16px; background: #fffefa; }
+.litter-album-card > .kitten-portrait { width: 110px; }
+.litter-album-card > div { display: grid; gap: 5px; }
+.litter-album-card h3 { color: var(--green); font: 400 21px/1.2 var(--serif); }
+.litter-album-card > div > p:not(.litter-eyebrow) { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.litter-album-card time { color: #758269; font-size: 12px; }
 @media (max-width: 560px) {
   .litter-parents { grid-template-columns: 1fr; gap: 9px; }
   .litter-parents > span { justify-self: center; padding: 0; }
   .kitten-name-form { align-items: stretch; flex-direction: column; }
   .kitten-name-form .button { width: 100%; }
   .litter-current-heading { align-items: start; flex-direction: column; }
+  .litter-history-group > header { align-items: start; flex-direction: column; }
+  .litter-album-card { grid-template-columns: 78px minmax(0, 1fr); gap: 9px; padding: 10px; }
+  .litter-album-card > .kitten-portrait { width: 78px; }
 }
 @media (prefers-reduced-motion: reduce) { .kitten-portrait { transition: none; } }
 .unlock-notice {

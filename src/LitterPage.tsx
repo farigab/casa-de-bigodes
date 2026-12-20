@@ -1,14 +1,19 @@
 import { useState, type FormEvent } from 'react';
-import { catName, litterReadyForHome, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
+import { catName, litterReadyForHome, litterTemperament, litterUnlockRequirements, type GameAction, type GameState, type KittenCare, type LitterKitten } from './game.ts';
 import type { CatId } from './catalog.ts';
 import { KittenPortrait, type KittenStage } from './KittenPortrait.tsx';
 import { litterPortraits, type KittenArt } from './kittenArt.ts';
 
 const careOptions: Array<{ id: KittenCare; label: string; description: string }> = [
-  { id: 'warm', label: 'Aconchegar', description: 'Um ninho quentinho' },
-  { id: 'feed', label: 'Alimentar', description: 'Uma refeição pequena' },
-  { id: 'play', label: 'Brincar', description: 'Uma descoberta no tapete' },
+  { id: 'warm', label: 'Aconchegar', description: 'O primeiro cuidado revela um jeitinho acolhedor' },
+  { id: 'feed', label: 'Alimentar', description: 'O primeiro cuidado desperta curiosidade' },
+  { id: 'play', label: 'Brincar', description: 'O primeiro cuidado revela um aventureiro' },
 ];
+const growthStages: Array<{ id: KittenStage; label: string }> = [
+  { id: 'newborn', label: 'Nasceu' }, { id: 'kitten', label: 'Filhote' },
+  { id: 'juvenile', label: 'Jovem' }, { id: 'adult', label: 'Pronto' },
+];
+const litterDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium' });
 
 function KittenCard({ kitten, art, onAction, litterId }: {
   kitten: LitterKitten; art: KittenArt; litterId: string; onAction: (action: GameAction) => Promise<unknown>;
@@ -19,14 +24,14 @@ function KittenCard({ kitten, art, onAction, litterId }: {
     if (draft.trim() && draft.trim() !== kitten.name) void onAction({ type: 'litter-name', litter: litterId, kitten: kitten.id, name: draft.trim() });
   }
   const ready = litterReadyForHome(kitten);
-  const stage: KittenStage = (['newborn', 'kitten', 'juvenile', 'adult'] as const)[Math.min(kitten.care.length, 3)];
-  const growthName: Record<KittenStage, string> = { newborn: 'Recém-nascido', kitten: 'Filhote', juvenile: 'Jovem', adult: 'Adulto' };
+  const stage = growthStages[Math.min(kitten.care.length, growthStages.length - 1)];
+  const temperament = litterTemperament(kitten);
   return <article className={`kitten-card${kitten.adoptedAt ? ' kitten-card--adopted' : ''}`}>
-    <div className="kitten-art"><KittenPortrait art={art} name={kitten.name} stage={stage} /></div>
+    <div className="kitten-art"><KittenPortrait art={art} name={kitten.name} stage={stage.id} /></div>
     <div className="kitten-card-copy">
       {kitten.adoptedAt ? <>
-        <p className="kitten-eyebrow">Já encontrou uma família</p><h3>{kitten.name}</h3>
-        <p>As patinhas seguiram para um novo lar. Você recebeu 8 moedas pelo cuidado.</p>
+        <p className="kitten-eyebrow">Foi para uma família · {litterDate.format(kitten.adoptedAt)}</p><h3>{kitten.name}</h3>
+        <p>{temperament?.story ?? 'As patinhas seguiram para um novo lar.'} Você recebeu 8 moedas pelo cuidado.</p>
       </> : <>
         <p className="kitten-eyebrow">Um pequeno morador temporário</p>
         <form className="kitten-name-form" onSubmit={saveName}>
@@ -34,14 +39,25 @@ function KittenCard({ kitten, art, onAction, litterId }: {
           <input id={`name-${kitten.id}`} value={draft} maxLength={20} onChange={event => setDraft(event.currentTarget.value)} />
           <button className="button button--quiet" type="submit" disabled={!draft.trim() || draft.trim() === kitten.name}>Salvar nome</button>
         </form>
-        <p>{ready ? 'Cresceu e está pronto para conhecer sua família.' : `${growthName[stage]} · Cuidados: ${kitten.care.length} de 3`}</p>
+        <p className="kitten-stage-copy">{ready ? 'Cresceu e está pronto para conhecer sua família.' : `${stage.label} · ${kitten.care.length} de 3 cuidados`}</p>
+        <ol className="kitten-growth" aria-label={`Crescimento de ${kitten.name}`} role="progressbar"
+          aria-valuemin={0} aria-valuemax={3} aria-valuenow={kitten.care.length}
+          aria-valuetext={`${stage.label}, ${kitten.care.length} de 3 cuidados`}>
+          {growthStages.map((milestone, index) => <li key={milestone.id} data-done={index <= kitten.care.length} data-current={index === kitten.care.length}>
+            <i aria-hidden="true" /><span>{milestone.label}</span>
+          </li>)}
+        </ol>
+        <p className="kitten-temperament" role="status">{temperament
+          ? <>Jeito de ser: <strong>{temperament.name}</strong> · {temperament.story}</>
+          : 'O primeiro cuidado vai revelar o jeitinho deste filhote.'}</p>
         <div className="kitten-care-list" aria-label={`Cuidados de ${kitten.name}`}>
           {careOptions.map(option => {
             const done = kitten.care.includes(option.id);
+            const description = done ? 'Cuidado concluído' : temperament ? 'Ajuda no crescimento' : option.description;
             return <button key={option.id} type="button" className="kitten-care" data-done={done}
               aria-pressed={done} disabled={done}
               onClick={() => void onAction({ type: 'litter-care', litter: litterId, kitten: kitten.id, care: option.id })}>
-              <span aria-hidden="true">{done ? '✓' : '·'}</span><span><strong>{option.label}</strong><small>{option.description}</small></span>
+              <span aria-hidden="true">{done ? '✓' : '·'}</span><span><strong>{option.label}</strong><small>{description}</small></span>
             </button>;
           })}
         </div>
@@ -104,9 +120,21 @@ export function LitterPage({ game, onAction }: {
 
     {completed.length > 0 && <details className="litter-history">
       <summary>Ninhadas que passaram por aqui · {completed.length}</summary>
-      <div className="kitten-grid">{completed.flatMap(litterPortraits).map(({ kitten, art }) =>
-        <article key={kitten.id} className="kitten-memory"><KittenPortrait art={art} name={kitten.name} stage="adult" />
-          <div><strong>{kitten.name}</strong><span>Encontrou uma família</span></div></article>)}</div>
+      <div className="litter-history-groups">{completed.map(litter => {
+        const portraits = litterPortraits(litter);
+        const number = game.litters.findIndex(candidate => candidate.id === litter.id) + 1;
+        return <section className="litter-history-group" key={litter.id}>
+          <header><div><p>Ninhada {number}</p><h3>{catName(game, litter.parents[0])} e {catName(game, litter.parents[1])}</h3></div>
+            <time dateTime={new Date(litter.completedAt ?? litter.createdAt).toISOString()}>{litterDate.format(litter.completedAt ?? litter.createdAt)}</time></header>
+          <div className="kitten-grid">{portraits.map(({ kitten, art }) => {
+            const temperament = litterTemperament(kitten);
+            return <article key={kitten.id} className="kitten-memory">
+              <KittenPortrait art={art} name={kitten.name} stage="adult" />
+              <div><strong>{kitten.name}</strong><span>{temperament?.name ?? 'Encontrou uma família'} · adotado em {litterDate.format(kitten.adoptedAt ?? litter.completedAt ?? litter.createdAt)}</span></div>
+            </article>;
+          })}</div>
+        </section>;
+      })}</div>
     </details>}
   </div>;
 }

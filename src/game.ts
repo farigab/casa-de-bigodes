@@ -230,6 +230,15 @@ export function litterReadyForHome(kitten: LitterKitten) {
   return (['warm', 'feed', 'play'] as KittenCare[]).every(care => kitten.care.includes(care)) && !kitten.adoptedAt;
 }
 
+export function litterTemperament(kitten: LitterKitten) {
+  switch (kitten.care[0]) {
+    case 'warm': return { name: 'Acolhedor', story: 'O primeiro aconchego ensinou a confiar e a procurar colo.' };
+    case 'feed': return { name: 'Curioso', story: 'A primeira refeição despertou vontade de farejar cada cantinho.' };
+    case 'play': return { name: 'Aventureiro', story: 'A primeira brincadeira transformou cada novidade em descoberta.' };
+    default: return undefined;
+  }
+}
+
 export function catAppearance(state: GameState, cat: CatId): CatId {
   return state.customLooks[cat] ?? cat;
 }
@@ -463,7 +472,7 @@ export function activityFor(cat: CatId, layout: Layout, cycle: number, energy = 
   }
 
   const toy = findItem(layout, 'toy');
-  if (toy && cycle % (mood >= 75 ? 2 : 3) === 0) {
+  if (toy && cycle % (mood >= 90 ? 2 : 3) === 0) {
     if (cat === 'canela' || cat === 'nina' || cat === 'moka' || cat === 'salem') return { slot: toy, label: 'Brincando com penas', scene: 'play', kind: 'play' };
     if (cat === 'pingo') return { slot: toy, label: 'Perseguindo as penas', scene: 'chase', kind: 'play' };
   }
