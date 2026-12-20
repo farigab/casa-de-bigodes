@@ -948,23 +948,39 @@ function RecapDialog({ recap, game, onCat, onClose }: { recap: Recap; game: Game
   const minutes = Math.floor(recap.elapsedMs / 60_000);
   const time = minutes < 1 ? 'Menos de 1 minuto' : minutes < 60 ? `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`
     : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+  const activeCats = catIds.filter(id => (recap.gains[id] ?? 0) > 0);
   return <dialog ref={ref} className="recap" aria-labelledby="recap-title" onCancel={event => { event.preventDefault(); onClose(); }}>
-    <h2 id="recap-title">Enquanto você estava fora</h2>
-    <p className="recap-time">{time} de casa tranquila.</p>
-    <p className="recap-coins"><span className="coin"><Icon name="paw" /></span><strong>+{number.format(recap.coins)}</strong> moedas</p>
-    <div className="recap-values">
-      {catIds.map(id => {
+    <header className="recap-heading">
+      <span className="recap-heading-mark" aria-hidden="true">✦</span>
+      <div><span className="recap-kicker">Um bilhete de volta</span>
+        <h2 id="recap-title">Enquanto você estava fora</h2>
+        <p>O tempo passou devagar, mas a casa continuou viva.</p>
+      </div>
+    </header>
+    <section className="recap-ledger" aria-label="Resumo da casa">
+      <div className="recap-ledger-item recap-ledger-time"><span className="recap-ledger-label">Casa tranquila</span><strong>{time}</strong></div>
+      <div className="recap-ledger-item recap-ledger-coins"><span className="recap-ledger-label">Moedas encontradas</span>
+        <strong><span className="coin"><Icon name="paw" /></span>+{number.format(recap.coins)}</strong></div>
+    </section>
+    {activeCats.length > 0 && <section className="recap-cat-section" aria-labelledby="recap-cats-title">
+      <header className="recap-section-heading"><h3 id="recap-cats-title">Quem aproveitou a calmaria</h3>
+        <span>{activeCats.length} {activeCats.length === 1 ? 'gato' : 'gatos'}</span></header>
+      <div className="recap-values">
+      {activeCats.map(id => {
         const gain = recap.gains[id] ?? 0;
-        return gain > 0 && <button className="recap-cat" type="button" key={id} onClick={() => onCat(id, gain)}>
+        return <button className="recap-cat" type="button" key={id} onClick={() => onCat(id, gain)}>
           <span className="recap-portrait" data-tone={cats[catAppearance(game, id)].color}><Sprite id={catAppearance(game, id)} /></span>
           <span className="recap-cat-text"><strong>{catName(game, id)}</strong><span>{cats[id].attribute}</span></span>
           <strong>+{number.format(gain)}</strong>
         </button>;
       })}
-      {recap.visitors?.map(id => <span key={id}>{catName(game, id)} apareceu na porta.</span>)}
-    </div>
-    {recap.scenes.length > 0 && <ul>{[...new Set(recap.scenes)].map(id => <li key={id}>{scenes[id].title}</li>)}</ul>}
-    <button className="button button--primary" onClick={onClose}>Ver a casa</button>
+      </div>
+    </section>}
+    {(recap.visitors?.length || recap.scenes.length > 0) ? <section className="recap-moments" aria-label="Acontecimentos">
+      {recap.visitors?.map(id => <p key={id}><span aria-hidden="true">🐾</span><strong>{catName(game, id)}</strong> apareceu na porta.</p>)}
+      {recap.scenes.length > 0 && <ul>{[...new Set(recap.scenes)].map(id => <li key={id}>{scenes[id].title}</li>)}</ul>}
+    </section> : null}
+    <button className="button button--primary recap-return" onClick={onClose}>Ver a casa <span aria-hidden="true">→</span></button>
   </dialog>;
 }
 

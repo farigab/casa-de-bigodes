@@ -3438,3 +3438,102 @@ dialog.coin-gift {
   .home-achievements.is-unlocking { border-color: #aa8747; box-shadow: inset 0 0 0 3px #d6be87, 0 6px 20px var(--paper-shadow); }
   .home-achievements.is-unlocking::after { display: none; }
 }
+
+/* Return recap: a compact illustrated page instead of a tall stack of rows. */
+.recap {
+  inset: 50% auto auto 50%;
+  display: block;
+  width: min(800px, calc(100vw - 48px));
+  max-width: none;
+  max-height: min(88svh, 840px);
+  overflow: auto;
+  margin: 0;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid #cbbd98;
+  border-radius: 29px 23px 32px 24px;
+  color: var(--green);
+  background:
+    radial-gradient(ellipse at 6% 0%, #fffdf3 0, transparent 35%),
+    radial-gradient(ellipse at 96% 100%, #e7ead6a6 0, transparent 34%),
+    repeating-linear-gradient(0deg, #b8a57408 0 1px, transparent 1px 5px),
+    var(--paper);
+  box-shadow: inset 0 0 0 5px #fff9e8a6, inset 0 0 0 6px #cbb99048, 0 20px 60px #19271d45;
+  text-align: left;
+  transform: translate(-50%, -50%);
+}
+.recap::backdrop { background: #1c2d268c; backdrop-filter: blur(2px); }
+.recap-heading { display: flex; align-items: flex-start; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid #bca8798c; }
+.recap-heading-mark { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 16px 13px 17px 12px; color: #9b773d; background: #f1e4c8; font-size: 23px; }
+.recap-heading > div { min-width: 0; }
+.recap-kicker { color: #877044; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.recap .recap-heading h2 { margin-top: 3px; color: var(--green); font: 400 clamp(27px, 3.2vw, 38px)/1.08 var(--serif); text-wrap: balance; }
+.recap-heading p { margin: 7px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.recap-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.recap-ledger-item { display: grid; align-content: center; gap: 5px; min-height: 76px; padding: 11px 15px; border: 1px solid #d6cfb7; border-radius: 17px 13px 18px 14px; background: #eef0e3; }
+.recap-ledger-coins { background: #f4ead2; }
+.recap-ledger-label { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+.recap-ledger-item > strong { display: flex; align-items: center; gap: 8px; color: var(--green); font: 400 22px/1.1 var(--serif); }
+.recap-ledger-coins > strong { font-size: 30px; }
+.recap-ledger-coins .coin { width: 22px; height: 22px; }
+.recap-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+.recap-section-heading h3 { color: var(--green); font: 400 20px/1.2 var(--serif); }
+.recap-section-heading > span { flex: 0 0 auto; color: var(--muted); font-size: 13px; }
+.recap .recap-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; padding: 0; background: transparent; }
+.recap .recap-cat {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 70px; padding: 8px 10px;
+  border: 1px solid #d5d8c7; border-radius: 17px 14px 18px 13px;
+  color: var(--green); background: linear-gradient(140deg, #f0f2e7, #e8ecd9);
+  text-align: left; transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+.recap .recap-cat:hover { border-color: #99a783; background: #e8edda; transform: translateY(-1px); }
+.recap .recap-portrait { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; overflow: hidden; border-radius: 13px 10px 14px 11px; background: var(--art-surface); }
+.recap .recap-portrait .sprite { width: 46px; }
+.recap .recap-cat-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.recap .recap-cat-text strong { overflow: hidden; color: #35483b; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.recap .recap-cat-text span { color: #65705f; font-size: 12px; }
+.recap .recap-cat > strong { flex: 0 0 auto; margin-left: auto; color: #405541; font-size: 15px; }
+.recap-moments { display: grid; gap: 5px; margin-top: 14px; padding: 11px 13px; border-left: 2px solid #bba779; color: var(--muted); background: #f4efdfb0; }
+.recap-moments p { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: 13px; }
+.recap-moments p > span { color: #a18142; }
+.recap-moments strong { color: var(--green); }
+.recap-moments ul { display: flex; flex-wrap: wrap; gap: 5px 15px; margin: 0; padding: 0; list-style: none; }
+.recap-moments li { position: relative; padding-left: 13px; color: var(--green); font: italic 13px/1.4 var(--serif); }
+.recap-moments li::before { position: absolute; left: 0; color: #9b773d; content: "✦"; }
+.recap .recap-return { position: sticky; bottom: -1px; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; margin-top: 16px; padding-inline: 18px; border-radius: 17px 14px 18px 13px; }
+.recap-return > span { font-size: 20px; }
+@media (max-width: 760px) {
+  .recap {
+    inset: auto 0 0;
+    width: min(100%, 620px);
+    max-height: min(88svh, 900px);
+    margin: 0 auto;
+    padding: 23px 18px max(18px, env(safe-area-inset-bottom));
+    border-radius: 25px 25px 0 0;
+    transform: none;
+  }
+  .recap-heading { gap: 10px; padding-bottom: 13px; }
+  .recap-heading-mark { flex-basis: 38px; width: 38px; height: 38px; }
+  .recap .recap-heading h2 { font-size: clamp(25px, 6vw, 32px); }
+  .recap-heading p { font-size: 13px; }
+  .recap-ledger { gap: 7px; margin: 12px 0 15px; }
+  .recap-ledger-item { min-height: 66px; padding: 8px 10px; }
+  .recap-ledger-label { font-size: 10px; }
+  .recap-ledger-item > strong { font-size: 18px; }
+  .recap-ledger-coins > strong { font-size: 25px; }
+  .recap .recap-values { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .recap .recap-cat { min-height: 62px; gap: 7px; padding: 6px; border-radius: 14px 12px 15px 11px; }
+  .recap .recap-portrait { flex-basis: 42px; width: 42px; height: 42px; border-radius: 11px; }
+  .recap .recap-portrait .sprite { width: 40px; }
+  .recap .recap-cat-text strong { font-size: 13px; }
+  .recap .recap-cat-text span { font-size: 11px; }
+  .recap .recap-cat > strong { font-size: 13px; }
+  .recap .recap-return { min-height: 50px; margin-top: 12px; }
+}
+@media (max-width: 390px) {
+  .recap { padding-inline: 14px; }
+  .recap .recap-values { grid-template-columns: minmax(0, 1fr); }
+  .recap .recap-cat { min-height: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recap .recap-cat { transition: none; }
+}
