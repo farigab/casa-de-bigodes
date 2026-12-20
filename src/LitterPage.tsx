@@ -114,13 +114,13 @@ export function LitterPage({ game, onAction }: {
       </div>
       <div className="litter-countdown">
         <span>Chegada da ninhada</span>
-        <strong>{`${String(Math.floor(remaining / 60_000)).padStart(2, '0')}:${String(Math.floor((remaining % 60_000) / 1_000)).padStart(2, '0')}`}</strong>
+        <strong>{`${String(Math.floor(remaining / 3_600_000)).padStart(2, '0')}:${String(Math.floor((remaining % 3_600_000) / 60_000)).padStart(2, '0')}:${String(Math.floor((remaining % 60_000) / 1_000)).padStart(2, '0')}`}</strong>
         <progress max={LITTER_GESTATION_MS} value={Math.max(0, Math.min(LITTER_GESTATION_MS, LITTER_GESTATION_MS - remaining))}
           aria-label="Tempo de gestação" />
       </div>
     </section> : !active ? <section className="litter-start paper-panel">
       <h2>Quem vai receber os pequenos?</h2>
-      <p>Escolha dois moradores com laços de confiança. A aparência de cada filhote combina características dos dois. A gestação leva cinco minutos; durante esse tempo, os pais descansam no ninho.</p>
+      <p>Escolha dois moradores com laços de confiança. A aparência de cada filhote combina características dos dois. A gestação leva uma hora; durante esse tempo, os pais descansam no ninho.</p>
       <div className="litter-parents">
         <label>Primeiro gato<select value={first} onChange={event => setFirst(event.currentTarget.value as CatId)}>
           {parents.map(id => <option key={id} value={id}>{catName(game, id)}</option>)}

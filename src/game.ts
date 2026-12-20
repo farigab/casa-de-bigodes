@@ -27,7 +27,7 @@ export type KittenPattern = 'tabby' | 'points' | 'solid' | 'patches' | 'rosettes
 export type KittenAppearance = { coat: string; accent: string; pattern: KittenPattern; eyes: string; seed: number };
 export type LitterKitten = { id: string; name: string; appearance: KittenAppearance; care: KittenCare[]; adoptedAt?: number };
 export type Litter = { id: string; parents: [CatId, CatId]; createdAt: number; readyAt?: number; kittens: LitterKitten[]; completedAt?: number };
-export const LITTER_GESTATION_MS = 5 * CYCLE_MS;
+export const LITTER_GESTATION_MS = 60 * CYCLE_MS;
 export const cafeMenu: Record<CafeMenuId, { name: string; steps: readonly string[]; basePrice: number; icon: string }> = {
   latte: { name: 'Latte de mel', steps: ['Moer os grãos', 'Preparar espresso', 'Espumar o leite'], basePrice: 14, icon: '☕' },
   tea: { name: 'Chá de ervas', steps: ['Aquecer a água', 'Infundir as ervas', 'Servir na xícara'], basePrice: 10, icon: '🍵' },
