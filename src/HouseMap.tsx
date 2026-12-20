@@ -11,7 +11,7 @@ import type { MapPick, createHouseWorld } from './houseWorld.ts';
 import { dayPhaseAt } from './worldTime.ts';
 
 type Props = {
-  preview?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
+  preview?: boolean; showAreas?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: HouseRequest | null;
   now?: number;
   assistant?: ReactNode;
@@ -37,7 +37,7 @@ export function HouseClock({ now }: { now: number }) {
   </div>;
 }
 
-export function HouseMap({ preview = false, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
+export function HouseMap({ preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
   const property = currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
@@ -144,12 +144,12 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
   }, [mode, onZoom]);
 
   return <>
-    <div className="world-toolbar">
-      <div className="world-areas" role="group" aria-label="Áreas da casa">
+    {(showAreas || !preview) && <div className="world-toolbar">
+      {showAreas && <div className="world-areas" role="group" aria-label="Áreas da casa">
         <button type="button" aria-pressed={view === 'all'} onClick={() => onView('all')}>Casa toda</button>
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
-      </div>
+      </div>}
       {!preview && !editing && onDecorate && <div className="world-toolbar-tools">
         {assistant && <span className="world-toolbar-mei">{assistant}</span>}
         <button type="button" className="world-decorate" onClick={onDecorate}>
@@ -160,7 +160,7 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
         </button>
       </div>}
       {!preview && now !== undefined && <HouseClock now={now} />}
-    </div>
+    </div>}
     <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
       <ChristmasGarden />
