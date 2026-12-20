@@ -26,10 +26,10 @@ test('cada pintura, ícone e modelo em uso tem entrada própria no inventário',
   assert.deepEqual([...actual].sort(), [...documented].sort(), 'Confira os arquivos ativos e os estudos em MAPA-ARTES-2D.md');
 });
 
-test('cada vídeo de música tem uma capa própria cadastrada', () => {
-  const videos = files('public/bgm').filter(name => name.endsWith('.mp4')).map(name => '/bgm/' + name);
-  assert.deepEqual(backgroundTracks.map(track => track.src).sort(), videos.sort());
-  assert.equal(new Set(backgroundTracks.map(track => track.cover)).size, videos.length);
+test('cada faixa de música tem uma capa própria cadastrada', () => {
+  const tracks = files('public/bgm').filter(name => /\.mp[34]$/i.test(name)).map(name => '/bgm/' + name);
+  assert.deepEqual(backgroundTracks.map(track => track.src).sort(), tracks.sort());
+  assert.equal(new Set(backgroundTracks.map(track => track.cover)).size, tracks.length);
   for (const track of backgroundTracks) assert.ok(existsSync(new URL(track.cover)), track.title);
 });
 

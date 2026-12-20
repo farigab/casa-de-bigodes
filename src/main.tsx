@@ -164,14 +164,14 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
         {modes.map(({ id, label }) => <button type="button" key={id} aria-pressed={mode === id} onClick={() => audio.setMode(id)}>{label}</button>)}
       </div>
       <div className="sound-now-playing" aria-live="polite">
-        <button type="button" className="sound-cover" onClick={() => setShowVideo(value => !value)}
+        {audio.currentTrack.src.endsWith('.mp4') ? <button type="button" className="sound-cover" onClick={() => setShowVideo(value => !value)}
           aria-label={`${showVideo ? 'Ver capa' : 'Ver vídeo'} de ${audio.currentTrack.title}`}>
           {showVideo
             ? <video ref={videoRef} key={audio.currentTrack.src} src={audio.currentTrack.src}
                 poster={audio.currentTrack.cover} muted loop playsInline aria-hidden="true" />
             : <img src={audio.currentTrack.cover} alt="" />}
           <span>{showVideo ? 'Ver capa' : 'Ver vídeo'}</span>
-        </button>
+        </button> : <div className="sound-cover"><img src={audio.currentTrack.cover} alt="" /></div>}
         <div>
           <small>{music ? 'Tocando agora' : 'Faixa selecionada'}</small>
           <div className="sound-track-marquee is-moving" aria-label={audio.currentTrack.title}>

@@ -478,3 +478,5 @@ A antiga folha do catálogo, `legado/catalogo.webp`, recebeu uma segunda passage
 ## Presente de moedas
 
 Referência visual em src/assets/album/bond.webp. Aquarela tradicional translúcida em papel, horizontal 16:9. O mesmo gato ruivo de olhos fechados encosta a bochecha numa caixa verde-sálvia com laço rosa antigo, cheia de moedas douradas com patinhas. Algumas moedas no peitoril de madeira, flores brancas e luz suave. Sem pessoas ou letras. Manter orelhas e moedas na região central.
+
+As 18 capas adicionais de Som da casa vieram de uma prancha de seis colunas e três linhas. A geração pediu aquarela translúcida em papel cru, contornos sépia interrompidos e um motivo felino central por faixa. Os motivos aparecem em ordem de leitura no inventário, de Afternoon on the Branch a Woven Willow Paths. Cada célula perdeu quatro pixels de margem por lado antes da exportação em WebP de 360 × 360 px.

@@ -9,7 +9,7 @@ Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.tes
 | Conjunto | Arquivo de controle | Verificação |
 | --- | --- | --- |
 | [Paisagens](src/assets/paisagens/) | [landscapes.ts](src/landscapes.ts) e [MAPAS.md](MAPAS.md) | Compare com [vale.webp](src/assets/vale.webp). Mantenha uma pintura por propriedade. Confira partida, loja, janelas com vista e capa musical. |
-| [Retratos](src/assets/retratos.webp) e poses | [catArt.ts](src/catArt.ts) e [Art.tsx](src/Art.tsx) | Confira a ordem de `catSpriteCell`, a linha das patas e a transparência sobre claro, escuro e mancha de papel. Confira cada passo e ação no recorte correspondente. |
+| [Retratos](src/assets/retratos.webp), [filhotes](src/assets/filhotes.webp) e poses | [catArt.ts](src/catArt.ts) e [Art.tsx](src/Art.tsx) | Confira a ordem de `catSpriteCell`, a linha das patas e a transparência sobre claro, escuro e mancha de papel. Confira cada passo e ação no recorte correspondente. |
 | [Móveis](src/assets/furniture-watercolor.png) | [furnitureArt.ts](src/furnitureArt.ts) | Preserve a correspondência de `furnitureCell` com o objeto. Confira o móvel no catálogo e na planta. |
 | [Álbum](src/assets/album/) | [catalog.ts](src/catalog.ts), [albumArt.ts](src/albumArt.ts) e [main.tsx](src/main.tsx) | Mantenha um WebP por `SceneId`. Associe cada cena pelo identificador, mesmo quando o álbum ordenar as lembranças por data. Confira cartão, ampliação e estado bloqueado. |
 | Conquistas e vinhetas | [achievementArt.ts](src/achievementArt.ts), [main.tsx](src/main.tsx) e [styles.css](src/styles.css) | Confira os sete pares no caderno e no carrossel da casa. Abra as sete vinhetas dos lugares. |
@@ -31,7 +31,7 @@ Ao substituir uma folha, confira as coordenadas de todas as células e a margem 
 | `src/assets/conquistas/*.webp` | Sete objetos guardados e sete conquistas reveladas, 1.074 × 716 px por imagem | Cada `AchievementId` tem duas pinturas. As lembranças bloqueadas também usam os objetos. |
 | `src/assets/conquistas/lugares/*.webp` | Sete vinhetas de 3:1 | Cada `PropertyId` mostra uma vista das duas atrações. A imagem integral serve ao cartão e à ampliação. |
 | `src/assets/jogos/*.webp` | Cinco capas e uma sala de espera | Imagens 3:2 independentes com foco legível nas miniaturas. |
-| `src/assets/musica/*.webp` | Quatro faixas gerais e seis exclusivas | Capas quadradas sem texto, com um motivo central por faixa. |
+| `src/assets/musica/*.webp` | Cinco faixas gerais e 23 exclusivas | Capas quadradas sem texto, com um motivo central por faixa. |
 | [Presente](src/assets/presente.webp) | Moedas recebidas | 880 × 495 px, com o rosto de Canela, o laço e a caixa inteira no diálogo. |
 | `src/assets/wallet-coin.svg` | Moeda do saldo | Usa os tokens de ouro, borda e textura de pigmento. Adequado a ícone simples em SVG. |
 | [Amanhecer](src/assets/clock/dawn.svg) · [Sol](src/assets/clock/sun.svg) · [Anoitecer](src/assets/clock/dusk.svg) · [Noite](src/assets/clock/night.svg) | Ícones de período do dia | Lavagens, ruído e cores suaves traduzem bem o estado sem depender só da cor. |
@@ -66,6 +66,24 @@ Cada faixa em [music.ts](src/music.ts) tem uma capa quadrada de 360 × 360 px vi
 | [Sun Over the Cobblestones](src/assets/musica/padaria.webp) | Vila dos Bigodes | Cesta de pães |
 | [Orchids Under Glass](src/assets/musica/orquidea.webp) | Estufa das Orquídeas | Orquídea rosada |
 | [Warmth Behind Glass](src/assets/musica/chale.webp) | Chalé da Neve | Janela na neve |
+| [Afternoon on the Branch](src/assets/musica/afternoon-on-the-branch.webp) | Refúgio na Árvore | Gato no galho |
+| [Gold Tones at Twilight](src/assets/musica/gold-tones-at-twilight.webp) | Vila dos Bigodes | Janela ao entardecer |
+| [Koi Beneath the Moon](src/assets/musica/koi-beneath-the-moon.webp) | Jardim da Lua | Carpas ao luar |
+| [Light Through Glass and Leaves](src/assets/musica/light-through-glass-and-leaves.webp) | Estufa das Orquídeas | Folhas iluminadas |
+| [Morning in the Chalet](src/assets/musica/morning-in-the-chalet.webp) | Chalé da Neve | Janela do chalé |
+| [Morning in the Greenhouse](src/assets/musica/morning-in-the-greenhouse.webp) | Estufa das Orquídeas | Lavanda na estufa |
+| [Petals On Still Water](src/assets/musica/petals-on-still-water.webp) | Jardim da Lua | Pata sobre o lago |
+| [Petals Under Glass](src/assets/musica/petals-under-glass.webp) | Estufa das Orquídeas | Rosa sob a redoma |
+| [Soft Paws on Velvet Snow](src/assets/musica/soft-paws-on-velvet-snow.webp) | Chalé da Neve | Patas brancas no veludo |
+| [Sunlight on the Branch](src/assets/musica/sunlight-on-the-branch.webp) | Refúgio na Árvore | Galho ao sol |
+| [Sunlight Through the Leaves](src/assets/musica/sunlight-through-the-leaves.webp) | Refúgio na Árvore | Luz na floresta |
+| [Sunlight Through the Greenhouse](src/assets/musica/sunlight-through-the-greenhouse.webp) | Estufa das Orquídeas | Samambaias na estufa |
+| [The Quiet Shared Secret](src/assets/musica/the-quiet-shared-secret.webp) | Geral | Dois gatos encostando a testa |
+| [Tide Pools and Whiskers](src/assets/musica/tide-pools-and-whiskers.webp) | Ilha das Patinhas | Poça de maré |
+| [Warm Breath on Glass](src/assets/musica/warm-breath-on-glass.webp) | Chalé da Neve | Vidro embaçado |
+| [Where the Snow Settles](src/assets/musica/where-the-snow-settles.webp) | Chalé da Neve | Pinheiro nevado |
+| [Wooden Bridges Golden Hours](src/assets/musica/wooden-bridges-golden-hours.webp) | Vila dos Bigodes | Ponte de madeira |
+| [Woven Willow Paths](src/assets/musica/woven-willow-paths.webp) | Jardim da Lua | Túnel de salgueiros |
 
 ### Lembranças
 
