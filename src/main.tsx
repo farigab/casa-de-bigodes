@@ -1653,6 +1653,7 @@ function App() {
       style={atHome ? { ...landscapeStyle(currentProperty(game)), '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
       {atHome && <ChristmasGarden timestamp={now} />}
       <header className="header">
+        {showClockInHeader && <span className="header-time-accent" aria-hidden="true" />}
         <div className="header-inner">
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {
             if (decorating) toggleEditing();
