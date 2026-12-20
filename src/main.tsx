@@ -1088,13 +1088,8 @@ function AuthDialog({ open, required, auth, cloudError, onClose }: {
 function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; user: Account | null; onLogin: () => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [code, setCode] = useState('');
-  const [friends, setFriends] = useState<string[]>(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem('casa-de-bigodes:friends') ?? '[]');
-      return Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string') : [];
-    }
-    catch { return []; }
-  });
+  const [friends, setFriends] = useState<Array<{ id: string; displayName: string }>>([]);
+  const [friendsOwnerId, setFriendsOwnerId] = useState('');
   const [house, setHouse] = useState<SocialHouse | null>(null);
   const [visits, setVisits] = useState<SocialVisit[]>([]);
   const [busy, setBusy] = useState(false);
@@ -1115,8 +1110,24 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
     return () => { active = false; };
   }, [open, user]);
   useEffect(() => {
-    try { localStorage.setItem('casa-de-bigodes:friends', JSON.stringify(friends)); } catch { /* The list can stay in memory for this session. */ }
-  }, [friends]);
+    if (!user) { setFriends([]); setFriendsOwnerId(''); return; }
+    const key = `casa-de-bigodes:friends:${user.id}`;
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? (localStorage.getItem('casa-de-bigodes:friends') ?? '[]'));
+      const entries = Array.isArray(saved) ? saved : [];
+      setFriends(entries.flatMap(item => {
+        if (typeof item === 'string') return [{ id: item, displayName: '' }];
+        if (item && typeof item === 'object' && 'id' in item && typeof item.id === 'string')
+          return [{ id: item.id, displayName: 'displayName' in item && typeof item.displayName === 'string' ? item.displayName : '' }];
+        return [];
+      }));
+      setFriendsOwnerId(user.id);
+    } catch { setFriends([]); setFriendsOwnerId(user.id); }
+  }, [user]);
+  useEffect(() => {
+    if (!user || friendsOwnerId !== user.id) return;
+    try { localStorage.setItem(`casa-de-bigodes:friends:${user.id}`, JSON.stringify(friends)); } catch { /* A lista pode ficar na memória nesta sessão. */ }
+  }, [friends, friendsOwnerId, user]);
 
   async function openHouse(id: string) {
     setBusy(true); setError(''); setNotice(''); setHouse(null);
@@ -1124,13 +1135,24 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
       const result = await api.socialHouse(id.trim());
       if (!restoreGame(result.state)) throw new Error('Esta casa ainda não está pronta para visitas.');
       setHouse(result); setCode(id.trim()); setZoom(1);
-      setFriends(current => current.includes(id.trim()) ? current : [...current, id.trim()]);
+      setFriends(current => current.some(friend => friend.id.toLowerCase() === result.owner.id.toLowerCase())
+        ? current.map(friend => friend.id.toLowerCase() === result.owner.id.toLowerCase()
+          ? { ...friend, displayName: result.owner.displayName || friend.displayName } : friend)
+        : [...current, { id: result.owner.id, displayName: result.owner.displayName }]);
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Não foi possível abrir esta casa.'); }
     finally { setBusy(false); }
   }
   async function submitCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (code.trim()) await openHouse(code);
+    const id = code.trim();
+    if (!id) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      setError('Confira o código de visita: ele deve ter 36 caracteres.'); setNotice(''); return;
+    }
+    if (id.toLowerCase() === user?.id.toLowerCase()) {
+      setError('Esse é o seu código. Use o código de um amigo para visitar outra casa.'); setNotice(''); return;
+    }
+    await openHouse(id);
   }
   async function leaveSnack(cat: CatId) {
     if (!house || !remoteGame) return;
@@ -1161,8 +1183,16 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
         <div><input id="friend-code" value={code} onChange={event => setCode(event.currentTarget.value)} placeholder="Cole o código de visita" autoComplete="off" />
           <button className="button button--primary" type="submit" disabled={busy || !code.trim()}>{busy ? 'Abrindo…' : 'Visitar'}</button></div>
       </form>
-      {friends.length > 0 && <div className="friend-shortcuts" aria-label="Casas visitadas">{friends.map(id => <button key={id} type="button" onClick={() => void openHouse(id)} disabled={busy}>
-        {house?.owner.id === id ? house.owner.displayName || 'Casa do amigo' : `Casa · ${id.slice(0, 8)}`} <span aria-hidden="true">→</span></button>)}</div>}
+      <section className="friend-list" aria-labelledby="friend-list-title">
+        <header><h3 id="friend-list-title">Seus amigos</h3><span>{friends.length}</span></header>
+        {friends.length ? <ul>{friends.map(friend => <li key={friend.id}>
+          <span className="friend-list-avatar" aria-hidden="true">🐾</span>
+          <span className="friend-list-name"><strong>{friend.displayName || 'Amigo da casa'}</strong><small>Amigo desde uma visita</small></span>
+          <button type="button" className="button button--quiet" onClick={() => void openHouse(friend.id)} disabled={busy}>Visitar</button>
+          <button type="button" className="friend-remove" aria-label={`Remover ${friend.displayName || 'amigo'} da lista`} disabled={busy}
+            onClick={() => { setFriends(current => current.filter(item => item.id !== friend.id)); if (house?.owner.id === friend.id) setHouse(null); }}>×</button>
+        </li>)}</ul> : <p>A lista começa quando você visitar a primeira casa com um código de amigo.</p>}
+      </section>
       {error && <p className="friends-error" role="alert">{error}</p>}
       {notice && <p className="friends-notice" role="status" aria-live="polite">{notice}</p>}
       {house && remoteGame && <section className="friend-house" aria-label={`Casa de ${house.owner.displayName || 'seu amigo'}`}>
