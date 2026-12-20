@@ -1203,7 +1203,18 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
   max-width: 100%; border: 0; padding: 0; color: var(--muted); background: none; text-decoration: underline; text-underline-offset: .1em;
 }
 .home-summary > p { margin-top: 18px; color: var(--muted); font-size: 16px; line-height: 1.55; }
-.home-summary > .home-request-status { margin: 8px 0 0; color: #506c47; font-size: 13px; line-height: 1.4; }
+.home-summary > .home-request-status {
+  box-sizing: border-box;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--green);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .home-achievements {
   position: relative; overflow: hidden; padding: 17px;
   border: 1px solid #bba779; border-radius: 23px 31px 20px 29px / 21px 28px 17px 32px;
