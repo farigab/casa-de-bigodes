@@ -18,7 +18,9 @@ function inside(point: Point, { plan = homePlan }: Floor) {
   return Math.abs(point.x) <= plan.halfWidth - .26 && Math.abs(point.z) <= plan.halfDepth - .26;
 }
 
-export const catBodyRadius = .22;
+// Painted sprites are wider than the old 3D cat meshes. Keep navigation and
+// cat-to-cat separation aligned with the visible 2D body footprint.
+export const catBodyRadius = .48;
 
 export function houseObstacles(layout: Layout, plan: FloorPlan = homePlan) {
   const obstacles = [...plan.obstacles, ...Object.values(plan.features).map(feature => ({

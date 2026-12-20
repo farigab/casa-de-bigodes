@@ -51,7 +51,7 @@ export type FurnitureVisit = {
 };
 
 export function furnitureVisits(item: FurnitureId, slot: Slot, obstacles: readonly Obstacle[]): FurnitureVisit[] {
-  const interactionGap = .42;
+  const interactionGap = .7;
   const [width, depth] = dimensions[item];
   const focus = { x: slot.x, z: slot.z };
   const sides = [

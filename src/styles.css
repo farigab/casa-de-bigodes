@@ -1249,7 +1249,7 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .world-cat-label:is(.is-hovered, :enabled:hover, :focus-visible) { color: var(--paper); background: var(--green); box-shadow: 0 0 0 2px #fff1b0; }
 .world-cat-label.is-using:not(.is-hovered) { color: #304427; background: #f0f4d9; box-shadow: 0 0 0 1px #c1ce9e; }
 .world-stage:not(.world-stage--editing) .world-cat-art { pointer-events: auto; cursor: pointer; }
-.world-cat-art { position: absolute; top: 0; left: 0; width: 54px; height: 54px; padding: 0; background: transparent; }
+.world-cat-art { position: absolute; top: 0; left: 0; width: 54px; height: 54px; padding: 0; background: transparent; transition: width 180ms ease, height 180ms ease; }
 .world-cat-figure { display: block; width: 100%; height: 100%; transform-origin: center; transition: filter .18s ease; }
 .world-cat-illustration { display: block; width: 100%; height: 100%; background-repeat: no-repeat; transform-origin: 50% 88%; backface-visibility: hidden; }
 .world-cat-illustration.is-walking { animation: painted-cat-walk .48s ease-in-out infinite; will-change: transform; }

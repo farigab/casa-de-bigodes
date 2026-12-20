@@ -19,7 +19,7 @@ import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
 import { estatePlan } from './estatePlans.ts';
-import { areaIds, homePlan, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
+import { areaIds, dimensions, homePlan, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseStyle, type CatPose } from './catArt.ts';
@@ -365,7 +365,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const item = property === 'island' || (property === 'moon' && featureId === 'flowerbed') ? 'toy'
       : featureId === 'pond' && property !== 'moon' ? 'water' : 'grass';
     const center = { x: feature.x, z: feature.z };
-    const gap = .42;
+    const gap = .7;
     const visits: HouseVisit[] = [
       { item, feature: featureId, focus: center, ground: { x: center.x, z: center.z + feature.depth / 2 + gap } },
       { item, feature: featureId, focus: center, ground: { x: center.x, z: center.z - feature.depth / 2 - gap } },
@@ -704,7 +704,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         actor.room = room;
         onRoom(actor.id, room);
       }
-      projected.set(x, y + .22, z).project(camera);
+      const artAnchorHeight = actor.perch ? .08 : .22;
+      projected.set(x, y + artAnchorHeight, z).project(camera);
       const outside = Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || Math.abs(projected.z) > 1;
       const labelX = (projected.x + 1) * width / 2;
       const catY = (1 - projected.y) * height / 2;
@@ -721,7 +722,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         projected.set(x, y + 1.22, z).project(camera);
         labelY = (1 - projected.y) * height / 2;
       } else {
-        const artSize = clamp(1.53 * height / extent, width < 500 ? 38 : 45, 115);
+        const baseArtSize = clamp(1.53 * height / extent, width < 500 ? 38 : 45, 115);
+        const usedObjectSize = actor.usingItem ? Math.max(dimensions[actor.usingItem][0], dimensions[actor.usingItem][1]) : 1.58;
+        const objectFit = actor.usingItem ? clamp(usedObjectSize / 1.58, .72, .9) : 1;
+        const artSize = baseArtSize * objectFit;
         actor.art.style.width = `${artSize}px`;
         actor.art.style.height = `${artSize}px`;
         labelY = catY - artSize * .87;
