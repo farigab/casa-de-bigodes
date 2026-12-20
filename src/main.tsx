@@ -1,3 +1,4 @@
+import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
@@ -1491,6 +1492,7 @@ function App() {
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
       data-phase={day.phase} data-property={atHome ? currentProperty(game) : undefined}
       style={atHome ? { ...landscapeStyle(currentProperty(game)), '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
+      {atHome && <ChristmasGarden timestamp={now} />}
       <header className="header">
         <div className="header-inner">
           {(!atHome || decorating) && <button type="button" className="back-home" onClick={() => {

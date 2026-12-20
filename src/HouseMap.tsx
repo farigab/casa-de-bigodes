@@ -1,3 +1,4 @@
+import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
 import { Sprite } from './Art.tsx';
@@ -161,6 +162,7 @@ export function HouseMap({ preview = false, game, view, zoom, editing, selected,
     </div>
     <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
+      <ChristmasGarden />
       {mode === 'loading' && <p className="world-loading" role="status">Montando a casa…</p>}
       {mode === 'plan' && <div className="world-plan" aria-label="Planta interativa da casa">
         {visibleAreas.map(area => <section key={area}>
