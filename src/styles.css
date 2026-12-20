@@ -2919,7 +2919,6 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
 .friend-house > header p { margin-top: 3px; color: var(--muted); font-size: 13px; }
 .friend-house-map { overflow: hidden; border: 1px solid #d0c5a7; border-radius: 18px 14px 19px 15px; background: #e6e7d7; }
 .friend-house-map .world-toolbar { padding: 8px; }
-.friend-house-map .world-areas button { pointer-events: none; }
 .friend-house-map .world-stage { height: clamp(220px, 35vw, 340px); }
 .friend-house-map .world-zoom { right: 8px; bottom: 8px; }
 .friend-house-map .world-zoom button { width: 42px; height: 42px; }

@@ -1129,6 +1129,7 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState<HouseView>('all');
   const remoteGame = house ? restoreGame(house.state) : null;
 
   useEffect(() => {
@@ -1167,7 +1168,7 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
     try {
       const result = await api.socialHouse(id.trim());
       if (!restoreGame(result.state)) throw new Error('Esta casa ainda não está pronta para visitas.');
-      setHouse(result); setCode(id.trim()); setZoom(1);
+      setHouse(result); setCode(id.trim()); setZoom(1); setView('all');
       setFriends(current => current.some(friend => friend.id.toLowerCase() === result.owner.id.toLowerCase())
         ? current.map(friend => friend.id.toLowerCase() === result.owner.id.toLowerCase()
           ? { ...friend, displayName: result.owner.displayName || friend.displayName } : friend)
@@ -1231,8 +1232,8 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
       {house && remoteGame && <section className="friend-house" aria-label={`Casa de ${house.owner.displayName || 'seu amigo'}`}>
         <header><div><h3>Casa de {house.owner.displayName || 'seu amigo'}</h3><p>{remoteGame.residents.length} {remoteGame.residents.length === 1 ? 'gato' : 'gatos'} por aqui</p></div>
           <button type="button" className="text-button" onClick={() => setHouse(null)}>Fechar casa</button></header>
-        <div className="friend-house-map"><HouseMap key={house.owner.id} preview game={remoteGame} view="all" zoom={zoom} editing={false} selected={null} request={null}
-          onView={() => {}} onPick={() => {}} onRoom={ignoreHouseRoom} onZoom={setZoom} /></div>
+        <div className="friend-house-map"><HouseMap key={house.owner.id} preview game={remoteGame} view={view} zoom={zoom} editing={false} selected={null} request={null}
+          onView={setView} onPick={() => {}} onRoom={ignoreHouseRoom} onZoom={setZoom} /></div>
         <div className="friend-treats"><h4>Deixar um petisco</h4><p>Escolha um gato. Dá para presentear esta casa uma vez por dia.</p>
           {remoteGame.residents.length ? <div>{remoteGame.residents.map(cat => <button key={cat} type="button" disabled={!house.canSnack || busy} onClick={() => void leaveSnack(cat)}>
             <span className="friend-cat-portrait" data-tone={cats[catAppearance(remoteGame, cat)].color}><Sprite id={catAppearance(remoteGame, cat)} /></span>
