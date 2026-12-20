@@ -620,13 +620,16 @@ function AchievementShelf({ game }: { game: GameState }) {
   </details>;
 }
 
-function HomeAchievementCarousel({ game, onOpen }: { game: GameState; onOpen: () => void }) {
+function HomeAchievementCarousel({ game, onOpen, spotlightId, spotlightToken }: {
+  game: GameState; onOpen: () => void; spotlightId?: string; spotlightToken?: number;
+}) {
   const achievements = gameAchievements(game);
   const completed = achievements.filter(item => item.complete);
   const upcoming = achievements.filter(item => !item.complete).sort((a, b) =>
     b.progress / b.goal - a.progress / a.goal || (a.goal - a.progress) - (b.goal - b.progress));
   const slides = [...completed, ...upcoming];
   const [activeId, setActiveId] = useState<string | null>(null);
+  useEffect(() => { if (spotlightId) setActiveId(spotlightId); }, [spotlightId]);
   const current = slides.find(item => item.id === activeId)
     ?? upcoming[0] ?? completed[0];
   const currentIndex = current ? slides.indexOf(current) : 0;
@@ -639,7 +642,8 @@ function HomeAchievementCarousel({ game, onOpen }: { game: GameState; onOpen: ()
   if (!current) return null;
   const percentage = Math.round(current.progress / current.goal * 100);
 
-  return <section className="home-achievements" aria-label="Conquistas">
+  return <section className={`home-achievements${spotlightToken ? ' is-unlocking' : ''}`} aria-label="Conquistas"
+    data-unlock={spotlightToken || undefined}>
     <div className="home-achievements-heading">
       <span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <small>{completed.length} de {achievements.length}</small>
@@ -1246,8 +1250,10 @@ function App() {
   const [welcome, setWelcome] = useState(false);
   const [accountOpen, setAccountOpen] = useState(() => new URLSearchParams(window.location.search).has('reset'));
   const [friendsOpen, setFriendsOpen] = useState(false);
+  const [notebookExpanded, setNotebookExpanded] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
   const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: UnlockNoticeItem[] } | null>(null);
+  const [achievementSpotlight, setAchievementSpotlight] = useState<{ id: string; token: number } | null>(null);
   const progress = houseProgress(game);
   const day = dayPhaseAt(now);
   const seenLevel = useRef(progress.level);
@@ -1258,6 +1264,15 @@ function App() {
   } | null>(null);
   const unlockTrackingReady = useRef(false);
   const unlockNoticeSerial = useRef(0);
+  const achievementSpotlightSerial = useRef(0);
+
+  useEffect(() => {
+    const compact = window.matchMedia('(max-width: 760px)');
+    const sync = () => setNotebookExpanded(!compact.matches);
+    sync();
+    compact.addEventListener('change', sync);
+    return () => compact.removeEventListener('change', sync);
+  }, []);
   const previousCloudStatus = useRef(cloudStatus);
   const remaining = progress.next ? progress.next - progress.points : 0;
   const sceneTotal = progress.next ? progress.next - progress.start : sceneIds.length;
@@ -1330,6 +1345,10 @@ function App() {
     const newScenes = sceneIds.filter(id => current.album.has(id) && !previous.album.has(id));
     const newPlaces = [...current.places].filter(id => !previous.places.has(id));
     const newAchievements = gameAchievements(game).filter(item => item.complete && !previous.achievements.has(item.id));
+    if (newAchievements.length) {
+      achievementSpotlightSerial.current += 1;
+      setAchievementSpotlight({ id: newAchievements[0].id, token: achievementSpotlightSerial.current });
+    }
     const events: Array<{ kind: UnlockKind; title: string }> = [
       ...newScenes.map(id => ({ kind: 'album' as const, title: scenes[id].title })),
       ...newPlaces.map(key => {
@@ -1365,6 +1384,12 @@ function App() {
     const timeout = window.setTimeout(() => setUnlockNotice(null), 6000);
     return () => window.clearTimeout(timeout);
   }, [unlockNotice]);
+
+  useEffect(() => {
+    if (!achievementSpotlight) return;
+    const timeout = window.setTimeout(() => setAchievementSpotlight(null), 1500);
+    return () => window.clearTimeout(timeout);
+  }, [achievementSpotlight]);
 
   useEffect(() => {
     if (!furnitureRequest) return;
@@ -1701,13 +1726,20 @@ function App() {
         {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}
         {atHome ? <>
           <div className="home-layout">
-            {!inScene && !decorating && <div className="home-summary">
-              <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')} />
-              {furnitureRequest && feedback && <p className="home-request-status" role="status">{feedback.text}</p>}
-              <button type="button" className="home-residents-link" onClick={() => changeTab('cats')}>
-                <Icon name="paw" /><span>Quem mora aqui</span><small>{game.residents.length} gatos</small>
-              </button>
-            </div>}
+            {exploring && <aside className="home-left-rail" aria-label="Menu da casa">
+              <nav className="home-nav" aria-label="Navegação da casa">
+                <button type="button" aria-current="page" onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
+                <button type="button" onClick={() => setFriendsOpen(true)}><Icon name="paw" />Visitas</button>
+                <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
+                <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
+                <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
+                <button type="button" className="nav-games" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
+              </nav>
+              {waiting && <button className="door-prompt" onClick={() => inspect({ kind: 'cat', id: waiting })}>
+                <span className="door-portrait"><Sprite id={waiting} /></span>
+                <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
+              </button>}
+            </aside>}
             <section className="world-panel" id="room" aria-label="Mapa da casa">
               <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
@@ -1716,6 +1748,21 @@ function App() {
                 onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit}
                 onDecorate={toggleEditing} />
             </section>
+            {!inScene && !decorating && <div className="home-summary">
+              <details className="home-notebook" open={notebookExpanded} onToggle={event => setNotebookExpanded(event.currentTarget.open)}>
+                <summary className="home-notebook-toggle"><span>✦ Caderno de conquistas</span>
+                  <small>{gameAchievements(game).filter(item => item.complete).length} de {gameAchievements(game).length}</small>
+                  <span className="home-notebook-chevron" aria-hidden="true">⌄</span></summary>
+                <div className="home-notebook-content">
+                  <HomeAchievementCarousel game={game} onOpen={() => changeTab('album')}
+                    spotlightId={achievementSpotlight?.id} spotlightToken={achievementSpotlight?.token} />
+                  {furnitureRequest && feedback && <p className="home-request-status" role="status">{feedback.text}</p>}
+                </div>
+              </details>
+              <button type="button" className="home-residents-link" onClick={() => changeTab('cats')}>
+                <Icon name="paw" /><span>Quem mora aqui</span><small>{game.residents.length} gatos</small>
+              </button>
+            </div>}
             {panel && <HomeContextPanel inspection={panel} game={game} now={now} feedback={playId ? '' : feedback?.text ?? ''}
               skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={openPlay}
               onAlbum={() => changeTab('album')} onCare={action => void care(action, true)} onAdopt={adopt} />}
@@ -1742,20 +1789,7 @@ function App() {
               {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
               {selected && <button className="text-button" onClick={() => { setSelected(null); setStatus(''); }}>Cancelar seleção</button>}
             </div>}
-          </section> : !inScene ? <div className="home-bottom">
-            {waiting && <button className="door-prompt" onClick={() => inspect({ kind: 'cat', id: waiting })}>
-              <span className="door-portrait"><Sprite id={waiting} /></span>
-              <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
-            </button>}
-            <nav className="home-nav" aria-label="Navegação da casa">
-              <button type="button" aria-current={view === 'all' ? 'page' : undefined} onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
-              <button type="button" onClick={() => setFriendsOpen(true)}><Icon name="paw" />Visitas</button>
-              <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
-              <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
-              <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
-              <button type="button" className="nav-games" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
-            </nav>
-          </div> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
+          </section> : panel?.kind === 'cat' && !visitorOpen && skillGain === undefined && <nav className="cat-switcher" aria-label="Escolher morador">
             {residents.map(id => <button key={id} aria-pressed={panel.id === id} onClick={() => inspect({ kind: 'cat', id })}>{catName(game, id)}</button>)}
           </nav>}
         </> : screen === 'litter' ? <LitterPage game={game} onAction={dispatch} /> : screen === 'properties' ? <PropertyShop game={game} onMove={async (id, buying) => {

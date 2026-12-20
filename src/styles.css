@@ -3216,3 +3216,156 @@ dialog.coin-gift {
   45% { transform: translate(12px, 47cqh); }
   to { transform: translate(-6px, calc(100cqh + 12px)); }
 }
+
+/* The house uses a three-part desktop composition: navigation, map, notebook. */
+@media (min-width: 1101px) {
+  .app--exploring .home-layout {
+    grid-template-columns: 142px minmax(0, 1fr) var(--intro-width);
+    align-items: center;
+    gap: clamp(12px, 1.5vw, 24px);
+  }
+  .app--exploring .home-left-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+  }
+  .app--exploring .home-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    gap: 3px;
+    padding: 7px;
+    border-radius: 22px 18px 24px 19px;
+  }
+  .app--exploring .home-nav button {
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 46px;
+    padding-inline: 11px;
+    border-radius: 14px;
+  }
+  .app--exploring .home-nav svg { display: block; flex: 0 0 18px; width: 18px; height: 18px; }
+  .app--exploring .home-nav .nav-games { margin: 5px 0 0; }
+  .app--exploring .home-nav .nav-games::before {
+    top: -4px; left: 8px; width: calc(100% - 16px); height: 1px;
+    transform: none;
+  }
+  .app--exploring .home-summary { grid-column: 3; grid-row: 1; min-width: 0; }
+  .app--exploring .world-panel { grid-column: 2; grid-row: 1; }
+  .app--exploring .main--home .world-toolbar { display: flex; width: 100%; max-width: 100%; margin: 0 0 8px; justify-content: center; }
+  .app--exploring .home-residents-link { min-height: 48px; gap: 8px; padding-inline: 10px; }
+  .app--exploring .home-residents-link span { font-size: 15px; }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .app--exploring .home-layout { grid-template-columns: 108px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 14px; }
+  .app--exploring .home-left-rail { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; align-self: center; gap: 10px; }
+  .app--exploring .home-nav { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 3px; padding: 6px; border-radius: 20px; }
+  .app--exploring .home-nav button { justify-content: flex-start; min-width: 0; min-height: 44px; padding-inline: 8px; gap: 6px; font-size: 12px; }
+  .app--exploring .home-nav svg { display: block; flex: 0 0 17px; width: 17px; height: 17px; }
+  .app--exploring .home-nav .nav-games { margin: 4px 0 0; }
+  .app--exploring .home-nav .nav-games::before { top: -3px; left: 5px; width: calc(100% - 10px); height: 1px; transform: none; }
+  .app--exploring .world-panel { grid-column: 2; grid-row: 1; }
+  .app--exploring .home-summary { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .app--exploring .main--home .world-toolbar { display: flex; width: 100%; max-width: 100%; margin: 0 0 8px; justify-content: center; }
+  .app--exploring .home-achievements { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .app--exploring .home-achievements-heading { grid-column: 1 / -1; }
+  .app--exploring .home-achievements .home-achievement { grid-column: 1; grid-row: 2; grid-template-columns: minmax(100px, 24%) minmax(0, 1fr); align-items: center; }
+  .app--exploring .home-achievements-footer { grid-column: 2; grid-row: 2; margin: 0; padding: 0; border: 0; }
+  .app--exploring .home-residents-link { width: 170px; min-height: 55px; padding-inline: 10px; }
+}
+
+@media (max-width: 760px) {
+  .app--exploring .home-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; gap: 8px; }
+  .app--exploring .home-left-rail { display: contents; }
+  .app--exploring .home-nav {
+    position: fixed;
+    z-index: 12;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(10px, env(safe-area-inset-left));
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: auto;
+  }
+  .app--exploring .home-left-rail .door-prompt {
+    position: fixed;
+    z-index: 11;
+    right: var(--gutter);
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    left: var(--gutter);
+    width: auto;
+  }
+  .app--exploring .world-panel { grid-column: 1; grid-row: 1; }
+  .app--exploring .home-summary { grid-column: 1; grid-row: 2; width: 100%; max-width: none; margin: 0 0 calc(78px + env(safe-area-inset-bottom)); }
+  .app--exploring .home-achievements { display: block; }
+  .app--exploring .home-residents-link { width: 100%; margin-top: 10px; }
+  .app--exploring .home-achievements .home-achievement { grid-template-columns: minmax(88px, 30%) minmax(0, 1fr); gap: 13px; align-items: center; }
+  .app--exploring .home-notebook-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px 19px 14px 18px;
+    color: var(--green);
+    background: var(--paper);
+    box-shadow: 0 3px 10px var(--paper-shadow);
+    font: 400 17px/1.2 var(--serif);
+    list-style: none;
+    cursor: pointer;
+  }
+  .app--exploring .home-notebook-toggle::-webkit-details-marker { display: none; }
+  .app--exploring .home-notebook-toggle > small { margin-left: auto; color: var(--muted); font: 600 13px Karla, sans-serif; }
+  .app--exploring .home-notebook-chevron { color: #8a7042; font: 600 20px/1 Karla, sans-serif; transition: transform 150ms ease; }
+  .app--exploring .home-notebook[open] .home-notebook-chevron { transform: rotate(180deg); }
+  .app--exploring .home-notebook-content { padding-top: 10px; }
+}
+
+@media (min-width: 761px) {
+  .app--exploring .home-notebook-toggle { display: none; }
+  .app--exploring .home-notebook-content { display: grid; gap: 10px; }
+}
+
+.home-achievements.is-unlocking {
+  position: relative;
+  z-index: 1;
+  border-color: #aa8747;
+  animation: notebook-open 850ms cubic-bezier(.18,.72,.2,1) both;
+}
+.home-achievements.is-unlocking::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(108deg, transparent 22%, #fff8d09c 47%, #d7ba7352 52%, transparent 76%);
+  content: "";
+  pointer-events: none;
+  animation: notebook-page-sweep 900ms ease-out both;
+}
+.home-achievements.is-unlocking .home-achievements-heading i { animation: notebook-star 850ms ease-out both; }
+@keyframes notebook-open {
+  0% { transform: perspective(750px) rotateY(-5deg) scale(.985); box-shadow: inset 0 0 0 4px #fff9e6a8, 0 3px 10px #403a2820; }
+  48% { transform: perspective(750px) rotateY(1.5deg) scale(1.018); box-shadow: inset 0 0 0 4px #fff9e6a8, 0 13px 30px #8a704236; }
+  100% { transform: perspective(750px) rotateY(0) scale(1); box-shadow: inset 0 0 0 4px #fff9e6a8, 0 9px 22px #403a2820; }
+}
+@keyframes notebook-page-sweep {
+  from { opacity: 0; transform: translateX(60%) skewX(-8deg); }
+  38% { opacity: .9; }
+  to { opacity: 0; transform: translateX(-80%) skewX(-8deg); }
+}
+@keyframes notebook-star {
+  0% { color: #87976e; transform: rotate(0) scale(1); }
+  45% { color: #b08a43; transform: rotate(38deg) scale(1.55); }
+  100% { color: #87976e; transform: rotate(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-achievements.is-unlocking,
+  .home-achievements.is-unlocking::after,
+  .home-achievements.is-unlocking .home-achievements-heading i { animation: none; }
+  .home-achievements.is-unlocking { border-color: #aa8747; box-shadow: inset 0 0 0 3px #d6be87, 0 6px 20px var(--paper-shadow); }
+  .home-achievements.is-unlocking::after { display: none; }
+}
