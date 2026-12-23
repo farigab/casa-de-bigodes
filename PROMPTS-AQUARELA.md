@@ -488,3 +488,5 @@ Referência inicial em src/assets/retratos.webp. Preservar os oito gatos em duas
 Para as capas natalinas, usar a luz da pintura do tapete e os retratos natalinos. Pintar seis cenas quadradas em três colunas, sem texto nem moldura. Eclipse com sinos de ouro, Nina na guirlanda, Canela no trenó, Nuvem dormindo ao luar, Pingo entre presentes e Bento junto à lareira. Usar as cinco primeiras em 360 × 360.
 
 Vila de Natal em 2:1. Usar o vale e o Chalé da Neve como referências. Reservar o centro claro para o tabuleiro. Emoldurar a vila alpina ao entardecer com pinheiros nevados, laços de veludo, luzes, lanternas e presentes. Estrela central sobre a serra lilás.
+
+Coleção da Vila de Natal. Pintar oito objetos de gato em aquarela com fundo transparente, em quatro colunas por duas linhas. Poste de bengala doce, almofada bordada, casinha de biscoito, guizo, tigela com biscoitos, trenó, lampião e caixa de presente. Usar vermelho, verde e ouro com bordas de pigmento e margens entre as peças.

@@ -1,3 +1,4 @@
+import { christmasItems, initialDecor, readDecor } from './christmasFurniture.ts';
 import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCats.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -62,4 +63,15 @@ test('a vila mantém luz de noite até o fim do Natal e depois retoma o horário
   }
   const morning = +new Date(2026, 11, 26, 9, 30);
   assert.equal(sceneryTime(morning, christmasActive(morning)), morning);
+});
+
+test('o inventário de Natal só aceita itens da coleção e não repete objetos', () => {
+  assert.equal(christmasItems.length, 8);
+  assert.deepEqual(Object.values(initialDecor.layout).sort(), [...christmasItems].sort());
+  assert.deepEqual(readDecor(JSON.stringify(initialDecor)), initialDecor);
+  assert.deepEqual(readDecor(JSON.stringify({
+    layout: { window: 'rug', left: 'bench', right: 'bench', nowhere: 'toy' },
+    rotations: { bench: 2, rug: 1 },
+  })), { layout: { left: 'bench' }, rotations: { bench: 2 } });
+  assert.deepEqual(readDecor('{"layout":{}}').layout, {});
 });

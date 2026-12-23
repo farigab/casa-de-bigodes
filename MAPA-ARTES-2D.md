@@ -6,6 +6,8 @@ Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.tes
 
 ## Natal de 2026
 
+A coleção temporária usa `src/assets/natal/objetos.webp`, quatro colunas por duas linhas, na ordem de christmasFurniture.ts. Os modelos próprios ficam em christmasModels.ts.
+
 A Vila de Natal usa `src/assets/paisagens/vila-de-natal.webp` (1.774 × 887), uma planta própria em estatePlans.ts e modelos em christmasVillage.ts e estateModels.ts.
 
 Capas das músicas temporárias em Som da casa

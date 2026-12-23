@@ -1,6 +1,8 @@
+import { christmasActive } from './christmasCats.ts';
+import { furnitureInfo, isChristmasItem } from './christmasFurniture.ts';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Sprite } from './Art.tsx';
-import { bondHints, cats, furniture, furnitureIds, scenes, type CatId } from './catalog.ts';
+import { bondHints, cats, furnitureIds, scenes, type CatId } from './catalog.ts';
 import { affectionProgress, careWait, catAppearance, catName, catProgress, findItem, knownFavorites, memoryFor, type CareAction, type GameState } from './game.ts';
 import type { AreaId } from './house.ts';
 import './catPlay.css';
@@ -37,7 +39,7 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
   const name = catName(game, id);
   const bond = affectionProgress(game, id);
   const xp = catProgress(game.attributes[id] ?? 1);
-  const favorites = knownFavorites(game, id);
+  const favorites = knownFavorites(game, id).filter(item => !christmasActive() || isChristmasItem(item));
   const available = furnitureIds.filter(item => findItem(game.layout, item));
   const pageCount = Math.ceil(available.length / objectsPerPage);
   const page = Math.max(0, Math.min(objectPage, pageCount - 1));
@@ -98,7 +100,7 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
             : 'Objetos favoritos rendem moedas extras a partir do nível 3.'}</p>
         </section>
         {favorites.length > 0 && <div className="favorite-list" aria-label="Favoritos revelados">
-          {favorites.map(item => <span key={item}><Sprite id={item} />{furniture[item].name}</span>)}
+          {favorites.map(item => <span key={item}><Sprite id={item} />{furnitureInfo(item).name}</span>)}
         </div>}
         {!bond.next && <button className="button button--quiet memory-button" disabled={memoryRecorded}
           onClick={() => onCare({ type: 'care', cat: id, activity: 'memory' })}>
@@ -134,8 +136,8 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
             return <button key={item} type="button" disabled={wait > 0}
               onClick={() => onCare(favorite ? { type: 'care', cat: id, item, activity: 'practice' }
                 : { type: 'care', cat: id, item, activity: 'explore' })}>
-              <span className="play-object-art" data-tone={furniture[item].color}><Sprite id={item} /></span>
-              <span>{furniture[item].name}{favorite && <small>Favorito</small>}</span>
+              <span className="play-object-art" data-tone={furnitureInfo(item).color}><Sprite id={item} /></span>
+              <span>{furnitureInfo(item).name}{favorite && <small>Favorito</small>}</span>
             </button>;
           })}
         </div>

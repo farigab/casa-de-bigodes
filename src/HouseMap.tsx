@@ -1,9 +1,10 @@
+import { furnitureInfo } from './christmasFurniture.ts';
 import { sceneryTime } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
 import { Sprite } from './Art.tsx';
-import { furniture, type CatId, type FurnitureId } from './catalog.ts';
+import { type CatId, type FurnitureId } from './catalog.ts';
 import type { HouseRequest } from './furnitureUse.ts';
 import { catName, findItem, type GameState } from './game.ts';
 import { areaIds, areas, homePlan, type AreaId, type HouseFeatureId, type HouseView } from './house.ts';
@@ -176,7 +177,7 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
             {plan?.slots.filter(slot => slot.area === area).map(slot => {
               const item = game.layout[slot.id];
               const enabled = preview ? false : editing ? valid.some(candidate => candidate.id === slot.id) : !!item;
-              const label = item ? furniture[item].name : slot.name;
+              const label = item ? furnitureInfo(item).name : slot.name;
               const invited = !editing && item && request && 'item' in request && request.item === item ? catName(game, request.cat) : '';
               return <button type="button" key={slot.id} disabled={!enabled} data-invited={!!invited || undefined}
                 aria-label={`${areas[area].name} · ${slot.name}${item ? ` · ${label}` : ''}${invited ? ` · Convite para ${invited}` : ''}`}

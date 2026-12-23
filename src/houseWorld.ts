@@ -1,9 +1,11 @@
+import { makeChristmasFurniture } from './christmasModels.ts';
+import { furnitureInfo, isChristmasItem } from './christmasFurniture.ts';
 import { christmasActive, sceneryTime } from './christmasCats.ts';
 import * as T from 'three';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
 import { activityFor, catAppearance, catName, catWellbeing, findItem, litterGestating, type GameState } from './game.ts';
-import { catGenes, furniture, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
+import { catGenes, type CatGenes, type CatId, type FurnitureId } from './catalog.ts';
 import { chooseAutonomousIntent } from './catBehavior.ts';
 import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from './catMovement.ts';
 import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
@@ -239,7 +241,10 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       if (!id) continue;
       let model3d = physical.get(id);
       if (!model3d) {
-        model3d = makeFurniture(id, model);
+        if (festive) {
+          if (!isChristmasItem(id)) continue;
+          model3d = makeChristmasFurniture(id, model);
+        } else model3d = makeFurniture(id, model);
         model3d.userData.baseRotationY = model3d.rotation.y;
         model3d.userData.pick = { kind: 'item', id } satisfies MapPick;
         physical.set(id, model3d);
@@ -548,7 +553,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const featureActivity = visit?.feature === 'pond' ? theme.drink
       : visit?.feature === 'flowerbed' ? theme.activity : undefined;
     const label = use ? (featureActivity ?? (kind === 'sniff' && use.kind === 'tunnel' ? 'Farejando o túnel' : use.activity))
-      : visit && destination.requested ? `A caminho · ${visit.feature ? theme[visit.feature] : furniture[visit.item].name}` : '';
+      : visit && destination.requested ? `A caminho · ${visit.feature ? theme[visit.feature] : furnitureInfo(visit.item).name}` : '';
     const name = catName(options?.game, actor.id);
     const compact = actors.size > 1 && width < 700 && scale <= 1.2 && !destination.requested;
     const caption = label && !compact ? `${name} · ${label}` : name;
@@ -850,7 +855,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const site = drag.target && slotById.get(drag.target);
       const other = site && options.game.layout[site.id];
       snapLabel.dataset.swap = String(!!other);
-      snapLabel.textContent = other ? 'Trocar com ' + furniture[other].name : site
+      snapLabel.textContent = other ? 'Trocar com ' + furnitureInfo(other).name : site
         ? areas[site.area].name + ' · ' + site.name : 'Solte para cancelar';
     }
     const item = drag?.active ? drag.item : options.selected;
@@ -868,7 +873,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const button = destinationButtons.get(slot.id)!;
       button.classList.toggle('snap-target', !!active);
       button.classList.toggle('snap-swap', !!active && !!placed);
-      const label = `${areas[slot.area].name} · ${slot.name}${placed ? ` · ${furniture[placed].name}` : ''}`;
+      const label = `${areas[slot.area].name} · ${slot.name}${placed ? ` · ${furnitureInfo(placed).name}` : ''}`;
       if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     }
   }
