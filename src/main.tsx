@@ -1850,7 +1850,7 @@ function App() {
             </section>
             {!inScene && !decorating && <div className="home-summary">
               {festive ? <section className="exploration-wish" aria-label="Especial de Natal">
-                <div className="exploration-wish-mark" aria-hidden="true">✦</div>
+                <div className="exploration-wish-mark" aria-hidden="true"><Sprite id="canela" /></div>
                 <div className="exploration-wish-copy">
                   <strong>Vila de Natal</strong>
                   <span>Festas até 25 de dezembro</span>
@@ -1858,7 +1858,7 @@ function App() {
               </section> : explorationWish(game) && (() => {
                 const wish = explorationWish(game)!;
                 return <section className="exploration-wish" aria-label="Pedido de exploração">
-                  <div className="exploration-wish-mark" aria-hidden="true">✦</div>
+                  <div className="exploration-wish-mark" aria-hidden="true"><Sprite id={catAppearance(game, wish.cat)} /></div>
                   <div className="exploration-wish-copy">
                     <strong>Um pedido de {catName(game, wish.cat)}</strong>
                     <span>Quer conhecer {properties[wish.property][wish.feature].toLowerCase()}.</span>

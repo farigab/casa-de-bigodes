@@ -2572,8 +2572,9 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
 }
 .exploration-wish-mark {
   display: grid; width: 28px; height: 28px; place-items: center;
-  border-radius: 50%; color: #98753e; background: #efe1ba; font-size: 17px;
+  overflow: hidden; border-radius: 50%; background: #efe1ba;
 }
+.exploration-wish-mark .sprite { width: 48px; transform: translate(-12px, -2px); }
 .exploration-wish-copy { display: grid; gap: 2px; min-width: 0; }
 .exploration-wish-copy strong { font: 600 13px/1.2 Karla, sans-serif; }
 .exploration-wish-copy span { overflow: hidden; color: var(--muted); font: 500 12px/1.25 Karla, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
