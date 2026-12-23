@@ -1,3 +1,4 @@
+import { villageLights } from './villageLights.ts';
 import { buildChristmasVillage } from './christmasVillage.ts';
 import * as T from 'three';
 import { areaIds, type HouseFeatureId } from './house.ts';
@@ -13,6 +14,7 @@ export function elevation(id: PropertyId, z: number) {
 
 export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive = false) {
   const g = new T.Group();
+  const lights = festive ? villageLights(m, g) : null;
   const tree = id === 'tree', moon = id === 'moon', sea = id === 'island', town = id === 'village';
   const rise = elevation(id, -2);
   const timber = moon ? '#773f49' : tree ? '#834e32' : sea ? '#477e92' : id === 'glass' ? '#896944' : '#a05a3c';
@@ -125,7 +127,10 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     b(paint, 0, 1.32, 0, w, 2.65, .24);
     for (const dx of [-1.65, 1.65]) {
       b(timber, dx, 1.37, .14, 1.75, 1.63, .09);
-      if (moon || snow) b('#efbb75', dx, 1.37, .21, 1.55, 1.42, .07);
+      if (lights) {
+        b('#efbb75', dx, 1.37, .21, 1.55, 1.42, .07).material = lights.windows;
+        lights.bulb(x + dx, 1.37, z + .36, 1.46, '#ffac4b');
+      } else if (moon || snow) b('#efbb75', dx, 1.37, .21, 1.55, 1.42, .07);
       else m.windowView(wall, dx, 1.37, .22, 1.55, 1.42, landscapes[id]);
       for (const d of [-.42, 0, .42]) b(cream, dx + d, 1.37, .26, .05, 1.43, .05);
       b(cream, dx, 1.36, .26, 1.58, .055, .06);
@@ -143,6 +148,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
           [side * i * .37, 2.58 - .38 * Math.sin(i * Math.PI / 10), .75]);
         m.tube(wall, '#285944', garland, .105);
         garland.forEach(([x, y, z], i) => {
+          if (i % 2 === 0) lights?.bulb(wall.position.x + x, y, wall.position.z + z + .13, .61, '#ffdd87', i * 1.3 + side + 2);
           if (i % 2) m.orb(wall, i % 4 === 1 ? gold : '#bd3542', x, y - .09, z + .09, .12, .14, .12);
         });
       }
@@ -223,7 +229,10 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     }
     for (const x of [-15.7,15.7]) for (const z of [-7,-2,3,8]) crown(x,z,2,1.06);
   } else {
-    if (festive) buildChristmasVillage(m, g, plan);
+    if (lights) {
+      buildChristmasVillage(m, g, plan, lights.bulb);
+      lights.finish();
+    }
     else {
       for (const [x,z] of [[-15.7,-6],[-15.7,4],[15.65,-5],[15.65,6],[8,-10.4],[12,-10.4]]) {
         m.plant(g, 'pine', x, -.5, z, 3.7, 4.9);

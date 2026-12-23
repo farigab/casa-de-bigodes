@@ -1,8 +1,9 @@
+import type { villageLights } from './villageLights.ts';
 import * as T from 'three';
 import { bounds, type estatePlan } from './estatePlans.ts';
 import type { Models } from './houseModels.ts';
 
-export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<typeof estatePlan>) {
+export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<typeof estatePlan>, bulb: ReturnType<typeof villageLights>['bulb']) {
   const box = m.box.bind(m, g), orb = m.orb.bind(m, g), disc = m.disc.bind(m, g);
   const snow = '#fff7e8', gold = '#ffc55d', red = '#b6373e', wood = '#7f4938', pine = '#225849';
   const cone = m.trackGeometry(new T.ConeGeometry(1, 1, 14));
@@ -15,6 +16,7 @@ export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<ty
   star.closePath();
   const starShape = m.trackGeometry(new T.ExtrudeGeometry(star, { depth: .14, bevelSize: .03, bevelThickness: .03 }));
   function gildedStar(x: number, y: number, z: number, size: number) {
+    bulb(x, y, z + .12, size * 2.6, '#ffcf62');
     box(gold, x, y, z, size, size, size).geometry = starShape;
   }
 
@@ -35,6 +37,8 @@ export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<ty
       }
       for (let i = 1; i <= 5; i++) {
         const dx = .76 * i;
+        bulb(x + side * dx, peak - slope * dx - .14, -9.02, .82,
+          ['#ffb64e', '#ff5b48', '#8bffdc', '#ffe8ac'][i % 4], i * 1.42 + side + (x + 10) * .19);
         orb(i % 2 ? gold : snow, x + side * dx, peak - slope * dx - .14, -9.09, .085, .115, .085);
       }
       const post = x + side * 3.66;
@@ -74,6 +78,7 @@ export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<ty
       box(red, px, .6, 0, .14, .15, 2.22);
       for (const z of [-1, 1]) {
         disc(wood, px, .39, z, .11, .86);
+        bulb(px, .92, z, .78, '#ffd78a');
         orb(gold, px, .87, z, .145, .15, .145);
       }
     }
@@ -99,6 +104,8 @@ export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<ty
       const radius = r * (.75 + drop / 2.28) + .03;
       const point: [number, number, number] = [radius * Math.cos(a), y - .57 - drop, 5 + radius * Math.sin(a)];
       cord.push(point);
+      if (i % 2 === 0 && (tier < 3 || i % 4 === 0)) bulb(point[0], point[1], point[2] + .13, .63 - tier * .055,
+        ['#ffd269', '#ff4b3e', '#82ffc7', '#ffdf95', '#87caff'][(i + tier) % 5], i * 1.37 + tier * 2.3);
       if (i % 2) orb([red, gold, snow][(i + tier) % 3], ...point, .126, .14, .126);
     }
     m.tube(g, gold, cord, .025);
@@ -129,6 +136,7 @@ export function buildChristmasVillage(m: Models, g: T.Group, plan: ReturnType<ty
     for (const x of [side * 6, side * 13.9]) {
       disc(wood, x, .45, 10.49, .11, 1.46);
       disc(pine, x, 1.17, 10.49, .31, .14);
+      bulb(x, 1.56, 10.74, 1.55, '#ffc15b');
       box('#ffcb70', x, 1.56, 10.49, .43, .68, .43);
       m.ear(g, red, x, 2.08, 10.49, .47, .43, .47).rotation.y = Math.PI / 4;
       orb(gold, x, 2.36, 10.49, .095, .095, .095);

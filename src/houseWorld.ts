@@ -773,7 +773,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     sky.color.setRGB(.29 + .57 * light, .4 + .55 * light, .69 + .31 * light);
     sky.intensity = 1.22 + light * .94;
     sun.intensity = .34 + light * 1.88;
-    lamps.intensity = (estate ? 18 : 12) * (1 - light);
+    lamps.intensity = (festive ? 0 : estate ? 18 : 12) * (1 - light);
+    house.userData.updateLights?.(time, daylight, reduce.matches);
     renderer.render(scene, camera);
   }
   frame = requestAnimationFrame(animate);
