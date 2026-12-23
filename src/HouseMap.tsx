@@ -46,7 +46,7 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
   const options = { game, view, zoom, editing, selected, request, onFeatureVisit };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
-  const plan = mode === 'plan' ? (property === 'home' ? homePlan : estatePlan(property)) : undefined;
+  const plan = mode === 'plan' ? (property === 'home' ? homePlan : estatePlan(festive ? 'christmas' : property)) : undefined;
   // Keep every room available as a destination while furniture is selected.
   const valid = plan?.slots.filter(slot => {
     const item = game.layout[slot.id];

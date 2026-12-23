@@ -1,3 +1,4 @@
+import { buildChristmasVillage } from './christmasVillage.ts';
 import * as T from 'three';
 import { areaIds, type HouseFeatureId } from './house.ts';
 import { bounds, estatePlan } from './estatePlans.ts';
@@ -21,7 +22,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
   const water = sea ? '#4dbecd' : moon ? '#526b99' : '#62abc0';
   const featureReact: Partial<Record<HouseFeatureId, (t: number, active: boolean) => void>> = {};
   g.userData.featureReact = featureReact;
-  const plan = estatePlan(id);
+  const plan = estatePlan(festive ? 'christmas' : id);
   const snow = id === 'snow', glass = id === 'glass';
   const base = sea || moon ? water : tree ? '#68844b' : snow ? '#c5def1' : glass ? '#82ac77' : '#bc8760';
   box(base, 0, -.86, 0, 33.7, .68, 22.8);
@@ -43,7 +44,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     const d = room.halfDepth - (tree ? .5 : 0);
     const outside = area === 'garden';
     const y = elevation(id, z);
-    const surface = colors[index];
+    const surface = festive ? ['#ca9266', '#cb8c75', '#8fa7b3', '#e4f0f6'][index] : colors[index];
     box(timber, x, y - .26, z, 2*w, .45, 2*d, true);
     box(surface, x, y - .045, z, 2*w, .09, 2*d, true);
     if (!outside || town) {
@@ -60,7 +61,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
       const rx = Math.min(3.2, w*.49), rz = Math.min(2.55, d*.34);
       for (const [i, color] of [accent, cream, accent].entries()) {
         const radius = rx - .16*i, depth = rz - .14*i;
-        if (moon || tree || glass) disc(color,x,y+.017+i*.014,z,radius,.017,depth);
+        if (festive || moon || tree || glass) disc(color,x,y+.017+i*.014,z,radius,.017,depth);
         else box(color,x,y+.017+i*.014,z,radius*2,.017,depth*2);
       }
       for (const dx of [-.8,0,.8]) {
@@ -76,6 +77,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
   // Waterways, planters and bridge decks use the same outlines as pathfinding.
   for (const border of plan.obstacles) {
     const { x, z, halfWidth: w, halfDepth: d } = border;
+    if (festive && z >= 0) continue;
     if ((tree && z === 0) || moon || (sea && x === -5)) {
       box(tree ? '#567445' : water, x, (tree ? 0 : elevation(id,z))+.02, z, w*2, .05, d*2, true);
       const length = Math.max(w,d);
@@ -99,7 +101,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
       }
     }
   }
-  for (const bridge of plan.bridges) {
+  if (!festive) for (const bridge of plan.bridges) {
     const { x,z,halfWidth:w,halfDepth:d } = bounds(bridge);
     for (let i = -4; i <= 4; i++) {
       const px = tree ? x : x+i*w/4.5, pz = tree ? z+i*d/4.5 : z;
@@ -157,7 +159,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
       m.orb(wall, gold, dx, 2.03, .49, .2, .3, .2);
     }
   }
-  const paints = town ? ['#efa53c','#e57a62','#5c9ebe'] : sea ? ['#faf8e5','#f7f6ea']
+  const paints = festive ? ['#497666', '#b84b42', '#547496'] : town ? ['#efa53c','#e57a62','#5c9ebe'] : sea ? ['#faf8e5','#f7f6ea']
     : tree ? ['#ad7346','#bc8652'] : snow ? ['#af7460','#b98b6a'] : ['#e9b89b','#c796a0'];
   plan.facades.forEach((x,i) => facade(x,-10.26,paints[i]));
 
@@ -221,43 +223,16 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     }
     for (const x of [-15.7,15.7]) for (const z of [-7,-2,3,8]) crown(x,z,2,1.06);
   } else {
-    for (const [x,z] of [[-15.7,-6],[-15.7,4],[15.65,-5],[15.65,6],[8,-10.4],[12,-10.4]]) {
-      if (!festive || z > -9) {
+    if (festive) buildChristmasVillage(m, g, plan);
+    else {
+      for (const [x,z] of [[-15.7,-6],[-15.7,4],[15.65,-5],[15.65,6],[8,-10.4],[12,-10.4]]) {
         m.plant(g, 'pine', x, -.5, z, 3.7, 4.9);
-        continue;
       }
-      // Keep the tree and parcels at the rear edge of the walkable garden.
-      disc(timber, x, .5, z, .23, 1.4);
-      for (let tier = 0; tier < 3; tier++) {
-        const radius = 1.95 - tier * .38, y = 2 + tier * 1.16;
-        m.ear(g, ['#225544', '#306851', '#438264'][tier], x, y, z, radius, 2.8, radius).rotation.y = Math.PI / 4;
-        for (let i = -2; i <= 2; i++) {
-          const dx = i * radius * .25;
-          const color = [gold, '#c84242', cream][(i + tier + 2) % 3];
-          orb(color, x + dx, y - .85 + Math.abs(i) * .13, z + radius * .61, .14, .16, .14);
-        }
+      for (const x of plan.facades) {
+        box('#f4fbff',x,3,-10.25,8.26,.17,1.55).rotation.x=.28;
+        box('#945744',x+2.7,3.37,-10.42,.6,1.22,.6);
+        box(cream,x+2.7,4,-10.42,.77,.16,.77);
       }
-      const star = new T.Shape();
-      for (let i = 0; i < 10; i++) {
-        const a = i * Math.PI / 5, r = i % 2 ? .23 : .53;
-        const dx = r * Math.sin(a), dy = r * Math.cos(a);
-        if (i === 0) star.moveTo(dx, dy);
-        else star.lineTo(dx, dy);
-      }
-      star.closePath();
-      const topper = box(gold, x, 5.83, z, 1, 1, 1);
-      topper.geometry = m.trackGeometry(new T.ExtrudeGeometry(star, { depth: .1, bevelSize: .025, bevelThickness: .025 }));
-      for (const side of [-1, 1]) {
-        const px = x + side * .83, h = side === 1 ? .69 : .52;
-        box(side === 1 ? '#b33742' : '#427561', px, h / 2, z + 1.13, .84, h, .64);
-        box(gold, px, h / 2, z + 1.13, .13, h + .04, .68);
-        box(gold, px, h + .015, z + 1.13, .86, .05, .13);
-      }
-    }
-    for (const x of plan.facades) {
-      box('#f4fbff',x,3,-10.25,8.26,.17,1.55).rotation.x=.28;
-      box('#945744',x+2.7,3.37,-10.42,.6,1.22,.6);
-      box(cream,x+2.7,4,-10.42,.77,.16,.77);
     }
     const flakes = Array.from({length:42},(_,i)=>orb('#f4f5ea',14*Math.sin(i*3.8),0,9*Math.cos(i*1.23),.055,.055,.055));
     g.userData.waves = (t:number) => flakes.forEach((flake,i) => {
@@ -286,7 +261,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     for (const side of [-1,1]) for (let i=1; i<5; i++) {
       disc('#ead5b7',side*i*.91,.022,side<0 ? -1.15 : .25,.38,.04,.3);
     }
-  } else if (snow || sea) {
+  } else if (!festive && (snow || sea)) {
     for (let i=0; i<22; i++) {
       const z = -8.6+i*.8;
       const x = plan.areas.garden.x + Math.sin(.38*z)*1.87 + (i%2 ? .22 : -.22);
@@ -303,7 +278,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
       const angle = i*Math.PI/8;
       box(i%2 ? '#c47b57' : cream,6+2.15*Math.cos(angle),.025,5+2.15*Math.sin(angle),.5,.03,.76,true).rotation.y=-angle;
     }
-  } else {
+  } else if (!festive) {
     for (const x of [5.25,5.81,6.37]) {
       orb('#688866',x,.44,.06,.68,1.19,.65);
       m.tube(g,x === 5.81 ? '#baf5f5' : '#65c7cf',[[x,1.62,-.72],[x,1.42,-.04],[x,.14,.84]],.23);
@@ -315,6 +290,12 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
   const cluster = new T.Group();
   cluster.position.set(f.x, 0, f.z);
   g.add(cluster);
+  if (festive) {
+    box(timber, f.x, .19, f.z, 1.53, .38, .97);
+    box('#f1dfbf', f.x, .39, f.z, 1.62, .11, 1.04);
+    for (const dx of [-.51, 0, .51]) orb('#396347', f.x + dx, .48, f.z, .33, .18, .37);
+    cluster.position.y = .29;
+  }
   if (town) box(timber, f.x, .24, f.z, 1.43, .48, .95);
   for (let i = 0; i < 5; i++) {
     const x = (i % 3 - 1) * .4, z = Math.floor(i / 3) * .42 - .18;
@@ -325,7 +306,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
   featureReact.flowerbed = (t, active) => { cluster.rotation.y = active ? Math.sin(6 * t) * .21 : 0; };
   disc(town ? cream : '#817465', p.x, .09, p.z, 1.25, .18, .9);
   disc(water, p.x, .19, p.z, 1.12, .06, .76);
-  if (town || tree) {
+  if (town || tree || festive) {
     disc(town ? cream : '#788773', p.x, .44, p.z - .16, .17, .8);
     disc(town ? cream : '#788773', p.x, .82, p.z - .16, .39, .1);
     for (const dx of [-.32, .32]) m.tube(g, '#9ae1ec', [[p.x, .85, p.z - .16], [p.x + dx, .95, p.z], [p.x + dx * 1.45, .2, p.z + .1]], .063);

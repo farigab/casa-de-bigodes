@@ -1,7 +1,7 @@
 import { areaIds, areas, slotTemplates, type AreaId, type FloorPlan, type Obstacle } from './house.ts';
 import type { PropertyId } from './properties.ts';
 
-type Estate = Exclude<PropertyId, 'home'>;
+type Estate = Exclude<PropertyId, 'home'> | 'christmas';
 type Rect = [left: number, back: number, right: number, front: number];
 type Design = {
   rooms: Record<AreaId, Rect>;
@@ -36,6 +36,15 @@ const designs: Record<Estate, Design> = {
     borders: [[-12,-.55,-7,.55],[7,-.55,12,.55],[-5.5,0,-4.5,3],[-5.5,7,-4.5,10],[4.5,0,5.5,3],[4.5,7,5.5,10]],
     bridges: [], facades: [],
   },
+  christmas: {
+    rooms: { kitchen: [-15,-10,-5,0], living: [-5,-10,5,0], bedroom: [5,-10,15,0], garden: [-15,0,15,10] },
+    borders: [
+      [-15,-.9,-12,.9], [-8,-.9,-5,.9], [-1.5,-.9,1.5,.9], [5,-.9,8,.9], [12,-.9,15,.9],
+      [-5.25,-10,-4.75,-6.6], [4.75,-10,5.25,-6.6], [-1.55,3.6,1.55,6.4],
+    ],
+    bridges: [[-12,-.9,-8,.9], [-5,-.9,-1.5,.9], [1.5,-.9,5,.9], [8,-.9,12,.9]],
+    facades: [-10,0,10],
+  },
   snow: {
     rooms: { living: [-15,-10,-4,10], bedroom: [-4,-10,6,0], kitchen: [-4,0,6,10], garden: [6,-10,15,10] },
     borders: [[-4.3,-10,-3.7,-3],[-4.3,3,-3.7,10],[-4,-.3,-1,.3],[3,-.3,6,.3],[5.4,-6,6.6,6]],
@@ -53,6 +62,11 @@ function buildPlan(id: Estate) {
     Record<AreaId, Obstacle & { name: string; color: string }>;
   const sites = slotTemplates.map(slot => {
     const room = rooms[slot.area], template = areas[slot.area];
+    if (id === 'christmas' && slot.area === 'garden') {
+      // Reserve the centre of the square for the spruce and its presents.
+      const x = [-12, -3.4, 12, -10, 3.4, 10, -13, 13][Number(slot.id.split('-')[1])];
+      return { ...slot, x, z: room.z + Math.sign(slot.z - template.z) * 2.6 };
+    }
     // Leave room for the pond on the shorter garden deck.
     const edge = slot.id === 'garden-7' && id === 'tree' ? 1.65 : 2.25;
     return { ...slot, x: room.x + Math.sign(slot.x - template.x) * (room.halfWidth - edge),

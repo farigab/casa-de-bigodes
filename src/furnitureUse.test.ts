@@ -84,7 +84,7 @@ test('each property keeps its bounds and all home slots have a route from the li
   }
 });
 
-for (const id of propertyIds) {
+for (const id of [...propertyIds, 'christmas'] as const) {
   if (id === 'home') continue;
   test(id + ' connects every furniture site and both attractions', () => {
     const plan = estatePlan(id);

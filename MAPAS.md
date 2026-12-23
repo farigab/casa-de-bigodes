@@ -79,3 +79,7 @@ Os testes percorrem as propriedades cadastradas. Verificam o espaçamento, as co
 - [ ] Observe vários gatos atravessando as passagens com móveis instalados. Confira se nenhum atravessa obstáculos ou fica oculto atrás do cenário.
 - [ ] Teste as duas atrações, o arraste para um ponto livre, a confirmação e o cancelamento de uma troca.
 - [ ] Mude de propriedade, recarregue o jogo e volte. Confira a decoração e o saldo.
+
+## Vila de Natal de 2026
+
+A planta temporária `christmas` tem três cômodos ao norte, quatro passarelas sobre o riacho e uma praça ao sul. O pinheiro ocupa o canteiro central. A navegação e a geometria usam a mesma planta em `estatePlans.ts`. Os modelos ficam em `christmasVillage.ts` e `estateModels.ts`. A vila usa os móveis da propriedade atual sem gravar uma troca de moradia.

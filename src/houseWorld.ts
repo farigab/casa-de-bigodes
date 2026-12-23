@@ -74,7 +74,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const model = new Models();
   const scene = new T.Scene();
   const estate = property !== 'home';
-  const plan = property === 'home' ? homePlan : estatePlan(property);
+  const plan = property === 'home' ? homePlan : estatePlan(festive ? 'christmas' : property);
   const { areas, slots, slotById, halfWidth, halfDepth } = plan;
   const features = plan.features;
   const theme = properties[property];
