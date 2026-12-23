@@ -1,4 +1,4 @@
-import { christmasActive } from './christmasCats.ts';
+import { christmasActive, sceneryTime } from './christmasCats.ts';
 import * as T from 'three';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
@@ -189,7 +189,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let frame = 0;
   let earlier = 0;
   let lastDaylightCheck = 0;
-  let currentDaylight = daylightAt(Date.now());
+  let currentDaylight = daylightAt(sceneryTime(Date.now(), festive));
   let scale = 1;
   let drag: DragState | undefined;
   let tap: TapState | undefined;
@@ -765,7 +765,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     }
     const clockNow = Date.now();
     if (clockNow - lastDaylightCheck >= 1_000) {
-      currentDaylight = daylightAt(clockNow);
+      currentDaylight = daylightAt(sceneryTime(clockNow, festive));
       lastDaylightCheck = clockNow;
     }
     const daylight = currentDaylight;

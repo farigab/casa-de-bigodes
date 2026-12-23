@@ -1,3 +1,4 @@
+import { sceneryTime } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
@@ -29,11 +30,12 @@ function scaleZoom(zoom: number, factor: number) {
   return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
 }
 
-export function HouseClock({ now }: { now: number }) {
-  const day = dayPhaseAt(now);
-  return <div className="world-time" role="img" aria-label={`${day.label}, ${day.time}`}>
+export function HouseClock({ now, festive = false }: { now: number; festive?: boolean }) {
+  const day = dayPhaseAt(sceneryTime(now, festive));
+  const time = festive ? dayPhaseAt(now).time : day.time;
+  return <div className="world-time" role="img" aria-label={`${day.label}, ${time}`}>
     <span className="sky-window"><img src={day.icon} alt="" width="32" height="32" /></span>
-    <span className="sky-copy" aria-hidden="true"><strong>{day.label}</strong><time>{day.time}</time></span>
+    <span className="sky-copy" aria-hidden="true"><strong>{day.label}</strong><time>{time}</time></span>
   </div>;
 }
 
@@ -159,7 +161,7 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
           Decorar a casa
         </button>
       </div>}
-      {!preview && now !== undefined && <HouseClock now={now} />}
+      {!preview && now !== undefined && <HouseClock now={now} festive={festive} />}
     </div>}
     <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />

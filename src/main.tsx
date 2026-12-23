@@ -1,4 +1,4 @@
-import { christmasActive, nextChristmasChange } from './christmasCats.ts';
+import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -1328,7 +1328,8 @@ function App() {
   const [unlockFocused, setUnlockFocused] = useState(false);
   const [achievementSpotlight, setAchievementSpotlight] = useState<{ id: string; token: number } | null>(null);
   const progress = houseProgress(game);
-  const day = dayPhaseAt(now);
+  const backdropTime = sceneryTime(now, festive);
+  const day = dayPhaseAt(backdropTime);
   const seenLevel = useRef(progress.level);
   const seenUnlocks = useRef<{
     album: Set<string>;
@@ -1732,7 +1733,7 @@ function App() {
     </dialog>}
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
       data-christmas={festive || undefined} data-phase={day.phase} data-property={atHome ? mapProperty : undefined}
-      style={atHome ? { ...landscapeStyle(mapProperty, festive), '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
+      style={atHome ? { ...landscapeStyle(mapProperty, festive), '--daylight-wash': worldBackdropAt(backdropTime) } as CSSProperties : undefined}>
       {atHome && <ChristmasGarden timestamp={now} />}
       <header className="header">
         <div className="header-inner">
@@ -1740,7 +1741,7 @@ function App() {
             if (decorating) toggleEditing();
             changeTab('house');
           }}><span aria-hidden="true">←</span><span>Voltar para casa</span></button>}
-          {showClockInHeader && <HouseClock now={now} />}
+          {showClockInHeader && <HouseClock now={now} festive={festive && atHome} />}
           <div className="header-tools">
             {(atHome || screen === 'catalog' || screen === 'properties') && <div className="home-stats">
               {atHome && !decorating && !panel && <div className="header-home-note" role="img"

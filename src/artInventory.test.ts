@@ -1,4 +1,4 @@
-import { christmasActive, nextChristmasChange } from './christmasCats.ts';
+import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCats.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
@@ -53,4 +53,13 @@ test('as cinco faixas de Natal ficam separadas das playlists regulares', () => {
   for (const property of ['home', 'snow', 'tree', 'moon', 'glass', 'village', 'island'] as const) {
     assert.ok(tracksForProperty(property).every(track => !seasonal.includes(track)));
   }
+});
+
+test('a vila mantém luz de noite até o fim do Natal e depois retoma o horário local', () => {
+  for (const hour of [0, 6, 12, 18, 23]) {
+    const now = +new Date(2026, 11, 25, hour, 59);
+    assert.equal(new Date(sceneryTime(now, christmasActive(now))).getHours(), 21);
+  }
+  const morning = +new Date(2026, 11, 26, 9, 30);
+  assert.equal(sceneryTime(morning, christmasActive(morning)), morning);
 });
