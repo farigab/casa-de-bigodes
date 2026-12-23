@@ -6,6 +6,26 @@ Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.tes
 
 ## Natal de 2026
 
+Memórias de Natal em pares de 756 × 504. A pista fechada e a pintura revelada usam o mesmo identificador no álbum e na casa.
+
+- `src/assets/conquistas/natal/arrival-closed.webp`
+- `src/assets/conquistas/natal/arrival.webp`
+- `src/assets/conquistas/natal/bell-closed.webp`
+- `src/assets/conquistas/natal/bell.webp`
+- `src/assets/conquistas/natal/cookies-closed.webp`
+- `src/assets/conquistas/natal/cookies.webp`
+- `src/assets/conquistas/natal/gift-closed.webp`
+- `src/assets/conquistas/natal/gift.webp`
+- `src/assets/conquistas/natal/sleigh-closed.webp`
+- `src/assets/conquistas/natal/sleigh.webp`
+- `src/assets/conquistas/natal/music-closed.webp`
+- `src/assets/conquistas/natal/music.webp`
+- `src/assets/conquistas/natal/family-closed.webp`
+- `src/assets/conquistas/natal/family.webp`
+- `src/assets/conquistas/natal/star-closed.webp`
+- `src/assets/conquistas/natal/star.webp`
+
+
 A coleção temporária usa `src/assets/natal/objetos.webp`, quatro colunas por duas linhas, na ordem de christmasFurniture.ts. Os modelos próprios ficam em christmasModels.ts.
 
 A Vila de Natal usa `src/assets/paisagens/vila-de-natal.webp` (1.774 × 887), uma planta própria em estatePlans.ts e modelos em christmasVillage.ts e estateModels.ts.

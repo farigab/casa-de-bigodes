@@ -1,13 +1,14 @@
+import type { SongId } from './christmasAchievements.ts';
 import type { PropertyId } from './properties.ts';
 
-export type MusicTrack = { src: string; title: string; cover: string; property?: PropertyId };
+export type MusicTrack = { songId?: SongId; src: string; title: string; cover: string; property?: PropertyId };
 
 const christmasTracks: MusicTrack[] = [
-  { src: '/bgm/Carol of the Bells.mp3', title: 'Carol of the Bells', cover: new URL('./assets/musica/carol-of-the-bells.webp', import.meta.url).href },
-  { src: '/bgm/Deck the Halls.mp3', title: 'Deck the Halls', cover: new URL('./assets/musica/deck-the-halls.webp', import.meta.url).href },
-  { src: '/bgm/Jingle Bells.mp3', title: 'Jingle Bells', cover: new URL('./assets/musica/jingle-bells.webp', import.meta.url).href },
-  { src: '/bgm/Silent Night.mp3', title: 'Silent Night', cover: new URL('./assets/musica/silent-night.webp', import.meta.url).href },
-  { src: '/bgm/We Wish You a Merry Christmas.mp3', title: 'We Wish You a Merry Christmas', cover: new URL('./assets/musica/we-wish-you-a-merry-christmas.webp', import.meta.url).href },
+  { songId: 'carol', src: '/bgm/Carol of the Bells.mp3', title: 'Carol of the Bells', cover: new URL('./assets/musica/carol-of-the-bells.webp', import.meta.url).href },
+  { songId: 'deck', src: '/bgm/Deck the Halls.mp3', title: 'Deck the Halls', cover: new URL('./assets/musica/deck-the-halls.webp', import.meta.url).href },
+  { songId: 'jingle', src: '/bgm/Jingle Bells.mp3', title: 'Jingle Bells', cover: new URL('./assets/musica/jingle-bells.webp', import.meta.url).href },
+  { songId: 'silent', src: '/bgm/Silent Night.mp3', title: 'Silent Night', cover: new URL('./assets/musica/silent-night.webp', import.meta.url).href },
+  { songId: 'wish', src: '/bgm/We Wish You a Merry Christmas.mp3', title: 'We Wish You a Merry Christmas', cover: new URL('./assets/musica/we-wish-you-a-merry-christmas.webp', import.meta.url).href },
 ];
 
 export function shuffledChristmasTracks() {

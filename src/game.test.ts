@@ -1,3 +1,4 @@
+import { christmasAchievements } from './christmasAchievements.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { furniture, scenes } from './catalog.ts';
@@ -290,4 +291,17 @@ test('album captions and hints use the resident name independently of model and 
   assert.equal(personalizeCatNames(game, scenes.snack.text), scenes.snack.text.replace('Bento', 'Nina'));
   assert.equal(personalizeCatNames(game, scenes.sun.hint), scenes.sun.hint.replace('Nina', 'Flor de Lua'));
   assert.equal(personalizeCatNames(game, scenes.grass.text), scenes.grass.text);
+});
+
+test('Christmas album keeps only earned paintings after local midnight', () => {
+  const now = +new Date(2026, 11, 25, 23, 59);
+  const game = twoResidents();
+  game.christmas2026 = { earned: { arrival: now, gift: now }, songs: { wish: true } };
+  const album = christmasAchievements(game, now);
+  assert.equal(album.length, 8);
+  assert.equal(album.find(item => item.id === 'music')?.progress, 1);
+  assert.equal(album.find(item => item.id === 'star')?.progress, 2);
+  const restored = restoreGame(JSON.parse(JSON.stringify(game)))!;
+  assert.deepEqual(christmasAchievements(restored, now + 60000).map(item => item.id), ['arrival', 'gift']);
+  assert.equal(christmasAchievements(newGame(now), now + 60000).length, 0);
 });

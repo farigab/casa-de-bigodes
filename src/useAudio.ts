@@ -152,6 +152,13 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
     context,
     nextTrack,
     previousTrack,
+    heardSong() {
+      if (backgroundMusic.paused || backgroundMusic.muted || backgroundMusic.volume <= 0) return;
+      let seconds = 0;
+      const ranges = backgroundMusic.played;
+      for (let i = 0; i < ranges.length; i++) seconds += ranges.end(i) - ranges.start(i);
+      return seconds >= 5 ? tracks[trackIndex].songId : undefined;
+    },
     getPlaybackProgress(): PlaybackProgress {
       return {
         currentTime: Number.isFinite(backgroundMusic.currentTime) ? backgroundMusic.currentTime : 0,
@@ -268,6 +275,7 @@ export function useAudio(property: PropertyId, festive: boolean) {
   const regularPlaylist = useMemo(() => tracksForProperty(property), [property]);
   const backgroundTracks = festive ? christmasPlaylist : regularPlaylist;
   const engine = useRef<ReturnType<typeof makeEngine> | null>(null);
+  const heardSong = useCallback(() => engine.current?.heardSong(), []);
   const getPlaybackProgress = useCallback(() => engine.current?.getPlaybackProgress() ?? { currentTime: 0, duration: 0 }, []);
 
   useEffect(() => {
@@ -355,7 +363,7 @@ export function useAudio(property: PropertyId, festive: boolean) {
   }
 
   return {
-    settings, tracks: backgroundTracks, setMode, setMusicVolume, setCatVolume, play, playCat, playArcade, skipTrack, previousTrack, selectTrack, toggleMusic, getPlaybackProgress,
+    settings, heardSong, tracks: backgroundTracks, setMode, setMusicVolume, setCatVolume, play, playCat, playArcade, skipTrack, previousTrack, selectTrack, toggleMusic, getPlaybackProgress,
     currentTrack: { ...backgroundTracks[Math.min(trackIndex, backgroundTracks.length - 1)], index: Math.min(trackIndex, backgroundTracks.length - 1), total: backgroundTracks.length },
   };
 }

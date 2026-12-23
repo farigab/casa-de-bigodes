@@ -19,6 +19,7 @@ type Props = {
   assistant?: ReactNode;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
+  onObjectVisit?: (item: FurnitureId, cat: CatId) => void;
   onFeatureVisit?: (id: HouseFeatureId, cat?: CatId) => void;
   onDecorate?: () => void;
   onZoom: Dispatch<SetStateAction<number>>;
@@ -40,13 +41,13 @@ export function HouseClock({ now, festive = false }: { now: number; festive?: bo
   </div>;
 }
 
-export function HouseMap({ festive = false, preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
+export function HouseMap({ festive = false, preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onObjectVisit, onDecorate }: Props) {
   const property = festive ? 'snow' : currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
   const [mode, setMode] = useState<'loading' | '3d' | 'plan'>('loading');
-  const options = { game, view, zoom, editing, selected, request, onFeatureVisit };
+  const options = { game, view, zoom, editing, selected, request, onFeatureVisit, onObjectVisit };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
   const plan = mode === 'plan' ? (property === 'home' ? homePlan : estatePlan(festive ? 'christmas' : property)) : undefined;
@@ -59,10 +60,10 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
   const visibleAreas = selected || view === 'all' ? areaIds : [view];
 
   useEffect(() => {
-    optionsRef.current = { game, view, zoom, editing, selected, request, onFeatureVisit };
+    optionsRef.current = { game, view, zoom, editing, selected, request, onFeatureVisit, onObjectVisit };
     pickRef.current = onPick;
     world.current?.sync(optionsRef.current);
-  }, [game, view, zoom, editing, selected, request, onPick, onFeatureVisit]);
+  }, [game, view, zoom, editing, selected, request, onPick, onFeatureVisit, onObjectVisit]);
 
   useEffect(() => {
     const host = mount.current;
@@ -145,6 +146,12 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
       host.removeEventListener('touchcancel', endPinch);
     };
   }, [mode, onZoom]);
+
+  useEffect(() => {
+    if (mode === 'plan' && !preview && !editing && request && 'item' in request && findItem(game.layout, request.item)) {
+      onObjectVisit?.(request.item, request.cat);
+    }
+  }, [mode, preview, editing, request, game.layout, onObjectVisit]);
 
   return <>
     {(showAreas || !preview) && <div className="world-toolbar">

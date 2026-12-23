@@ -1,3 +1,19 @@
+import arrivalClosed from './assets/conquistas/natal/arrival-closed.webp';
+import arrivalRevealed from './assets/conquistas/natal/arrival.webp';
+import bellClosed from './assets/conquistas/natal/bell-closed.webp';
+import bellRevealed from './assets/conquistas/natal/bell.webp';
+import cookiesClosed from './assets/conquistas/natal/cookies-closed.webp';
+import cookiesRevealed from './assets/conquistas/natal/cookies.webp';
+import giftClosed from './assets/conquistas/natal/gift-closed.webp';
+import giftRevealed from './assets/conquistas/natal/gift.webp';
+import sleighClosed from './assets/conquistas/natal/sleigh-closed.webp';
+import sleighRevealed from './assets/conquistas/natal/sleigh.webp';
+import musicClosed from './assets/conquistas/natal/music-closed.webp';
+import musicRevealed from './assets/conquistas/natal/music.webp';
+import familyClosed from './assets/conquistas/natal/family-closed.webp';
+import familyRevealed from './assets/conquistas/natal/family.webp';
+import starClosed from './assets/conquistas/natal/star-closed.webp';
+import starRevealed from './assets/conquistas/natal/star.webp';
 import type { AchievementId } from './game.ts';
 import type { PropertyId } from './properties.ts';
 import firstPurrClosed from './assets/conquistas/first-purr-closed.webp';
@@ -24,6 +40,14 @@ import snow from './assets/conquistas/lugares/snow.webp';
 
 // Keep the two paintings together even when achievements are sorted by progress.
 export const achievementArt: Record<AchievementId, { closed: string; revealed: string }> = {
+  arrival: { closed: arrivalClosed, revealed: arrivalRevealed },
+  bell: { closed: bellClosed, revealed: bellRevealed },
+  cookies: { closed: cookiesClosed, revealed: cookiesRevealed },
+  gift: { closed: giftClosed, revealed: giftRevealed },
+  sleigh: { closed: sleighClosed, revealed: sleighRevealed },
+  music: { closed: musicClosed, revealed: musicRevealed },
+  family: { closed: familyClosed, revealed: familyRevealed },
+  star: { closed: starClosed, revealed: starRevealed },
   'first-purr': { closed: firstPurrClosed, revealed: firstPurr },
   album: { closed: albumClosed, revealed: album },
   bonds: { closed: bondsClosed, revealed: bonds },

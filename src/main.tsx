@@ -1,3 +1,4 @@
+import { objectGoals, type ChristmasEvent } from './christmasAchievements.ts';
 import { useVillageDecor } from './useVillageDecor.ts';
 import { furnitureInfo, christmasItems, initialDecor } from './christmasFurniture.ts';
 import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCats.ts';
@@ -640,20 +641,38 @@ function PropertyAlbum({ game }: { game: GameState }) {
   </section>;
 }
 
-function AchievementShelf({ game }: { game: GameState }) {
-  const achievements = gameAchievements(game);
-  const completed = achievements.filter(item => item.complete).length;
-  return <details className="achievement-shelf">
-    <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
-      <strong>{completed} de {achievements.length} floresceram</strong></summary>
+function AchievementCards({ achievements }: { achievements: ReturnType<typeof gameAchievements> }) {
+  return (
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
       <AchievementIllustration item={item} inBook />
       <div className="achievement-copy"><h3>{item.title}</h3><p>{item.story}</p>
         <div className="achievement-meter" role="progressbar" aria-label={item.title} aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={item.goal}><i style={{ width: `${item.progress / item.goal * 100}%` }} /></div>
-        <small>{item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
+        <small>{item.complete && item.id === 'star' ? '✦ Selo de ouro' : item.complete ? 'Conquistada' : `${item.progress} de ${item.goal}`}</small></div>
     </article>)}</div>
-    <PropertyAlbum game={game} />
-  </details>;
+  );
+}
+
+function AchievementShelf({ game }: { game: GameState }) {
+  const all = gameAchievements(game);
+  const holiday = all.filter(item => 'christmas' in item);
+  const achievements = all.filter(item => !('christmas' in item));
+  const completed = achievements.filter(item => item.complete).length;
+  const count = holiday.filter(item => item.complete).length;
+  return <>
+    {holiday.length > 0 && <section className="christmas-album" aria-labelledby="christmas-title">
+      <div className="collection-heading">
+        <h2 id="christmas-title">Memórias de Natal 2026</h2>
+        <p>{count} de 8 conquistas{christmasActive() && count < 8 ? ' · Até 25 de dezembro' : ''}</p>
+      </div>
+      <AchievementCards achievements={holiday} />
+    </section>}
+    <details className="achievement-shelf">
+      <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
+        <strong>{completed} de {achievements.length} floresceram</strong></summary>
+      <AchievementCards achievements={achievements} />
+      <PropertyAlbum game={game} />
+    </details>
+  </>;
 }
 
 function HomeAchievementCarousel({ game, onOpen, spotlightId, spotlightToken }: {
@@ -1708,6 +1727,35 @@ function App() {
 
   const screen = recap || (festive && tab === 'properties') ? 'house' : tab;
   const atHome = screen === 'house';
+  const sent = useRef(new Set<string>());
+  const recordChristmas = useCallback((event: ChristmasEvent) => {
+    if (!festive || !christmasActive() || cloudStatus === 'loading' || cloudStatus === 'error') return;
+    if (game.christmas2026?.earned?.[event.event]) return;
+    if (event.event === 'music' && game.christmas2026?.songs?.[event.song]) return;
+    const key = (auth.user?.id ?? 'guest') + ':' + (event.event === 'music' ? event.song : event.event);
+    if (sent.current.has(key)) return;
+    sent.current.add(key);
+    void dispatch({ type: 'christmas-2026', ...event, utcOffset: -new Date().getTimezoneOffset() })
+      .finally(() => { window.setTimeout(() => sent.current.delete(key), 3000); });
+  }, [auth.user?.id, cloudStatus, dispatch, festive, game.christmas2026]);
+  const onObjectVisit = useCallback((item: FurnitureId, cat: CatId) => {
+    const event = objectGoals[item];
+    if (event) recordChristmas({ event, cat });
+  }, [recordChristmas]);
+  useEffect(() => {
+    if (atHome && !welcome && game.residents.length && (cloudStatus === 'guest' || cloudStatus === 'saved')) {
+      recordChristmas({ event: 'arrival' });
+    }
+  }, [atHome, welcome, game.residents.length, cloudStatus, recordChristmas]);
+  useEffect(() => {
+    if (!festive || game.christmas2026?.earned?.music) return;
+    const check = () => {
+      const song = audio.heardSong();
+      if (song) recordChristmas({ event: 'music', song });
+    };
+    const timer = window.setInterval(check, 350);
+    return () => window.clearInterval(timer);
+  }, [festive, audio.heardSong, game.christmas2026, recordChristmas]);
   const decorating = atHome && editing && !recap;
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
   const inScene = welcome || !!recap || !!panel;
@@ -1873,7 +1921,7 @@ function App() {
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={showClockInHeader ? undefined : now}
                 assistant={exploring && !wakeLockEnabled ? <MeiAssistant /> : undefined}
-                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit}
+                onView={navigateMap} onZoom={setZoom} onPick={pick} onRoom={updateRoom} onFeatureVisit={recordFeatureVisit} onObjectVisit={onObjectVisit}
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">

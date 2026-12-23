@@ -1,3 +1,4 @@
+import type { ChristmasAction } from './christmasAchievements.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, type Account, type CloudCommand, type CloudSave } from './api.ts';
 import { LEGACY_SAVE_KEYS, newGame, restoreGame, SAVE_KEY, type GameAction, type GameState } from './game.ts';
@@ -79,7 +80,7 @@ export function useGame(user: Account | null, authLoading = false) {
     return setCanonicalSave(remote);
   }, [setCanonicalSave]);
 
-  const sync = useCallback(async (returning: boolean, action?: GameAction) => {
+  const sync = useCallback(async (returning: boolean, action?: GameAction | ChristmasAction) => {
     const currentUser = userRef.current;
     if (currentUser) {
       if (!cloudReady.current || cloudOwner.current !== currentUser.id) return null;
@@ -276,7 +277,9 @@ export function useGame(user: Account | null, authLoading = false) {
     };
   }, [refreshCloudSave, refreshGuestSave, sync]);
 
-  const dispatch = async (action: GameAction) => sync(false, action);
+  const dispatch = useCallback((action: GameAction | ChristmasAction) => sync(false,
+    action.type === 'care' && action.activity === 'pet'
+      ? Object.assign({ utcOffset: -new Date().getTimezoneOffset() }, action) : action), [sync]);
 
   const [gift, setGift] = useState<import('./api.ts').CoinGift>();
   const acknowledge = useRef<(code: string) => void>(() => {});

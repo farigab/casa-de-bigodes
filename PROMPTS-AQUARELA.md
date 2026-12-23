@@ -490,3 +490,5 @@ Para as capas natalinas, usar a luz da pintura do tapete e os retratos natalinos
 Vila de Natal em 2:1. Usar o vale e o Chalé da Neve como referências. Reservar o centro claro para o tabuleiro. Emoldurar a vila alpina ao entardecer com pinheiros nevados, laços de veludo, luzes, lanternas e presentes. Estrela central sobre a serra lilás.
 
 Coleção da Vila de Natal. Pintar oito objetos de gato em aquarela com fundo transparente, em quatro colunas por duas linhas. Poste de bengala doce, almofada bordada, casinha de biscoito, guizo, tigela com biscoitos, trenó, lampião e caixa de presente. Usar vermelho, verde e ouro com bordas de pigmento e margens entre as peças.
+
+Memórias de Natal 2026. Usar as pinturas do bilhete lacrado e da porta aberta e os gatos vestidos de Natal. Pintar em aquarela quatro pranchas 3:2 com quatro cenas sem divisórias em cada uma. Parear a lanterna com a chegada de Canela à vila, o guizo com Nina, os biscoitos com Bento, a caixa com Eclipse, o trenó com Nuvem, a caixa de música com Pingo, a luva com Moka e a medalha com os oito gatos juntos.

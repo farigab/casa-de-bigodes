@@ -21,7 +21,7 @@ export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: Furniture
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
-  selected: FurnitureId | null; request: HouseRequest | null; onFeatureVisit?: (id: HouseFeatureId, cat?: CatId) => void };
+  selected: FurnitureId | null; request: HouseRequest | null; onObjectVisit?: (item: FurnitureId, cat: CatId) => void; onFeatureVisit?: (id: HouseFeatureId, cat?: CatId) => void };
 
 type HouseVisit = FurnitureVisit & { feature?: HouseFeatureId };
 type MotionTarget = { ground: Point; visit?: HouseVisit; requested?: boolean };
@@ -530,6 +530,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const using = visit && (settled || (actor.crossed && actor.jump?.arc === 0));
     const use = using ? furnitureUse(visit.item) : undefined;
     const kind = use?.kind === 'tunnel' && !visit?.exit ? 'sniff' : use?.kind;
+    if (festive && !preview && !options?.editing && using && !visit.feature && actor.usingItem !== visit.item) {
+      options?.onObjectVisit?.(visit.item, actor.id);
+    }
     actor.usingItem = using && !visit.feature ? visit.item : undefined;
     const feature = using ? visit.feature : undefined;
     const startedVisit = feature && feature !== actor.usingFeature;
@@ -585,9 +588,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.illustration.classList.toggle('is-jumping', !!actor.jump && actor.jump.arc > 0);
     actor.illustration.classList.toggle('is-landing', time < actor.landingUntil);
     actor.illustration.classList.toggle('is-bumping', bumping);
-    const festive = String(christmasActive());
-    if (actor.art.dataset.pose !== pose || actor.art.dataset.festive !== festive) {
-      actor.art.dataset.festive = festive;
+    const festivePose = String(christmasActive());
+    if (actor.art.dataset.pose !== pose || actor.art.dataset.festive !== festivePose) {
+      actor.art.dataset.festive = festivePose;
       actor.art.dataset.pose = pose;
       Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, pose as CatPose));
       actor.art.dataset.walkFrame = '';
