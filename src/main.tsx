@@ -47,7 +47,7 @@ function explorationWish(game: GameState) {
 }
 
 type UnlockKind = 'achievement' | 'album' | 'place';
-type UnlockNoticeItem = { kinds: UnlockKind[]; title: string };
+type UnlockNoticeItem = { kinds: UnlockKind[]; title: string; painting: Painting };
 const unlockKindLabels: Record<UnlockKind, string> = {
   achievement: 'Conquista', album: 'Lembrança', place: 'Lugar',
 };
@@ -1304,6 +1304,9 @@ function App() {
   const [notebookExpanded, setNotebookExpanded] = useState(() => !window.matchMedia('(max-width: 760px), (max-height: 560px)').matches);
   const [saveAnnouncement, setSaveAnnouncement] = useState('');
   const [unlockNotice, setUnlockNotice] = useState<{ id: number; items: UnlockNoticeItem[] } | null>(null);
+  const [unlockPainting, setUnlockPainting] = useState<Painting | null>(null);
+  const [unlockHovered, setUnlockHovered] = useState(false);
+  const [unlockFocused, setUnlockFocused] = useState(false);
   const [achievementSpotlight, setAchievementSpotlight] = useState<{ id: string; token: number } | null>(null);
   const progress = houseProgress(game);
   const day = dayPhaseAt(now);
@@ -1400,27 +1403,27 @@ function App() {
       achievementSpotlightSerial.current += 1;
       setAchievementSpotlight({ id: newAchievements[0].id, token: achievementSpotlightSerial.current });
     }
-    const events: Array<{ kind: UnlockKind; title: string }> = [
-      ...newScenes.map(id => ({ kind: 'album' as const, title: scenes[id].title })),
+    const events: Array<{ kind: UnlockKind; title: string; painting: Painting }> = [
+      ...newScenes.map(id => ({ kind: 'album' as const, title: scenes[id].title,
+        painting: { kind: 'photo-art' as const, src: albumArt[id], title: scenes[id].title, description: personalizeCatNames(game, scenes[id].text) } })),
       ...newPlaces.map(key => {
         const [property, feature] = key.split(':') as [typeof propertyIds[number], typeof propertyMemoryFeatures[number]];
-        return { kind: 'place' as const, title: `${properties[property][feature]} · ${properties[property].name}` };
+        return { kind: 'place' as const, title: `${properties[property][feature]} · ${properties[property].name}`,
+          painting: { kind: 'property-vignette' as const, src: placeArt[property], title: properties[property].name,
+            description: `${properties[property].flowerbed} e ${properties[property].pond.toLowerCase()} em ${properties[property].name}` } };
       }),
-      ...newAchievements.map(item => ({ kind: 'achievement' as const, title: item.title })),
+      ...newAchievements.map(item => ({ kind: 'achievement' as const, title: item.title,
+        painting: { kind: 'achievement-art' as const, src: achievementArt[item.id].revealed, title: item.title, description: item.story } })),
     ];
     if (!events.length) return;
 
-    const groupedItems = new Map<string, Set<UnlockKind>>();
-    for (const event of events) {
-      const kinds = groupedItems.get(event.title) ?? new Set<UnlockKind>();
-      kinds.add(event.kind);
-      groupedItems.set(event.title, kinds);
-    }
-    const items: UnlockNoticeItem[] = [...groupedItems].map(([title, kinds]) => ({ title, kinds: [...kinds] }));
+    // Different paintings remain individually accessible even when titles match.
+    const items: UnlockNoticeItem[] = events.map(event => ({ title: event.title, kinds: [event.kind], painting: event.painting }));
 
     audio.play('achievement');
     unlockNoticeSerial.current += 1;
-    setUnlockNotice({ id: unlockNoticeSerial.current, items });
+    const noticeId = unlockNoticeSerial.current;
+    setUnlockNotice(previous => ({ id: noticeId, items: [...(previous?.items ?? []), ...items] }));
     const currentProgress = houseProgress(game);
     const completed = currentProgress.points - currentProgress.start;
     if (newScenes.length && completed > 0) {
@@ -1431,10 +1434,10 @@ function App() {
   }, [game, cloudStatus]);
 
   useEffect(() => {
-    if (!unlockNotice) return;
-    const timeout = window.setTimeout(() => setUnlockNotice(null), 6000);
+    if (!unlockNotice || unlockHovered || unlockFocused || unlockPainting) return;
+    const timeout = window.setTimeout(() => setUnlockNotice(null), 12000);
     return () => window.clearTimeout(timeout);
-  }, [unlockNotice]);
+  }, [unlockNotice, unlockHovered, unlockFocused, unlockPainting]);
 
   useEffect(() => {
     if (!achievementSpotlight) return;
@@ -1768,19 +1771,33 @@ function App() {
         </div>
       </header>
       {wakeLockEnabled && <WakeLockChase cats={game.residents.map(id => catAppearance(game, id))} />}
-    {unlockNotice && <aside key={unlockNotice.id} className="unlock-notice" role="status" aria-live="polite" aria-atomic="true">
-      <span className="unlock-notice-mark" aria-hidden="true">✦</span>
+    {unlockNotice && <aside className="unlock-notice" aria-label="Novas descobertas"
+      onMouseEnter={() => setUnlockHovered(true)} onMouseLeave={() => setUnlockHovered(false)}
+      onFocus={() => setUnlockFocused(true)} onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setUnlockFocused(false);
+      }}>
       <div className="unlock-notice-copy">
+        <span className="sr-only" role="status">{unlockNotice.items.map(item => `${unlockKindLabels[item.kinds[0]]}: ${item.title}`).join('. ')}</span>
         <span className="unlock-notice-heading">{unlockNotice.items.length > 1 ? 'Novas histórias no caderno' : unlockNotice.items[0].kinds.length > 1
           ? 'Conquista e lembrança' : unlockNotice.items[0].kinds[0] === 'achievement'
             ? 'Conquista desbloqueada' : unlockNotice.items[0].kinds[0] === 'place' ? 'Lugar descoberto' : 'Lembrança guardada'}</span>
-        <ul>{unlockNotice.items.map(item => <li key={item.title}>
-          <span className="unlock-notice-kinds">{item.kinds.map(kind => <span key={kind}>{unlockKindLabels[kind]}</span>)}</span>
-          <strong>{item.title}</strong>
+        <ul>{unlockNotice.items.map((item, index) => <li key={`${item.painting.src}:${index}`}>
+          <button type="button" className="unlock-notice-open" aria-haspopup="dialog"
+            aria-label={`Ver foto: ${item.title}`} onClick={() => setUnlockPainting(item.painting)}>
+            <img src={item.painting.src} alt="" />
+            <span className="unlock-notice-details">
+              <span className="unlock-notice-kinds">{item.kinds.map(kind => <span key={kind}>{unlockKindLabels[kind]}</span>)}</span>
+              <strong>{item.title}</strong>
+              <span className="unlock-notice-action">Ver foto <span aria-hidden="true">→</span></span>
+            </span>
+          </button>
         </li>)}</ul>
       </div>
-      <button type="button" aria-label="Fechar aviso" onClick={() => setUnlockNotice(null)}>×</button>
+      <button type="button" className="unlock-notice-close" aria-label="Fechar aviso" onClick={() => {
+        setUnlockNotice(null); setUnlockHovered(false); setUnlockFocused(false);
+      }}>×</button>
     </aside>}
+    {unlockPainting && <AlbumPreview painting={unlockPainting} onClose={() => setUnlockPainting(null)} />}
 
       <main className={atHome ? 'main--home' : 'main--collection'}>
         {saveFailed && <p role="alert" className="save-warning">O navegador bloqueou o salvamento. O progresso desta sessão pode se perder ao fechar a aba.</p>}

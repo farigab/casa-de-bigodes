@@ -3255,10 +3255,13 @@ dialog.coin-gift {
   top: max(88px, calc(env(safe-area-inset-top) + 76px));
   right: clamp(12px, 2vw, 26px);
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 28px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
   gap: 11px;
-  width: min(370px, calc(100vw - 24px));
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 112px);
+  overflow-y: auto;
+  align-items: start;
   padding: 14px 13px 14px 15px;
   border: 1px solid #cbb98f;
   border-radius: 15px 19px 16px 21px;
@@ -3286,8 +3289,17 @@ dialog.coin-gift {
 .unlock-notice-kinds span { color: #667459; font-size: 10px; font-weight: 700; letter-spacing: .035em; line-height: 1.2; text-transform: uppercase; }
 .unlock-notice-kinds span + span::before { padding-right: 4px; content: '·'; }
 .unlock-notice li strong { color: var(--green); font: 400 18px/1.15 var(--serif); overflow-wrap: anywhere; }
-.unlock-notice button { width: 28px; height: 28px; border: 0; border-radius: 50%; color: #6d715f; background: transparent; font-size: 21px; line-height: 1; }
+.unlock-notice .unlock-notice-close { width: 44px; height: 44px; border: 0; border-radius: 50%; color: #6d715f; background: transparent; font-size: 21px; line-height: 1; }
 .unlock-notice button:hover { background: var(--soft-green); }
+.unlock-notice-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 8px 12px 10px 9px; color: var(--green); background: transparent; text-align: left; }
+.unlock-notice-open img { width: clamp(64px, 18vw, 96px); height: 72px; object-fit: contain; flex-shrink: 0; border-radius: 5px; background: var(--paper-light); }
+.unlock-notice-details { display: grid; gap: 5px; min-width: 0; }
+.unlock-notice-action { color: var(--muted); font-size: 13px; font-weight: 600; }
+.unlock-notice button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.unlock-notice li + li { border-top: 1px solid var(--line); }
+.unlock-notice-heading { padding: 4px 8px; font-size: 13px; letter-spacing: .035em; }
+.unlock-notice-kinds span { font-size: 13px; }
+@media (max-height: 400px) { .unlock-notice { top: 12px; max-height: calc(100dvh - 24px); } }
 @keyframes unlock-notice-in { from { opacity: 0; translate: 0 -5px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
   .unlock-notice { animation: none; }
