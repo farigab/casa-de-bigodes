@@ -314,3 +314,7 @@ body:has(.play-dialog[open]) { overflow: hidden; }
     scroll-behavior: auto !important;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-play-illustration.festive-walk { animation: wake-lock-cat-run .48s steps(4, jump-none) infinite; }
+}

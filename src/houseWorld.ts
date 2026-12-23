@@ -1,3 +1,4 @@
+import { christmasActive } from './christmasCats.ts';
 import * as T from 'three';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
@@ -130,7 +131,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   function paintedTexture(id: CatId, pose: CatPose, frame: number, flipped: boolean) {
     const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
-    const key = `${id}:${pose}:${step}:${flipped}`;
+    const key = `${christmasActive()}:${id}:${pose}:${step}:${flipped}`;
     let texture = spriteTextures.get(key);
     if (!texture) {
       texture = catPoseCanvas(id, pose, step, flipped).then(canvas => {
@@ -579,7 +580,9 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.illustration.classList.toggle('is-jumping', !!actor.jump && actor.jump.arc > 0);
     actor.illustration.classList.toggle('is-landing', time < actor.landingUntil);
     actor.illustration.classList.toggle('is-bumping', bumping);
-    if (actor.art.dataset.pose !== pose) {
+    const festive = String(christmasActive());
+    if (actor.art.dataset.pose !== pose || actor.art.dataset.festive !== festive) {
+      actor.art.dataset.festive = festive;
       actor.art.dataset.pose = pose;
       Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, pose as CatPose));
       actor.art.dataset.walkFrame = '';

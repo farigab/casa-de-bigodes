@@ -4,6 +4,19 @@ Consulte a [direção artística](DIRECAO-ARTISTICA.md) para avaliar acabamento 
 
 Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.test.ts) cruza os arquivos visuais do jogo com esta lista e sinaliza importações de estudos antigos. Ao acrescentar uma peça, inclua aqui o caminho completo, avalie a imagem na tela e atualize o registro. Os testes conferem a cobertura dos arquivos. A leitura das composições, dos controles e das animações exige revisão visual.
 
+## Natal de 2026
+
+De 23 a 25 de dezembro, no horário local, catArt.ts seleciona as pinturas com gorro e capa. Cada linha segue a ordem dos retratos. Nas folhas de caminhada cada linha é um passo e cada coluna é um gato.
+
+- `src/assets/natal/sit.webp`
+- `src/assets/natal/eat.webp`
+- `src/assets/natal/sniff.webp`
+- `src/assets/natal/paw.webp`
+- `src/assets/natal/curl.webp`
+- `src/assets/natal/lie.webp`
+- `src/assets/natal/walk0.webp`
+- `src/assets/natal/walk1.webp`
+
 ## Onde integrar uma alteração
 
 | Conjunto | Arquivo de controle | Verificação |

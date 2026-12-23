@@ -1,3 +1,12 @@
+import sit from './assets/natal/sit.webp';
+import eat from './assets/natal/eat.webp';
+import sniff from './assets/natal/sniff.webp';
+import paw from './assets/natal/paw.webp';
+import curl from './assets/natal/curl.webp';
+import lie from './assets/natal/lie.webp';
+import walk0 from './assets/natal/walk0.webp';
+import walk1 from './assets/natal/walk1.webp';
+import { christmasActive } from './christmasCats.ts';
 import { catIds, type CatId } from './catalog.ts';
 import catAtlas from './assets/retratos.webp';
 import walkAtlas from './assets/cats-walk-cycle.png';
@@ -20,6 +29,15 @@ const actionColumns = [0, 201, 394, 598, 792, 997, 1189, 1391, 1585];
 const pawColumns = [0, 201, 394, 614, 792, 997, 1189, 1391, 1585];
 const walkColumns = [0, 228, 449, 677, 886, 1135, 1333, 1559, 1774];
 const poseImages = { sit: catAtlas, walk: walkAtlas, paw: actionAtlas, sniff: actionAtlas, eat: eatingAtlas, curl: actionAtlas, lie: actionAtlas } as const;
+const christmasPoses = { sit, eat, sniff, paw, curl, lie };
+
+function christmasCell(id: CatId, pose: CatPose, step: number) {
+  const [column, row] = catSpriteCell[id];
+  return pose === 'walk'
+    ? { url: row === 0 ? walk0 : walk1, column, row: step, rows: 4 }
+    : { url: christmasPoses[pose], column, row, rows: 2 };
+}
+
 const poseCanvasCache = new Map<string, Promise<HTMLCanvasElement>>();
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
 
@@ -39,10 +57,11 @@ function imageAt(url: string) {
 
 export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = false) {
   const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
-  const key = `${id}:${pose}:${step}:${flipped}`;
+  const cell = christmasActive() ? christmasCell(id, pose, step) : null;
+  const key = `${!!cell}:${id}:${pose}:${step}:${flipped}`;
   let pending = poseCanvasCache.get(key);
   if (pending) return pending;
-  pending = imageAt(poseImages[pose]).then(image => {
+  pending = imageAt(cell?.url ?? poseImages[pose]).then(image => {
     const canvas = document.createElement('canvas');
     const outputSize = 384;
     canvas.width = outputSize;
@@ -52,7 +71,11 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
 
     let sourceSize: number, sourceX: number, sourceY: number;
     let clipSide = 0, clipTop = 0;
-    if (pose === 'sit' || pose === 'eat') {
+    if (cell) {
+      sourceSize = image.width / 4;
+      sourceX = cell.column * sourceSize;
+      sourceY = cell.row * sourceSize;
+    } else if (pose === 'sit' || pose === 'eat') {
       const [column, row] = catSpriteCell[id];
       sourceSize = Math.min(image.width / 4, image.height / 2);
       sourceX = column * image.width / 4 + (image.width / 4 - sourceSize) / 2;
@@ -108,6 +131,15 @@ function percent(n: number) { return `${n * 100}%`; }
 
 export function catPoseStyle(id: CatId, pose: CatPose, frame = 0): CSSProperties {
   const [column, row] = catSpriteCell[id];
+  if (christmasActive()) {
+    const cell = christmasCell(id, pose, ((Math.floor(frame) % 4) + 4) % 4);
+    return {
+      backgroundImage: `url("${cell.url}")`,
+      backgroundSize: `400% ${cell.rows * 100}%`,
+      backgroundPosition: `${percent(column / 3)} ${percent(cell.row / (cell.rows - 1))}`,
+      clipPath: 'none',
+    };
+  }
   if (pose === 'sit' || pose === 'eat') {
     return {
       backgroundImage: `url("${pose === 'sit' ? catAtlas : eatingAtlas}")`,

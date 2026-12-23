@@ -1,3 +1,4 @@
+import { christmasActive, nextChristmasChange } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -1272,6 +1273,23 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
 }
 
 function App() {
+  const [, setChristmas] = useState(() => christmasActive());
+  useEffect(() => {
+    let timer: number | undefined;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      setChristmas(christmasActive(now));
+      const next = nextChristmasChange(now);
+      if (next) timer = window.setTimeout(refresh, Math.min(next - now, 86400000));
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError, gift, dismissGift } = useGame(auth.user, auth.status === 'loading');
   const audio = useAudio(currentProperty(game));

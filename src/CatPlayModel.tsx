@@ -1,3 +1,4 @@
+import { christmasActive } from './christmasCats.ts';
 import { useEffect, useRef, useState } from 'react';
 import { catPoseStyle } from './catArt.ts';
 import * as T from 'three';
@@ -35,6 +36,7 @@ const modelFacing: Record<CatId, { front: number; leftTurn: number }> = {
 };
 
 export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; facing: Facing }) {
+  const festive = christmasActive();
   const host = useRef<HTMLSpanElement>(null);
   const [painted, setPainted] = useState<CatId>();
   const poseRef = useRef(pose);
@@ -44,7 +46,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
 
   useEffect(() => {
     const element = host.current;
-    if (!element) return;
+    if (!element || festive) return;
     let renderer: T.WebGLRenderer;
     try {
       renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -172,10 +174,10 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [id]);
+  }, [id, festive]);
 
   return <span className={`cat-play-model cat-play-model--${pose}`} role="img" aria-label={cats[id].name}>
-    {painted !== id && <span className="cat-play-illustration"
+    {(festive || painted !== id) && <span className={festive && pose === 'walk' ? 'cat-play-illustration festive-walk' : 'cat-play-illustration'}
       style={{ ...catPoseStyle(id, pose), transform: facing === 'left' ? 'scaleX(-1)' : undefined }} />}
     <span ref={host} className="cat-play-mesh" />
   </span>;
