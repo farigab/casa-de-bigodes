@@ -1273,7 +1273,7 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
 }
 
 function App() {
-  const [, setChristmas] = useState(() => christmasActive());
+  const [festive, setChristmas] = useState(() => christmasActive());
   useEffect(() => {
     let timer: number | undefined;
     const refresh = () => {
@@ -1292,7 +1292,8 @@ function App() {
   }, []);
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError, gift, dismissGift } = useGame(auth.user, auth.status === 'loading');
-  const audio = useAudio(currentProperty(game));
+  const mapProperty = festive ? 'snow' : currentProperty(game);
+  const audio = useAudio(currentProperty(game), festive);
   const [wakeLockEnabled, setWakeLockEnabled] = useState(false);
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties' | 'litter'>('house');
   const swapDialog = useRef<HTMLDialogElement>(null);
@@ -1601,6 +1602,8 @@ function App() {
   }
 
   async function recordFeatureVisit(feature: HouseFeatureId, cat?: CatId) {
+    // Event visits must never unlock a memory for the player's saved home.
+    if (festive && currentProperty(game) !== 'snow') return;
     const property = currentProperty(game);
     if (game.propertyMemories?.[property]?.[feature] !== undefined) return;
     if (await dispatch({ type: 'visit-feature', property, feature, cat })) {
@@ -1674,7 +1677,7 @@ function App() {
     try { localStorage.setItem('casa-de-bigodes:welcome-seen', '1'); } catch { /* The game can continue without this flag. */ }
   }
 
-  const screen = recap ? 'house' : tab;
+  const screen = recap || (festive && tab === 'properties') ? 'house' : tab;
   const atHome = screen === 'house';
   const decorating = atHome && editing && !recap;
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
@@ -1728,8 +1731,8 @@ function App() {
       </div>
     </dialog>}
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
-      data-phase={day.phase} data-property={atHome ? currentProperty(game) : undefined}
-      style={atHome ? { ...landscapeStyle(currentProperty(game)), '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
+      data-christmas={festive || undefined} data-phase={day.phase} data-property={atHome ? mapProperty : undefined}
+      style={atHome ? { ...landscapeStyle(mapProperty, festive), '--daylight-wash': worldBackdropAt(now) } as CSSProperties : undefined}>
       {atHome && <ChristmasGarden timestamp={now} />}
       <header className="header">
         <div className="header-inner">
@@ -1825,7 +1828,8 @@ function App() {
               <nav className="home-nav" aria-label="Navegação da casa">
                 <button type="button" aria-current="page" onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
                 <button type="button" onClick={() => setFriendsOpen(true)}><Icon name="paw" />Visitas</button>
-                <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>
+                {festive ? <button type="button" aria-label="Visitar o jardim da Vila de Natal" onClick={() => navigateMap('garden')}><Icon name="map" />Natal</button>
+                  : <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>}
                 <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
                 <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
                 <button type="button" className="nav-games" onClick={() => changeTab('minigames')}><Icon name="game" />Jogos</button>
@@ -1835,8 +1839,8 @@ function App() {
                 <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
               </button>}
             </aside>}
-            <section className="world-panel" id="room" aria-label="Mapa da casa">
-              <HouseMap key={currentProperty(game)} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
+            <section className="world-panel" id="room" aria-label={festive ? 'Vila de Natal' : 'Mapa da casa'}>
+              <HouseMap festive={festive} key={festive ? 'christmas' : mapProperty} game={game} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={showClockInHeader ? undefined : now}
                 assistant={exploring && !wakeLockEnabled ? <MeiAssistant /> : undefined}
@@ -1844,7 +1848,13 @@ function App() {
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">
-              {explorationWish(game) && (() => {
+              {festive ? <section className="exploration-wish" aria-label="Especial de Natal">
+                <div className="exploration-wish-mark" aria-hidden="true">✦</div>
+                <div className="exploration-wish-copy">
+                  <strong>Vila de Natal</strong>
+                  <span>Festas até 25 de dezembro</span>
+                </div>
+              </section> : explorationWish(game) && (() => {
                 const wish = explorationWish(game)!;
                 return <section className="exploration-wish" aria-label="Pedido de exploração">
                   <div className="exploration-wish-mark" aria-hidden="true">✦</div>

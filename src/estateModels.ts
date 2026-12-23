@@ -10,12 +10,12 @@ export function elevation(id: PropertyId, z: number) {
   return rise * T.MathUtils.clamp((1 - z) / 2, 0, 1);
 }
 
-export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
+export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive = false) {
   const g = new T.Group();
   const tree = id === 'tree', moon = id === 'moon', sea = id === 'island', town = id === 'village';
   const rise = elevation(id, -2);
   const timber = moon ? '#773f49' : tree ? '#834e32' : sea ? '#477e92' : id === 'glass' ? '#896944' : '#a05a3c';
-  const trim = moon ? '#37334e' : sea ? '#286697' : tree ? '#638543' : id === 'glass' ? '#327563' : id === 'snow' ? '#486184' : '#c25533';
+  const trim = festive ? '#963e42' : moon ? '#37334e' : sea ? '#286697' : tree ? '#638543' : id === 'glass' ? '#327563' : id === 'snow' ? '#486184' : '#c25533';
   const cream = '#fff0cb', gold = '#ffbd54';
   const box = m.box.bind(m, g), orb = m.orb.bind(m, g), disc = m.disc.bind(m, g);
   const water = sea ? '#4dbecd' : moon ? '#526b99' : '#62abc0';
@@ -135,6 +135,22 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
       const dx = (i - 7.5) * w / 16;
       b(trim, dx, 2.9, 0, w / 16 - .015, .14, 1.48).rotation.x = .28;
     }
+    if (festive) {
+      for (const side of [-1, 1]) {
+        const garland = Array.from({ length: 11 }, (_, i): [number, number, number] =>
+          [side * i * .37, 2.58 - .38 * Math.sin(i * Math.PI / 10), .75]);
+        m.tube(wall, '#285944', garland, .105);
+        garland.forEach(([x, y, z], i) => {
+          if (i % 2) m.orb(wall, i % 4 === 1 ? gold : '#bd3542', x, y - .09, z + .09, .12, .14, .12);
+        });
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        m.orb(wall, i % 2 ? '#376e53' : '#295540', .45 * Math.cos(a), 1.5 + .45 * Math.sin(a), .42, .18, .18, .14);
+      }
+      for (const side of [-1, 1]) m.orb(wall, '#bb3740', side * .19, 1.06, .6, .25, .15, .11).rotation.z = side * .36;
+      m.orb(wall, gold, 0, 1.05, .69, .105, .105, .1);
+    }
     if (tree || glass) m.plant(wall, 'ivy', 0, 1.82, .68, 6.3, 1.55);
     for (const dx of [-2.7, 2.7]) {
       b(timber, dx, 2.34, .49, .045, .54, .045);
@@ -206,7 +222,37 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>) {
     for (const x of [-15.7,15.7]) for (const z of [-7,-2,3,8]) crown(x,z,2,1.06);
   } else {
     for (const [x,z] of [[-15.7,-6],[-15.7,4],[15.65,-5],[15.65,6],[8,-10.4],[12,-10.4]]) {
-      m.plant(g, 'pine', x, -.5, z, 3.7, 4.9);
+      if (!festive || z > -9) {
+        m.plant(g, 'pine', x, -.5, z, 3.7, 4.9);
+        continue;
+      }
+      // Keep the tree and parcels at the rear edge of the walkable garden.
+      disc(timber, x, .5, z, .23, 1.4);
+      for (let tier = 0; tier < 3; tier++) {
+        const radius = 1.95 - tier * .38, y = 2 + tier * 1.16;
+        m.ear(g, ['#225544', '#306851', '#438264'][tier], x, y, z, radius, 2.8, radius).rotation.y = Math.PI / 4;
+        for (let i = -2; i <= 2; i++) {
+          const dx = i * radius * .25;
+          const color = [gold, '#c84242', cream][(i + tier + 2) % 3];
+          orb(color, x + dx, y - .85 + Math.abs(i) * .13, z + radius * .61, .14, .16, .14);
+        }
+      }
+      const star = new T.Shape();
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5, r = i % 2 ? .23 : .53;
+        const dx = r * Math.sin(a), dy = r * Math.cos(a);
+        if (i === 0) star.moveTo(dx, dy);
+        else star.lineTo(dx, dy);
+      }
+      star.closePath();
+      const topper = box(gold, x, 5.83, z, 1, 1, 1);
+      topper.geometry = m.trackGeometry(new T.ExtrudeGeometry(star, { depth: .1, bevelSize: .025, bevelThickness: .025 }));
+      for (const side of [-1, 1]) {
+        const px = x + side * .83, h = side === 1 ? .69 : .52;
+        box(side === 1 ? '#b33742' : '#427561', px, h / 2, z + 1.13, .84, h, .64);
+        box(gold, px, h / 2, z + 1.13, .13, h + .04, .68);
+        box(gold, px, h + .015, z + 1.13, .86, .05, .13);
+      }
     }
     for (const x of plan.facades) {
       box('#f4fbff',x,3,-10.25,8.26,.17,1.55).rotation.x=.28;

@@ -11,7 +11,7 @@ import type { MapPick, createHouseWorld } from './houseWorld.ts';
 import { dayPhaseAt } from './worldTime.ts';
 
 type Props = {
-  preview?: boolean; showAreas?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
+  festive?: boolean; preview?: boolean; showAreas?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: HouseRequest | null;
   now?: number;
   assistant?: ReactNode;
@@ -37,8 +37,8 @@ export function HouseClock({ now }: { now: number }) {
   </div>;
 }
 
-export function HouseMap({ preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
-  const property = currentProperty(game);
+export function HouseMap({ festive = false, preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onDecorate }: Props) {
+  const property = festive ? 'snow' : currentProperty(game);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
@@ -74,7 +74,7 @@ export function HouseMap({ preview = false, showAreas = true, game, view, zoom, 
     host.addEventListener('webglcontextlost', onLost, true);
     void import('./houseWorld.ts').then(({ createHouseWorld }) => {
       if (!active) return;
-      world.current = createHouseWorld(host, choice => pickRef.current(choice), onRoom, property, preview);
+      world.current = createHouseWorld(host, choice => pickRef.current(choice), onRoom, property, preview, festive);
       world.current.sync(optionsRef.current);
       // Keep the loading cover until the world's first animation frame has rendered.
       requestAnimationFrame(() => { if (active) setMode('3d'); });
@@ -90,7 +90,7 @@ export function HouseMap({ preview = false, showAreas = true, game, view, zoom, 
       world.current?.dispose();
       world.current = undefined;
     };
-  }, [onRoom, property, preview]);
+  }, [onRoom, property, preview, festive]);
 
   useEffect(() => {
     const host = mount.current;
@@ -187,7 +187,7 @@ export function HouseMap({ preview = false, showAreas = true, game, view, zoom, 
               <button type="button" key={id} disabled={preview || editing || !game.residents.length}
                 onClick={() => onFeatureVisit?.(id)}>
                 {properties[property][id]}
-                <small>{game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
+                <small>{festive && currentProperty(game) !== 'snow' ? 'Visitar' : game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
               </button>
             ))}
           </div>

@@ -484,3 +484,7 @@ As 18 capas adicionais de Som da casa vieram de uma prancha de seis colunas e tr
 ## Natal de 2026
 
 Referência inicial em src/assets/retratos.webp. Preservar os oito gatos em duas linhas de quatro, com transparência e margem por célula. Pintar em aquarela um gorro de veludo vermelho entre as orelhas e uma capa curta com barra de lã creme, raminhos verdes e guizo dourado. Usar os retratos natalinos aprovados como referência para levantar a pata, farejar, comer, dormir enrolado e repousar deitado. Para a caminhada, separar os dois grupos de quatro gatos e pintar quatro fases do passo em perfil para a direita, mantendo as patas na linha de apoio.
+
+Para as capas natalinas, usar a luz da pintura do tapete e os retratos natalinos. Pintar seis cenas quadradas em três colunas, sem texto nem moldura. Eclipse com sinos de ouro, Nina na guirlanda, Canela no trenó, Nuvem dormindo ao luar, Pingo entre presentes e Bento junto à lareira. Usar as cinco primeiras em 360 × 360.
+
+Vila de Natal em 2:1. Usar o vale e o Chalé da Neve como referências. Reservar o centro claro para o tabuleiro. Emoldurar a vila alpina ao entardecer com pinheiros nevados, laços de veludo, luzes, lanternas e presentes. Estrela central sobre a serra lilás.

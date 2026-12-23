@@ -2,7 +2,24 @@ import type { PropertyId } from './properties.ts';
 
 export type MusicTrack = { src: string; title: string; cover: string; property?: PropertyId };
 
-export const backgroundTracks: MusicTrack[] = [
+const christmasTracks: MusicTrack[] = [
+  { src: '/bgm/Carol of the Bells.mp3', title: 'Carol of the Bells', cover: new URL('./assets/musica/carol-of-the-bells.webp', import.meta.url).href },
+  { src: '/bgm/Deck the Halls.mp3', title: 'Deck the Halls', cover: new URL('./assets/musica/deck-the-halls.webp', import.meta.url).href },
+  { src: '/bgm/Jingle Bells.mp3', title: 'Jingle Bells', cover: new URL('./assets/musica/jingle-bells.webp', import.meta.url).href },
+  { src: '/bgm/Silent Night.mp3', title: 'Silent Night', cover: new URL('./assets/musica/silent-night.webp', import.meta.url).href },
+  { src: '/bgm/We Wish You a Merry Christmas.mp3', title: 'We Wish You a Merry Christmas', cover: new URL('./assets/musica/we-wish-you-a-merry-christmas.webp', import.meta.url).href },
+];
+
+export function shuffledChristmasTracks() {
+  const tracks = [...christmasTracks];
+  for (let i = tracks.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
+  }
+  return tracks;
+}
+
+const regularTracks: MusicTrack[] = [
   { src: '/bgm/Sunlight_on_the_Rug.mp4', title: 'Sunlight on the Rug', cover: new URL('./assets/musica/tapete.webp', import.meta.url).href },
   { src: '/bgm/Dew_on_the_Porch.mp4', title: 'Dew on the Porch', cover: new URL('./assets/musica/orvalho.webp', import.meta.url).href },
   { src: '/bgm/A_Soft_Gray_Room.mp4', title: 'A Soft Gray Room', cover: new URL('./assets/musica/poltrona.webp', import.meta.url).href },
@@ -33,10 +50,12 @@ export const backgroundTracks: MusicTrack[] = [
   { src: '/bgm/Woven_Willow_Paths.mp3', title: 'Woven Willow Paths', cover: new URL('./assets/musica/woven-willow-paths.webp', import.meta.url).href, property: 'moon' },
 ];
 
+export const backgroundTracks = [...regularTracks, ...christmasTracks];
+
 export function tracksForProperty(property: PropertyId) {
-  return backgroundTracks.filter(track => !track.property || track.property === property);
+  return regularTracks.filter(track => !track.property || track.property === property);
 }
 
 export function exclusiveTracksForProperty(property: PropertyId) {
-  return backgroundTracks.filter(track => track.property === property);
+  return regularTracks.filter(track => track.property === property);
 }

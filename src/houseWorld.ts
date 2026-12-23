@@ -9,7 +9,7 @@ import { profileForCat, steerAlongPath, type MotionProfile, type Velocity } from
 import { furnitureUse, furnitureVisits, restingPose, type HouseRequest, type FurnitureVisit } from './furnitureUse.ts';
 import { estatePlan } from './estatePlans.ts';
 import { areaIds, dimensions, homePlan, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
-import { catBodyRadius, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
+import { catBodyRadius, featureApproachGap, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseCanvas, catPoseStyle, type CatPose } from './catArt.ts';
 import { daylightAt } from './worldTime.ts';
@@ -44,7 +44,7 @@ function nextRandom(actor: Actor) {
   return actor.randomSeed / 0x1_0000_0000;
 }
 
-export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void, onRoom: (id: CatId, area: AreaId) => void, property: PropertyId = 'home', preview = false) {
+export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) => void, onRoom: (id: CatId, area: AreaId) => void, property: PropertyId = 'home', preview = false, festive = false) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   // The room has a large canvas and animated models; cap internal resolution to
@@ -79,7 +79,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const features = plan.features;
   const theme = properties[property];
   const heightAt = (z: number) => elevation(property, z);
-  const house = property === 'home' ? makeHouse(model) : makeEstate(model, property);
+  const house = property === 'home' ? makeHouse(model) : makeEstate(model, property, festive);
   scene.add(house);
   const featureTargets = new T.Group();
   for (const id of ['flowerbed', 'pond'] as const) {
@@ -340,7 +340,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const item = property === 'island' || (property === 'moon' && featureId === 'flowerbed') ? 'toy'
       : featureId === 'pond' && property !== 'moon' ? 'water' : 'grass';
     const center = { x: feature.x, z: feature.z };
-    const gap = .7;
+    const gap = featureApproachGap;
     const visits: HouseVisit[] = [
       { item, feature: featureId, focus: center, ground: { x: center.x, z: center.z + feature.depth / 2 + gap } },
       { item, feature: featureId, focus: center, ground: { x: center.x, z: center.z - feature.depth / 2 - gap } },

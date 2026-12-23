@@ -6,6 +6,16 @@ Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.tes
 
 ## Natal de 2026
 
+A Vila de Natal usa `src/assets/paisagens/vila-de-natal.webp` (1.774 × 887), a planta do Chalé da Neve e decorações próprias em estateModels.ts.
+
+Capas das músicas temporárias em Som da casa
+
+- Carol of the Bells · `src/assets/musica/carol-of-the-bells.webp`
+- Deck the Halls · `src/assets/musica/deck-the-halls.webp`
+- Jingle Bells · `src/assets/musica/jingle-bells.webp`
+- Silent Night · `src/assets/musica/silent-night.webp`
+- We Wish You a Merry Christmas · `src/assets/musica/we-wish-you-a-merry-christmas.webp`
+
 De 23 a 25 de dezembro, no horário local, catArt.ts seleciona as pinturas com gorro e capa. Cada linha segue a ordem dos retratos. Nas folhas de caminhada cada linha é um passo e cada coluna é um gato.
 
 - `src/assets/natal/sit.webp`

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CatId } from './catalog.ts';
 import type { PropertyId } from './properties.ts';
-import { tracksForProperty, type MusicTrack } from './music.ts';
+import { shuffledChristmasTracks, tracksForProperty, type MusicTrack } from './music.ts';
 
 const storageKey = 'casa-de-bigodes:audio:v3';
 const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:v1'] as const;
@@ -120,6 +120,7 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
   master.connect(context.destination);
   let trackIndex = 0;
   let tracks = initialTracks;
+  let previousPlaylistSrc: string | undefined;
   let musicEnabled = false;
   let lastMeowAt = Number.NEGATIVE_INFINITY;
   let disposed = false;
@@ -164,9 +165,10 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
     setTracks(nextTracks: MusicTrack[]) {
       const currentSrc = tracks[trackIndex]?.src;
       tracks = nextTracks;
-      const nextIndex = Math.max(0, tracks.findIndex(track => track.src === currentSrc));
-      if (tracks[nextIndex]?.src !== currentSrc) {
-        trackIndex = 0;
+      const nextIndex = tracks.findIndex(track => track.src === currentSrc);
+      if (nextIndex < 0) {
+        trackIndex = Math.max(0, tracks.findIndex(track => track.src === previousPlaylistSrc));
+        previousPlaylistSrc = currentSrc;
         backgroundMusic.src = tracks[trackIndex].src;
         if (musicEnabled) void backgroundMusic.play().catch(() => {});
       } else trackIndex = nextIndex;
@@ -259,10 +261,12 @@ function makeEngine(onTrackChange: (index: number) => void, initialTracks: Music
   };
 }
 
-export function useAudio(property: PropertyId) {
+export function useAudio(property: PropertyId, festive: boolean) {
   const [settings, setSettings] = useState(loadSettings);
   const [trackIndex, setTrackIndex] = useState(0);
-  const backgroundTracks = tracksForProperty(property);
+  const [christmasPlaylist] = useState(shuffledChristmasTracks);
+  const regularPlaylist = useMemo(() => tracksForProperty(property), [property]);
+  const backgroundTracks = festive ? christmasPlaylist : regularPlaylist;
   const engine = useRef<ReturnType<typeof makeEngine> | null>(null);
   const getPlaybackProgress = useCallback(() => engine.current?.getPlaybackProgress() ?? { currentTime: 0, duration: 0 }, []);
 
@@ -273,7 +277,7 @@ export function useAudio(property: PropertyId) {
 
   useEffect(() => {
     engine.current?.setTracks(backgroundTracks);
-  }, [property]);
+  }, [backgroundTracks]);
 
   useEffect(() => {
     if (!settings.music && !settings.effects) return;
@@ -287,7 +291,7 @@ export function useAudio(property: PropertyId) {
       document.removeEventListener('pointerdown', startAfterGesture);
       document.removeEventListener('keydown', startAfterGesture);
     };
-  }, [settings]);
+  }, [settings, backgroundTracks]);
 
   useEffect(() => () => engine.current?.dispose(), []);
 

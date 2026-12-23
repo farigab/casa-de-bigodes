@@ -22,6 +22,7 @@ function inside(point: Point, { plan = homePlan }: Floor) {
 // Painted sprites are wider than the old 3D cat meshes. Keep navigation and
 // cat-to-cat separation aligned with the visible 2D body footprint.
 export const catBodyRadius = .48;
+export const featureApproachGap = .7;
 
 export function houseObstacles(layout: Layout, plan: FloorPlan = homePlan, rotations?: Partial<Record<FurnitureId, number>>) {
   const obstacles = [...plan.obstacles, ...Object.values(plan.features).map(feature => ({

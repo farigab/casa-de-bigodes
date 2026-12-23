@@ -2,7 +2,7 @@ import { christmasActive, nextChristmasChange } from './christmasCats.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { backgroundTracks } from './music.ts';
+import { backgroundTracks, shuffledChristmasTracks, tracksForProperty } from './music.ts';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const files = (dir: string) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map(name => name.replaceAll('\\', '/'));
@@ -45,4 +45,12 @@ test('as pinturas de Natal ficam ativas apenas de 23 a 25 de dezembro de 2026 no
   assert.equal(christmasActive(end), false);
   assert.equal(nextChristmasChange(end), undefined);
   assert.equal(christmasActive(+new Date(2027, 11, 25)), false);
+});
+
+test('as cinco faixas de Natal ficam separadas das playlists regulares', () => {
+  const seasonal = shuffledChristmasTracks();
+  assert.equal(new Set(seasonal.map(track => track.src)).size, 5);
+  for (const property of ['home', 'snow', 'tree', 'moon', 'glass', 'village', 'island'] as const) {
+    assert.ok(tracksForProperty(property).every(track => !seasonal.includes(track)));
+  }
 });

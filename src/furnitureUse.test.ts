@@ -8,7 +8,7 @@ import { estatePlan } from './estatePlans.ts';
 import { applyAction, newGame, restoreGame } from './game.ts';
 import { propertyIds, properties } from './properties.ts';
 import { dimensions, homePlan, houseFeatures, slotById } from './house.ts';
-import { houseObstacles, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
+import { featureApproachGap, houseObstacles, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 
 const center = slotById.get('middle')!;
 
@@ -78,7 +78,7 @@ test('each property keeps its bounds and all home slots have a route from the li
       walkingRoute(start, visit.ground, obstacles).length > 0), slot.id);
   }
   for (const feature of Object.values(houseFeatures)) {
-    const target = { x: feature.x, z: feature.z + feature.depth / 2 + .42 };
+    const target = { x: feature.x, z: feature.z + feature.depth / 2 + featureApproachGap };
     assert.ok(passable(target, floor));
     assert.ok(walkingRoute(start, target, floor).length);
   }
@@ -100,7 +100,7 @@ for (const id of propertyIds) {
         walkingRoute(start, visit.ground, floor).length > 0), slot.id);
     }
     for (const feature of Object.values(plan.features)) {
-      const target = { x: feature.x, z: feature.z + feature.depth / 2 + .42 };
+      const target = { x: feature.x, z: feature.z + feature.depth / 2 + featureApproachGap };
       assert.ok(passable(target, obstacles));
       assert.ok(walkingRoute(start, target, obstacles).length);
     }
