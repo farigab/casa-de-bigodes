@@ -15,6 +15,10 @@ const stories = {
   star: ['Um Natal inesquecível', 'Conquiste as outras sete lembranças de Natal.', 'Uma patinha de ouro para lembrar o Natal que passamos juntos.'],
 } as const;
 export type ChristmasGoal = keyof typeof stories;
+const moonlightTitles: Record<ChristmasGoal, string> = {
+  arrival: 'Ponte de luar', bell: 'Sino no ar', cookies: 'Só migalhas', gift: 'Sonho de veludo',
+  sleigh: 'Trenó nas alturas', music: 'Serenata na vila', family: 'Carinho na neve', star: 'Oito sob a lua',
+};
 export const goalIds = Object.keys(stories) as ChristmasGoal[];
 export const objectGoals: Partial<Record<FurnitureId, 'bell' | 'cookies' | 'gift' | 'sleigh'>> = {
   toy: 'bell', bowl: 'cookies', cardboard: 'gift', bench: 'sleigh',
@@ -26,11 +30,19 @@ export type ChristmasProgress = {
 };
 export type ChristmasEvent = { event: 'arrival' } | { event: 'music'; song: SongId }
   | { event: NonNullable<typeof objectGoals[FurnitureId]>; cat: CatId };
-export type ChristmasAction = ChristmasEvent & { type: 'christmas-2026'; utcOffset: number };
+export type ChristmasAction = ChristmasEvent & { type: 'christmas'; year: number; utcOffset: number };
 
 export function christmasAchievements(game: GameState, now = Date.now()) {
-  const { earned, songs, pets } = game.christmas2026 ?? {};
-  const active = christmasActive(now);
+  const current = new Date(now).getFullYear();
+  const years = new Set(Object.keys(game).filter(key => /^christmas[0-9]{4}$/.test(key))
+    .map(key => Number(key.slice(9))).filter(year => year >= 2026 && year <= current));
+  if (christmasActive(now)) years.add(current);
+  return [...years].sort((a, b) => b - a).flatMap(year =>
+    editionAchievements(game, year, year === current && christmasActive(now)));
+}
+
+function editionAchievements(game: GameState, year: number, active: boolean) {
+  const { earned, songs, pets } = game[`christmas${year}`] ?? {};
   return goalIds.filter(id => active || earned?.[id]).map(id => {
     const [title, hint, memory] = stories[id];
     const complete = !!earned?.[id];
@@ -45,6 +57,8 @@ export function christmasAchievements(game: GameState, now = Date.now()) {
       goal = 7;
       progress = goalIds.filter(key => key !== 'star' && earned?.[key]).length;
     }
-    return { id, title, story: complete ? memory : hint, goal, progress: complete ? goal : progress, complete, christmas: true };
+    const name = year === 2027 ? moonlightTitles[id] : title;
+    return { id, year, title: year === 2026 ? name : name + ' · ' + year, story: complete ? memory : hint,
+      goal, progress: complete ? goal : progress, complete, christmas: true };
   });
 }

@@ -496,3 +496,7 @@ Memórias de Natal 2026. Usar as pinturas do bilhete lacrado e da porta aberta e
 Revisão de Um Natal inesquecível. Pintar uma única cena 3:2 com os oito moradores na ordem dos retratos, em dois planos sobre uma manta de tricô. Repetir a medalha com louros, azevinho e laço da pista. Usar o vale, a chegada à casa e O primeiro ronrom para guiar a luz difusa, as lavagens frias e a nitidez dos olhos e bigodes.
 
 Usar essa pintura e as quatro pistas originais para uma prancha 2 × 2. Mostrar Canela chegando à lanterna de estrela, Bento provando biscoitos de patinha na tigela de ramos, Eclipse dormindo no veludo vermelho da caixa verde e Pingo ouvindo a caixa de música retangular com cilindro de latão. Afastar o enquadramento para preservar orelhas, patas e adereços. Extrair 756 × 504 do centro de cada quadrante.
+
+## Natal ao luar de 2027
+
+Usar o retrato coletivo de 2026 e as pistas de cada meta. Duas pranchas 3:2 de quatro cenas em aquarela translúcida com luar azul e pontos de luz quente. Canela cruza a ponte, Nina brinca de barriga para cima, Bento lambe o focinho, Eclipse dorme junto ao trenzinho. Nuvem no trenó sobre a colina, Pingo ouve a caixa sobre a colcha, Moka recebe carinho sob o pinheiro e os oito posam sob a medalha na neve.

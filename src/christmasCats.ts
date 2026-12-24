@@ -1,11 +1,13 @@
-const start = new Date(2026, 11, 23).getTime();
-const end = new Date(2026, 11, 26).getTime();
-
 export function christmasActive(now = Date.now()) {
-  return now >= start && now < end;
+  const date = new Date(now);
+  return date.getFullYear() >= 2026 && date.getMonth() === 11 && date.getDate() <= 25;
 }
+
 export function nextChristmasChange(now = Date.now()) {
-  return now < start ? start : now < end ? end : undefined;
+  const year = Math.max(2026, new Date(now).getFullYear());
+  if (christmasActive(now)) return +new Date(year, 11, 26);
+  const start = +new Date(year, 11, 1);
+  return now < start ? start : +new Date(year + 1, 11, 1);
 }
 
 // Only the scenery uses evening light. The clock and simulation keep local time.

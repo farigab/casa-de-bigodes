@@ -6,7 +6,7 @@ import { christmasActive } from './christmasCats.ts';
 type DecorationAction = Extract<GameAction, { type: 'place' | 'store' | 'rotate' }>;
 
 export function useVillageDecor(saved: GameState, festive: boolean, owner: string | undefined) {
-  const key = 'casa-de-bigodes:natal:2026:' + (owner ?? 'guest');
+  const key = 'casa-de-bigodes:natal:' + new Date().getFullYear() + ':' + (owner ?? 'guest');
   const [local, setLocal] = useState<{ key: string; decor: VillageDecor }>();
   const decor = useMemo(() => {
     if (!festive) return null;

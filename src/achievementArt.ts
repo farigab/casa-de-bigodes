@@ -1,3 +1,12 @@
+import type { ChristmasGoal } from './christmasAchievements.ts';
+import arrival2027 from './assets/conquistas/natal/2027/arrival.webp';
+import bell2027 from './assets/conquistas/natal/2027/bell.webp';
+import cookies2027 from './assets/conquistas/natal/2027/cookies.webp';
+import gift2027 from './assets/conquistas/natal/2027/gift.webp';
+import sleigh2027 from './assets/conquistas/natal/2027/sleigh.webp';
+import music2027 from './assets/conquistas/natal/2027/music.webp';
+import family2027 from './assets/conquistas/natal/2027/family.webp';
+import star2027 from './assets/conquistas/natal/2027/star.webp';
 import arrivalClosed from './assets/conquistas/natal/arrival-closed.webp';
 import arrivalRevealed from './assets/conquistas/natal/arrival.webp';
 import bellClosed from './assets/conquistas/natal/bell-closed.webp';
@@ -65,3 +74,13 @@ export const placeArt: Record<PropertyId, string> = {
 export const sealedMemories = [
   firstPurrClosed, albumClosed, bondsClosed, talentsClosed, homeExplorerClosed, mapExplorerClosed, visitorsClosed,
 ];
+
+const editions: Record<number, Record<ChristmasGoal, string>> = {
+  2027: { arrival: arrival2027, bell: bell2027, cookies: cookies2027, gift: gift2027, sleigh: sleigh2027, music: music2027, family: family2027, star: star2027 },
+};
+
+export function artFor(item: { id: AchievementId } | { id: ChristmasGoal; year: number }) {
+  const base = achievementArt[item.id];
+  if (!('year' in item) || item.year === 2026) return base;
+  return { ...base, revealed: (editions[item.year] ?? editions[2027])[item.id] };
+}

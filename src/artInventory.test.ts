@@ -35,8 +35,8 @@ test('cada faixa de música tem uma capa própria cadastrada', () => {
   for (const track of backgroundTracks) assert.ok(existsSync(new URL(track.cover)), track.title);
 });
 
-test('as pinturas de Natal ficam ativas apenas de 23 a 25 de dezembro de 2026 no horário local', () => {
-  const start = +new Date(2026, 11, 23);
+test('as pinturas de Natal ficam ativas de 1 a 25 de dezembro todos os anos desde 2026 no horário local', () => {
+  const start = +new Date(2026, 11, 1);
   const end = +new Date(2026, 11, 26);
   assert.equal(christmasActive(start - 1), false);
   assert.equal(nextChristmasChange(start - 1), start);
@@ -44,8 +44,8 @@ test('as pinturas de Natal ficam ativas apenas de 23 a 25 de dezembro de 2026 no
   assert.equal(nextChristmasChange(start), end);
   assert.equal(christmasActive(end - 1), true);
   assert.equal(christmasActive(end), false);
-  assert.equal(nextChristmasChange(end), undefined);
-  assert.equal(christmasActive(+new Date(2027, 11, 25)), false);
+  assert.equal(nextChristmasChange(end), +new Date(2027, 11, 1));
+  assert.equal(christmasActive(+new Date(2027, 11, 25)), true);
 });
 
 test('as cinco faixas de Natal ficam separadas das playlists regulares', () => {

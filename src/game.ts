@@ -66,7 +66,7 @@ export type GameState = {
   affection: CatPoints;
   wellbeing: CatWellbeingMap;
   album: Partial<Record<SceneId, number>>;
-  christmas2026?: ChristmasProgress;
+  [edition: `christmas${number}`]: ChristmasProgress | undefined;
   propertyMemories?: Partial<Record<PropertyId, Partial<Record<HouseFeatureId, number>>>>;
   recap: Recap | null;
   residents: CatId[];

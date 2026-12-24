@@ -187,6 +187,19 @@ As vinhetas de [Casa de Bigodes](src/assets/conquistas/lugares/home.webp), [Ref�
 | `public/bgm/*.mp4` | Dez faixas originais com vídeo opcional. Quatro gerais e seis exclusivas. |
 | `public/fonts/` | Karla para comandos, números e informações, combinada com a família serifada nos títulos. |
 
+## Natal ao luar de 2027
+
+Oito cenas reveladas de 756 × 504. As pistas são compartilhadas com 2026. Revisão com o retrato coletivo de 2026 e as oito pistas no álbum e na ampliação em 1366 × 768, 390 × 844 e 568 × 320.
+
+- `src/assets/conquistas/natal/2027/arrival.webp`
+- `src/assets/conquistas/natal/2027/bell.webp`
+- `src/assets/conquistas/natal/2027/cookies.webp`
+- `src/assets/conquistas/natal/2027/gift.webp`
+- `src/assets/conquistas/natal/2027/sleigh.webp`
+- `src/assets/conquistas/natal/2027/music.webp`
+- `src/assets/conquistas/natal/2027/family.webp`
+- `src/assets/conquistas/natal/2027/star.webp`
+
 <!-- fim do inventário ativo -->
 
 ## Matriz do álbum e estudos fora do jogo

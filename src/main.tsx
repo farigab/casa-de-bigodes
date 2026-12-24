@@ -37,7 +37,7 @@ import { LitterPage } from './LitterPage.tsx';
 import { KittenPortrait } from './KittenPortrait.tsx';
 import { litterPortraits } from './kittenArt.ts';
 import { albumArt } from './albumArt.ts';
-import { achievementArt, placeArt, sealedMemories } from './achievementArt.ts';
+import { artFor, placeArt, sealedMemories } from './achievementArt.ts';
 
 const ignoreHouseRoom = (_id: CatId, _area: AreaId) => {};
 
@@ -543,7 +543,7 @@ function SealedMemory({ index }: { index: number }) {
 function AchievementIllustration({ item, inBook = false }: {
   item: ReturnType<typeof gameAchievements>[number]; inBook?: boolean;
 }) {
-  const art = achievementArt[item.id];
+  const art = artFor(item);
   if (item.complete && inBook) {
     return <PaintingButton kind="achievement-art" src={art.revealed} title={item.title} description={item.story} />;
   }
@@ -641,6 +641,10 @@ function PropertyAlbum({ game }: { game: GameState }) {
   </section>;
 }
 
+function achievementKey(item: ReturnType<typeof gameAchievements>[number]) {
+  return 'year' in item ? item.year + ':' + item.id : item.id;
+}
+
 function AchievementCards({ achievements }: { achievements: ReturnType<typeof gameAchievements> }) {
   return (
     <div className="achievement-grid">{achievements.map(item => <article className={`achievement-card${item.complete ? ' is-complete' : ''}`} key={item.id} data-achievement={item.id}>
@@ -657,15 +661,21 @@ function AchievementShelf({ game }: { game: GameState }) {
   const holiday = all.filter(item => 'christmas' in item);
   const achievements = all.filter(item => !('christmas' in item));
   const completed = achievements.filter(item => item.complete).length;
-  const count = holiday.filter(item => item.complete).length;
+  const years = [...new Set(holiday.map(item => item.year))];
   return <>
-    {holiday.length > 0 && <section className="christmas-album" aria-labelledby="christmas-title">
-      <div className="collection-heading">
-        <h2 id="christmas-title">Memórias de Natal 2026</h2>
-        <p>{count} de 8 conquistas{christmasActive() && count < 8 ? ' · Até 25 de dezembro' : ''}</p>
-      </div>
-      <AchievementCards achievements={holiday} />
-    </section>}
+    {years.map((year, index) => {
+      const edition = holiday.filter(item => item.year === year);
+      const count = edition.filter(item => item.complete).length;
+      const active = christmasActive() && new Date().getFullYear() === year;
+      const heading = index ? 'christmas-title-' + year : 'christmas-title';
+      return <section className="christmas-album" key={year} aria-labelledby={heading}>
+        <div className="collection-heading">
+          <h2 id={heading}>Memórias de Natal {year}</h2>
+          <p>{count} de 8 conquistas{active && count < 8 ? ' · Até 25 de dezembro' : ''}</p>
+        </div>
+        <AchievementCards achievements={edition} />
+      </section>;
+    })}
     <details className="achievement-shelf">
       <summary className="achievement-summary"><span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
         <strong>{completed} de {achievements.length} floresceram</strong></summary>
@@ -685,13 +695,13 @@ function HomeAchievementCarousel({ game, onOpen, spotlightId, spotlightToken }: 
   const slides = [...completed, ...upcoming];
   const [activeId, setActiveId] = useState<string | null>(null);
   useEffect(() => { if (spotlightId) setActiveId(spotlightId); }, [spotlightId]);
-  const current = slides.find(item => item.id === activeId)
+  const current = slides.find(item => achievementKey(item) === activeId)
     ?? upcoming[0] ?? completed[0];
   const currentIndex = current ? slides.indexOf(current) : 0;
 
   function showSlide(index: number) {
     const next = slides[index];
-    if (next) setActiveId(next.id);
+    if (next) setActiveId(achievementKey(next));
   }
 
   if (!current) return null;
@@ -703,7 +713,7 @@ function HomeAchievementCarousel({ game, onOpen, spotlightId, spotlightToken }: 
       <span><i aria-hidden="true">✦</i> Caderno de conquistas</span>
       <small>{completed.length} de {achievements.length}</small>
     </div>
-    <article key={current.id} className={`home-achievement${current.complete ? ' is-complete' : ''}`} data-achievement={current.id} aria-live="polite">
+    <article key={achievementKey(current)} className={`home-achievement${current.complete ? ' is-complete' : ''}`} data-achievement={current.id} aria-live="polite">
       <AchievementIllustration item={current} />
       <div className="home-achievement-copy">
         <span className="home-achievement-state">{current.complete ? 'Conquistada' : 'Mais próxima'}</span>
@@ -1434,7 +1444,7 @@ function App() {
       places: new Set(propertyIds.flatMap(property => propertyMemoryFeatures
         .filter(feature => game.propertyMemories?.[property]?.[feature] !== undefined)
         .map(feature => `${property}:${feature}`))),
-      achievements: new Set(gameAchievements(game).filter(item => item.complete).map(item => item.id)),
+      achievements: new Set(gameAchievements(game).filter(item => item.complete).map(achievementKey)),
     };
     const previous = seenUnlocks.current;
     seenUnlocks.current = current;
@@ -1450,10 +1460,10 @@ function App() {
 
     const newScenes = sceneIds.filter(id => current.album.has(id) && !previous.album.has(id));
     const newPlaces = [...current.places].filter(id => !previous.places.has(id));
-    const newAchievements = gameAchievements(game).filter(item => item.complete && !previous.achievements.has(item.id));
+    const newAchievements = gameAchievements(game).filter(item => item.complete && !previous.achievements.has(achievementKey(item)));
     if (newAchievements.length) {
       achievementSpotlightSerial.current += 1;
-      setAchievementSpotlight({ id: newAchievements[0].id, token: achievementSpotlightSerial.current });
+      setAchievementSpotlight({ id: achievementKey(newAchievements[0]), token: achievementSpotlightSerial.current });
     }
     const events: Array<{ kind: UnlockKind; title: string; painting: Painting }> = [
       ...newScenes.map(id => ({ kind: 'album' as const, title: scenes[id].title,
@@ -1465,7 +1475,7 @@ function App() {
             description: `${properties[property].flowerbed} e ${properties[property].pond.toLowerCase()} em ${properties[property].name}` } };
       }),
       ...newAchievements.map(item => ({ kind: 'achievement' as const, title: item.title,
-        painting: { kind: 'achievement-art' as const, src: achievementArt[item.id].revealed, title: item.title, description: item.story } })),
+        painting: { kind: 'achievement-art' as const, src: artFor(item).revealed, title: item.title, description: item.story } })),
     ];
     if (!events.length) return;
 
@@ -1727,17 +1737,19 @@ function App() {
 
   const screen = recap || (festive && tab === 'properties') ? 'house' : tab;
   const atHome = screen === 'house';
+  const year = new Date().getFullYear();
+  const season = game[`christmas${year}`];
   const sent = useRef(new Set<string>());
   const recordChristmas = useCallback((event: ChristmasEvent) => {
     if (!festive || !christmasActive() || cloudStatus === 'loading' || cloudStatus === 'error') return;
-    if (game.christmas2026?.earned?.[event.event]) return;
-    if (event.event === 'music' && game.christmas2026?.songs?.[event.song]) return;
-    const key = (auth.user?.id ?? 'guest') + ':' + (event.event === 'music' ? event.song : event.event);
+    if (season?.earned?.[event.event]) return;
+    if (event.event === 'music' && season?.songs?.[event.song]) return;
+    const key = year + ':' + (auth.user?.id ?? 'guest') + ':' + (event.event === 'music' ? event.song : event.event);
     if (sent.current.has(key)) return;
     sent.current.add(key);
-    void dispatch({ type: 'christmas-2026', ...event, utcOffset: -new Date().getTimezoneOffset() })
+    void dispatch({ type: 'christmas', year, ...event, utcOffset: -new Date().getTimezoneOffset() })
       .finally(() => { window.setTimeout(() => sent.current.delete(key), 3000); });
-  }, [auth.user?.id, cloudStatus, dispatch, festive, game.christmas2026]);
+  }, [auth.user?.id, cloudStatus, dispatch, festive, season, year]);
   const onObjectVisit = useCallback((item: FurnitureId, cat: CatId) => {
     const event = objectGoals[item];
     if (event) recordChristmas({ event, cat });
@@ -1748,14 +1760,14 @@ function App() {
     }
   }, [atHome, welcome, game.residents.length, cloudStatus, recordChristmas]);
   useEffect(() => {
-    if (!festive || game.christmas2026?.earned?.music) return;
+    if (!festive || season?.earned?.music) return;
     const check = () => {
       const song = audio.heardSong();
       if (song) recordChristmas({ event: 'music', song });
     };
     const timer = window.setInterval(check, 350);
     return () => window.clearInterval(timer);
-  }, [festive, audio.heardSong, game.christmas2026, recordChristmas]);
+  }, [festive, audio.heardSong, season, recordChristmas]);
   const decorating = atHome && editing && !recap;
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
   const inScene = welcome || !!recap || !!panel;

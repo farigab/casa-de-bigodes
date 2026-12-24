@@ -305,3 +305,18 @@ test('Christmas album keeps only earned paintings after local midnight', () => {
   assert.deepEqual(christmasAchievements(restored, now + 60000).map(item => item.id), ['arrival', 'gift']);
   assert.equal(christmasAchievements(newGame(now), now + 60000).length, 0);
 });
+
+test('each Christmas starts fresh and preserves previous paintings', () => {
+  const now = +new Date(2027, 11, 1);
+  const game = twoResidents();
+  game.christmas2026 = { earned: { arrival: now - 31536000000 }, songs: { wish: true } };
+  const album = christmasAchievements(game, now);
+  assert.equal(album.length, 9);
+  assert.equal(album[0].complete, false);
+  assert.equal(album[8].year, 2026);
+  assert.equal(album.find(item => item.id === 'music')?.progress, 0);
+  game.christmas2027 = { earned: { arrival: now } };
+  const restored = restoreGame(JSON.parse(JSON.stringify(game)))!;
+  assert.deepEqual(christmasAchievements(restored, +new Date(2027, 11, 26)).map(item => item.year), [2027, 2026]);
+  assert.equal(christmasAchievements(restored, +new Date(2032, 11, 25)).length, 10);
+});

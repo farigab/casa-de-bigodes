@@ -1697,6 +1697,7 @@ button.photo-art { width: 100%; aspect-ratio: 880 / 504; }
 }
 .album-preview .dialog-close { top: auto; bottom: 12px; right: 12px; width: 44px; height: 44px; }
 @media (max-width: 600px) and (orientation: portrait) {
+  .album-preview h2 { margin-inline: 54px; text-wrap: balance; }
   .album-preview { width: calc(100% - 12px); max-width: none; padding: 5px 5px 12px; }
 }
 .photo-art .sprite { width: min(200px, 88%); max-width: none; }
