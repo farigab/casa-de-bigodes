@@ -6,7 +6,7 @@ Em `frontend`, rode `npm test`. A [checagem do inventário](src/artInventory.tes
 
 ## Natal de 2026
 
-Memórias de Natal em pares de 756 × 504. A pista fechada e a pintura revelada usam o mesmo identificador no álbum e na casa.
+Memórias de Natal em pares 3:2 de 756 × 504, com a pintura revelada de Um Natal inesquecível em 1536 × 1024. A pista fechada e a pintura revelada usam o mesmo identificador no álbum e na casa.
 
 - `src/assets/conquistas/natal/arrival-closed.webp`
 - `src/assets/conquistas/natal/arrival.webp`
@@ -226,3 +226,5 @@ Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as f
 ## Presente de moedas
 
 O diálogo de presente usa como referência a cena de [carinho](src/assets/album/bond.webp). A conferência cobriu 1.366 × 768, 390 × 844 e 568 × 320, com movimento reduzido e fechamento por Escape.
+
+Revisão das cinco pinturas reveladas do Natal de 2026. Comparação com os retratos, o vale, a chegada à casa, O primeiro ronrom e as pistas natalinas. Álbum e ampliação conferidos em 1366 × 768, 390 × 844 e 568 × 320 com movimento reduzido, abertura pelo teclado e fechamento com Escape.
