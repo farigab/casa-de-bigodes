@@ -1,3 +1,5 @@
+import { festival, festivalYear, nextFestivalChange } from './christmasCats.ts';
+import { newYearAchievements } from './christmasAchievements.ts';
 import { christmasAchievements } from './christmasAchievements.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -319,4 +321,26 @@ test('each Christmas starts fresh and preserves previous paintings', () => {
   const restored = restoreGame(JSON.parse(JSON.stringify(game)))!;
   assert.deepEqual(christmasAchievements(restored, +new Date(2027, 11, 26)).map(item => item.year), [2027, 2026]);
   assert.equal(christmasAchievements(restored, +new Date(2032, 11, 25)).length, 10);
+});
+
+test('a Virada começa após o Natal e mantém uma só edição até o fim de 1º de janeiro', () => {
+  const start = +new Date(2026, 11, 26);
+  const end = +new Date(2027, 0, 2);
+  assert.equal(festival(start - 1), 'christmas');
+  assert.equal(nextFestivalChange(start - 1), start);
+  assert.equal(festival(start), 'newYear');
+  assert.equal(festivalYear(start), 2027);
+  assert.equal(festivalYear(end - 1), 2027);
+  assert.equal(nextFestivalChange(start), end);
+  assert.equal(festival(end), null);
+  const game = newGame(start);
+  game.christmas2026 = { earned: { arrival: start - 1 } };
+  assert.equal(newYearAchievements(game, start).length, 8);
+  assert.equal(newYearAchievements(game, start)[0].complete, false);
+  game.newYear2027 = { earned: { arrival: start } };
+  const saved = restoreGame(JSON.parse(JSON.stringify(game)))!;
+  assert.equal(newYearAchievements(saved, end - 1)[0].complete, true);
+  assert.equal(newYearAchievements(saved, end).length, 1);
+  assert.equal(christmasAchievements(saved, end).length, 1);
+  assert.equal(newYearAchievements(saved, +new Date(2027, 11, 26)).length, 9);
 });

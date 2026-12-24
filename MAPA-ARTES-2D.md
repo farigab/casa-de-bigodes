@@ -200,6 +200,34 @@ Oito cenas reveladas de 756 × 504. As pistas são compartilhadas com 2026. Revi
 - `src/assets/conquistas/natal/2027/family.webp`
 - `src/assets/conquistas/natal/2027/star.webp`
 
+## Baía da Virada
+
+Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliações em 1366 × 768, 390 × 844 e 568 × 320. A Virada de 2027 começa em 26 de dezembro de 2026 e inclui 1º de janeiro.
+
+- `src/assets/virada/baia.webp`
+- `src/assets/virada/sit.webp`
+- `src/assets/virada/objetos.webp`
+- `src/assets/virada/play.webp`
+- `src/assets/virada/rest.webp`
+- `src/assets/virada/walk.webp`
+- `src/assets/virada/capa.webp`
+- `src/assets/virada/arrival.webp`
+- `src/assets/virada/bell.webp`
+- `src/assets/virada/cookies.webp`
+- `src/assets/virada/gift.webp`
+- `src/assets/virada/sleigh.webp`
+- `src/assets/virada/music.webp`
+- `src/assets/virada/family.webp`
+- `src/assets/virada/star.webp`
+- `src/assets/virada/arrival-closed.webp`
+- `src/assets/virada/bell-closed.webp`
+- `src/assets/virada/cookies-closed.webp`
+- `src/assets/virada/gift-closed.webp`
+- `src/assets/virada/sleigh-closed.webp`
+- `src/assets/virada/music-closed.webp`
+- `src/assets/virada/family-closed.webp`
+- `src/assets/virada/star-closed.webp`
+
 <!-- fim do inventário ativo -->
 
 ## Matriz do álbum e estudos fora do jogo

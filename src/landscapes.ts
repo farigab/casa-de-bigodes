@@ -1,3 +1,5 @@
+import { newYearActive } from './christmasCats.ts';
+import bay from './assets/virada/baia.webp';
 import type { CSSProperties } from 'react';
 import type { PropertyId } from './properties.ts';
 import home from './assets/vale.webp';
@@ -15,5 +17,5 @@ export const landscapes: Record<PropertyId, string> = {
 };
 
 export function landscapeStyle(id: PropertyId, festive = false) {
-  return { '--painting': `url("${festive ? christmas : landscapes[id]}")` } as CSSProperties;
+  return { '--painting': `url("${festive ? (newYearActive() ? bay : christmas) : landscapes[id]}")` } as CSSProperties;
 }

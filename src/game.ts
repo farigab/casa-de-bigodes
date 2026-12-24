@@ -1,4 +1,4 @@
-import { christmasAchievements, type ChristmasProgress } from './christmasAchievements.ts';
+import { christmasAchievements, newYearAchievements, type ChristmasProgress } from './christmasAchievements.ts';
 import {
   cats, catGenes, catIds, furniture, sceneIds, scenes, slots, starterCats, visitorIds, visitors,
   type CatId, type FurnitureId, type SceneId, type SlotId, type VisitorId,
@@ -66,6 +66,7 @@ export type GameState = {
   affection: CatPoints;
   wellbeing: CatWellbeingMap;
   album: Partial<Record<SceneId, number>>;
+  [edition: `newYear${number}`]: ChristmasProgress | undefined;
   [edition: `christmas${number}`]: ChristmasProgress | undefined;
   propertyMemories?: Partial<Record<PropertyId, Partial<Record<HouseFeatureId, number>>>>;
   recap: Recap | null;
@@ -416,7 +417,8 @@ export function gameAchievements(state: GameState) {
     .filter(attribute => state.residents.some(id => cats[id].attribute === attribute && catProgress(state.attributes[id] ?? 1).level >= 2)).length;
   const make = <Id extends string>(id: Id, title: string, story: string, progress: number, goal: number) => ({ id, title, story, progress: Math.min(progress, goal), goal, complete: progress >= goal });
   return [
-    ...christmasAchievements(state),
+    ...[...christmasAchievements(state), ...newYearAchievements(state)]
+      .sort((a, b) => b.year - a.year || Number(a.kind === 'newYear') - Number(b.kind === 'newYear')),
     make('first-purr', 'O primeiro ronrom', 'Um cafuné e uma confiança que começa a nascer.', Number(state.album.bond !== undefined), 1),
     make('album', 'Pequenas histórias, casa inteira', 'Guarde todas as cenas do álbum de convivência.', countAlbumScenes(state), sceneIds.length),
     make('bonds', 'Laços que florescem', 'A confiança cresce no tempo partilhado.', bonded, Math.min(4, catIds.length)),

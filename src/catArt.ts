@@ -1,3 +1,7 @@
+import baysit from './assets/virada/sit.webp';
+import bayrest from './assets/virada/rest.webp';
+import bayplay from './assets/virada/play.webp';
+import baywalk from './assets/virada/walk.webp';
 import sit from './assets/natal/sit.webp';
 import eat from './assets/natal/eat.webp';
 import sniff from './assets/natal/sniff.webp';
@@ -6,7 +10,7 @@ import curl from './assets/natal/curl.webp';
 import lie from './assets/natal/lie.webp';
 import walk0 from './assets/natal/walk0.webp';
 import walk1 from './assets/natal/walk1.webp';
-import { christmasActive } from './christmasCats.ts';
+import { festival } from './christmasCats.ts';
 import { catIds, type CatId } from './catalog.ts';
 import catAtlas from './assets/retratos.webp';
 import walkAtlas from './assets/cats-walk-cycle.png';
@@ -33,6 +37,12 @@ const christmasPoses = { sit, eat, sniff, paw, curl, lie };
 
 function christmasCell(id: CatId, pose: CatPose, step: number) {
   const [column, row] = catSpriteCell[id];
+  if (festival() === 'newYear') {
+    const url = pose === 'sit' ? baysit : pose === 'walk' ? baywalk
+      : pose === 'paw' || pose === 'lie' ? bayplay : bayrest;
+    const second = pose === 'walk' ? step % 2 : Number(['lie', 'eat', 'sniff'].includes(pose));
+    return { url, column, row: row + 2 * second, rows: pose === 'sit' ? 2 : 4 };
+  }
   return pose === 'walk'
     ? { url: row === 0 ? walk0 : walk1, column, row: step, rows: 4 }
     : { url: christmasPoses[pose], column, row, rows: 2 };
@@ -57,8 +67,8 @@ function imageAt(url: string) {
 
 export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = false) {
   const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
-  const cell = christmasActive() ? christmasCell(id, pose, step) : null;
-  const key = `${!!cell}:${id}:${pose}:${step}:${flipped}`;
+  const cell = festival() ? christmasCell(id, pose, step) : null;
+  const key = `${cell?.url}:${id}:${pose}:${step}:${flipped}`;
   let pending = poseCanvasCache.get(key);
   if (pending) return pending;
   pending = imageAt(cell?.url ?? poseImages[pose]).then(image => {
@@ -131,7 +141,7 @@ function percent(n: number) { return `${n * 100}%`; }
 
 export function catPoseStyle(id: CatId, pose: CatPose, frame = 0): CSSProperties {
   const [column, row] = catSpriteCell[id];
-  if (christmasActive()) {
+  if (festival()) {
     const cell = christmasCell(id, pose, ((Math.floor(frame) % 4) + 4) % 4);
     return {
       backgroundImage: `url("${cell.url}")`,

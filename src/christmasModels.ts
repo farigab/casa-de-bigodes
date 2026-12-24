@@ -1,3 +1,4 @@
+import { newYearActive } from './christmasCats.ts';
 import * as T from 'three';
 import type { Models } from './houseModels.ts';
 import type { ChristmasItem } from './christmasFurniture.ts';
@@ -5,7 +6,8 @@ import type { ChristmasItem } from './christmasFurniture.ts';
 export function makeChristmasFurniture(id: ChristmasItem, m: Models) {
   const g = new T.Group();
   const box = m.box.bind(m, g), ball = m.orb.bind(m, g), disc = m.disc.bind(m, g);
-  const pine = '#307056', red = '#c43a41', cream = '#fff1d2', gold = '#ffbf50';
+  const bay = newYearActive();
+  const pine = bay ? '#244569' : '#307056', red = bay ? '#23386c' : '#c43a41', cream = '#fff1d2', gold = '#ffbf50';
   let react: ((time: number, active: boolean) => void) | undefined;
   function bow(x: number, y: number, z: number, color: string) {
     for (const side of [-1, 1]) ball(color, x + side * .108, y, z, .12, .082, .05).rotation.z = side * .4;
@@ -29,6 +31,17 @@ export function makeChristmasFurniture(id: ChristmasItem, m: Models) {
       bow(0, .15, .54, pine);
       break;
     case 'bed':
+      if (bay) {
+        ball(cream, 0, .08, 0, .62, .09, .53);
+        for (let i = -5; i <= 5; i++) {
+          const a = i * Math.PI / 7;
+          disc(cream, .55*Math.sin(a), .47, -.55*Math.cos(a), .14, .94);
+        }
+        ball(red, 0, .95, 0, .72, .49, .72);
+        disc(gold, 0, .93, 0, .74, .07);
+        ball(gold, 0, 1.47, 0, .09, .09, .09);
+        break;
+      }
       box('#a95a2f', 0, .48, -.47, 1.24, .94, .14);
       ball(cream, 0, .08, 0, .62, .09, .53);
       for (const s of [-1,1]) {
@@ -47,8 +60,14 @@ export function makeChristmasFurniture(id: ChristmasItem, m: Models) {
       bell.position.set(.34, 1.05, 0);
       g.add(bell);
       m.disc(bell, gold, 0, -.18, 0, .02, .36);
-      m.orb(bell, gold, 0, -.48, 0, .2, .19, .2);
-      m.disc(bell, '#905429', 0, -.51, 0, .202, .024);
+      if (bay) {
+        for (let i=0;i<5;i++) {
+          const a=i*2*Math.PI/5;
+          m.ear(bell,gold,.105*Math.sin(a),-.46+.105*Math.cos(a),0,.14,.21,.09).rotation.z=-a;
+        }
+      }
+      m.orb(bell, gold, 0, -.48, 0, bay ? .12 : .2, bay ? .12 : .19, bay ? .1 : .2);
+      if (!bay) m.disc(bell, '#905429', 0, -.51, 0, .202, .024);
       react = (time, active) => { bell.rotation.z = active ? Math.sin(time * 7) * .54 : 0; };
       break;
     }
@@ -62,6 +81,15 @@ export function makeChristmasFurniture(id: ChristmasItem, m: Models) {
       }
       break;
     case 'bench':
+      if (bay) {
+        ball(cream,0,.31,0,.92,.32,.5);
+        ball(gold,0,.55,0,.76,.13,.37);
+        for (const side of [-1,1]) {
+          m.tube(g,red,[[-.88,.74,0],[-.58,.5,side*.37],[.58,.5,side*.37],[.88,.74,0]],.075);
+          ball(gold,side*.88,.75,0,.1,.1,.1);
+        }
+        break;
+      }
       for (const side of [-1, 1]) {
         const z = side * .34;
         m.tube(g, gold, [[-.84,.28,z],[-.71,.07,z],[.68,.07,z],[.86,.21,z],[.79,.3,z]], .048);
@@ -74,6 +102,14 @@ export function makeChristmasFurniture(id: ChristmasItem, m: Models) {
       bow(0,.45,.42,gold);
       break;
     case 'lantern': {
+      if (bay) {
+        disc(cream,0,.39,0,.32,.78);
+        for (const y of [.12,.79,1.21]) disc(red,0,y,0,.36,.1);
+        disc(gold,0,1,0,.23,.36);
+        ball(pine,0,1.24,0,.31,.22,.31);
+        ball(gold,0,1.5,0,.07,.07,.07);
+        break;
+      }
       disc(gold,0,.08,0,.36,.15);
       const candle = box('#ffd776',0,.52,0,.45,.78,.45);
       candle.material = m.trackMaterial(new T.MeshToonMaterial({ color: gold, emissive: '#ffb537', emissiveIntensity: 1.7 }));
@@ -84,7 +120,7 @@ export function makeChristmasFurniture(id: ChristmasItem, m: Models) {
       break;
     }
     case 'cardboard':
-      box(red,0,.07,0,1.3,.14,1.06);
+      box(bay ? cream : red,0,.07,0,1.3,.14,1.06);
       for (const s of [-1,1]) {
         box(pine,s*.62,.27,0,.09,.54,1.12);
         box(pine,0,.24,s*.51,1.27,.48,.085);

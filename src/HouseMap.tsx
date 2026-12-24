@@ -1,5 +1,5 @@
 import { furnitureInfo } from './christmasFurniture.ts';
-import { sceneryTime } from './christmasCats.ts';
+import { sceneryTime, newYearActive, bayFeatures } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
@@ -196,8 +196,8 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
             {plan && propertyMemoryFeatures.filter(id => plan.roomAt(plan.features[id]) === area).map(id => (
               <button type="button" key={id} disabled={preview || editing || !game.residents.length}
                 onClick={() => onFeatureVisit?.(id)}>
-                {properties[property][id]}
-                <small>{festive && currentProperty(game) !== 'snow' ? 'Visitar' : game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
+                {festive && newYearActive() ? bayFeatures[id] : properties[property][id]}
+                <small>{festive && (newYearActive() || currentProperty(game) !== 'snow') ? 'Visitar' : game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
               </button>
             ))}
           </div>

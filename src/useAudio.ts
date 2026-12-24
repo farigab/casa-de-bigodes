@@ -1,7 +1,8 @@
+import { newYearActive } from './christmasCats.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CatId } from './catalog.ts';
 import type { PropertyId } from './properties.ts';
-import { shuffledChristmasTracks, tracksForProperty, type MusicTrack } from './music.ts';
+import { bayTracks, shuffledChristmasTracks, tracksForProperty, type MusicTrack } from './music.ts';
 
 const storageKey = 'casa-de-bigodes:audio:v3';
 const previousStorageKeys = ['casa-de-bigodes:audio:v2', 'casa-de-bigodes:audio:v1'] as const;
@@ -273,7 +274,7 @@ export function useAudio(property: PropertyId, festive: boolean) {
   const [trackIndex, setTrackIndex] = useState(0);
   const [christmasPlaylist] = useState(shuffledChristmasTracks);
   const regularPlaylist = useMemo(() => tracksForProperty(property), [property]);
-  const backgroundTracks = festive ? christmasPlaylist : regularPlaylist;
+  const backgroundTracks = festive ? (newYearActive() ? bayTracks : christmasPlaylist) : regularPlaylist;
   const engine = useRef<ReturnType<typeof makeEngine> | null>(null);
   const heardSong = useCallback(() => engine.current?.heardSong(), []);
   const getPlaybackProgress = useCallback(() => engine.current?.getPlaybackProgress() ?? { currentTime: 0, duration: 0 }, []);

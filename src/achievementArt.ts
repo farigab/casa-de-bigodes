@@ -1,3 +1,19 @@
+import arrivalBay from './assets/virada/arrival.webp';
+import arrivalHint from './assets/virada/arrival-closed.webp';
+import bellBay from './assets/virada/bell.webp';
+import bellHint from './assets/virada/bell-closed.webp';
+import cookiesBay from './assets/virada/cookies.webp';
+import cookiesHint from './assets/virada/cookies-closed.webp';
+import giftBay from './assets/virada/gift.webp';
+import giftHint from './assets/virada/gift-closed.webp';
+import sleighBay from './assets/virada/sleigh.webp';
+import sleighHint from './assets/virada/sleigh-closed.webp';
+import musicBay from './assets/virada/music.webp';
+import musicHint from './assets/virada/music-closed.webp';
+import familyBay from './assets/virada/family.webp';
+import familyHint from './assets/virada/family-closed.webp';
+import starBay from './assets/virada/star.webp';
+import starHint from './assets/virada/star-closed.webp';
 import type { ChristmasGoal } from './christmasAchievements.ts';
 import arrival2027 from './assets/conquistas/natal/2027/arrival.webp';
 import bell2027 from './assets/conquistas/natal/2027/bell.webp';
@@ -79,7 +95,21 @@ const editions: Record<number, Record<ChristmasGoal, string>> = {
   2027: { arrival: arrival2027, bell: bell2027, cookies: cookies2027, gift: gift2027, sleigh: sleigh2027, music: music2027, family: family2027, star: star2027 },
 };
 
-export function artFor(item: { id: AchievementId } | { id: ChristmasGoal; year: number }) {
+const bay2027 = {
+  arrival: { closed: arrivalHint, revealed: arrivalBay },
+  bell: { closed: bellHint, revealed: bellBay },
+  cookies: { closed: cookiesHint, revealed: cookiesBay },
+  gift: { closed: giftHint, revealed: giftBay },
+  sleigh: { closed: sleighHint, revealed: sleighBay },
+  music: { closed: musicHint, revealed: musicBay },
+  family: { closed: familyHint, revealed: familyBay },
+  star: { closed: starHint, revealed: starBay },
+};
+
+const bayEditions: Record<number, typeof bay2027> = { 2027: bay2027 };
+
+export function artFor(item: { id: AchievementId } | { id: ChristmasGoal; year: number; kind: string }) {
+  if ('kind' in item && item.kind === 'newYear') return (bayEditions[item.year] ?? bay2027)[item.id];
   const base = achievementArt[item.id];
   if (!('year' in item) || item.year === 2026) return base;
   return { ...base, revealed: (editions[item.year] ?? editions[2027])[item.id] };

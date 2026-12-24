@@ -3,7 +3,7 @@ import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCa
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { backgroundTracks, shuffledChristmasTracks, tracksForProperty } from './music.ts';
+import { bayTracks, backgroundTracks, shuffledChristmasTracks, tracksForProperty } from './music.ts';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const files = (dir: string) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map(name => name.replaceAll('\\', '/'));
@@ -52,7 +52,7 @@ test('as cinco faixas de Natal ficam separadas das playlists regulares', () => {
   const seasonal = shuffledChristmasTracks();
   assert.equal(new Set(seasonal.map(track => track.src)).size, 5);
   for (const property of ['home', 'snow', 'tree', 'moon', 'glass', 'village', 'island'] as const) {
-    assert.ok(tracksForProperty(property).every(track => !seasonal.includes(track)));
+    assert.ok(tracksForProperty(property).every(track => !seasonal.includes(track) && !bayTracks.includes(track)));
   }
 });
 

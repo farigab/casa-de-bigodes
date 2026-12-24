@@ -51,7 +51,10 @@ const regularTracks: MusicTrack[] = [
   { src: '/bgm/Woven_Willow_Paths.mp3', title: 'Woven Willow Paths', cover: new URL('./assets/musica/woven-willow-paths.webp', import.meta.url).href, property: 'moon' },
 ];
 
-export const backgroundTracks = [...regularTracks, ...christmasTracks];
+export const bayTracks: MusicTrack[] = [
+  { songId: 'bay', src: '/bgm/Baia-da-Virada.mp3', title: 'Baía da Virada', cover: new URL('./assets/virada/capa.webp', import.meta.url).href },
+];
+export const backgroundTracks = [...regularTracks, ...christmasTracks, ...bayTracks];
 
 export function tracksForProperty(property: PropertyId) {
   return regularTracks.filter(track => !track.property || track.property === property);

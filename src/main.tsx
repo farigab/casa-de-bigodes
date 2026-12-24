@@ -1,7 +1,7 @@
 import { objectGoals, type ChristmasEvent } from './christmasAchievements.ts';
 import { useVillageDecor } from './useVillageDecor.ts';
 import { furnitureInfo, christmasItems, initialDecor } from './christmasFurniture.ts';
-import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCats.ts';
+import { festival, festivalYear, nextFestivalChange, sceneryTime } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -642,7 +642,7 @@ function PropertyAlbum({ game }: { game: GameState }) {
 }
 
 function achievementKey(item: ReturnType<typeof gameAchievements>[number]) {
-  return 'year' in item ? item.year + ':' + item.id : item.id;
+  return 'year' in item ? item.kind + ':' + item.year + ':' + item.id : item.id;
 }
 
 function AchievementCards({ achievements }: { achievements: ReturnType<typeof gameAchievements> }) {
@@ -661,17 +661,17 @@ function AchievementShelf({ game }: { game: GameState }) {
   const holiday = all.filter(item => 'christmas' in item);
   const achievements = all.filter(item => !('christmas' in item));
   const completed = achievements.filter(item => item.complete).length;
-  const years = [...new Set(holiday.map(item => item.year))];
+  const editions = [...new Map(holiday.map(item => [item.kind + item.year, item])).values()];
   return <>
-    {years.map((year, index) => {
-      const edition = holiday.filter(item => item.year === year);
+    {editions.map(({ year, kind }, index) => {
+      const edition = holiday.filter(item => item.year === year && item.kind === kind);
       const count = edition.filter(item => item.complete).length;
-      const active = christmasActive() && new Date().getFullYear() === year;
-      const heading = index ? 'christmas-title-' + year : 'christmas-title';
-      return <section className="christmas-album" key={year} aria-labelledby={heading}>
+      const active = festival() === kind && festivalYear() === year;
+      const heading = index ? kind + '-title-' + year : 'christmas-title';
+      return <section className="christmas-album" key={kind + year} aria-labelledby={heading}>
         <div className="collection-heading">
-          <h2 id={heading}>Memórias de Natal {year}</h2>
-          <p>{count} de 8 conquistas{active && count < 8 ? ' · Até 25 de dezembro' : ''}</p>
+          <h2 id={heading}>{kind === 'newYear' ? 'Memórias da Virada' : 'Memórias de Natal'} {year}</h2>
+          <p>{count} de 8 conquistas{active && count < 8 ? (kind === 'newYear' ? ' · Até 1º de janeiro' : ' · Até 25 de dezembro') : ''}</p>
         </div>
         <AchievementCards achievements={edition} />
       </section>;
@@ -1068,7 +1068,7 @@ function GiftDialog({ amount, onClose }: { amount: number; onClose: () => void }
 function LevelUpDialog({ level, onCatalog, onClose }: { level: number; onCatalog: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
-  const unlocked = christmasActive() ? [] : furnitureIds.filter(id => furnitureInfo(id).level === level);
+  const unlocked = !!festival() ? [] : furnitureIds.filter(id => furnitureInfo(id).level === level);
   return <dialog ref={ref} className="level-up" aria-labelledby="level-up-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="level-up-mark" aria-hidden="true">{level}</div>
     <h2 id="level-up-title">A casa cresceu um pouco.</h2>
@@ -1184,7 +1184,7 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
   const [error, setError] = useState('');
   const [zoom, setZoom] = useState(1);
   const remoteGame = house ? restoreGame(house.state) : null;
-  const holidayVisit = christmasActive();
+  const holidayVisit = !!festival();
 
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
@@ -1286,7 +1286,7 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
       {house && remoteGame && <section className="friend-house" aria-label={`Casa de ${house.owner.displayName || 'seu amigo'}`}>
         <header><div><h3>Casa de {house.owner.displayName || 'seu amigo'}</h3><p>{remoteGame.residents.length} {remoteGame.residents.length === 1 ? 'gato' : 'gatos'} por aqui</p></div>
           <button type="button" className="text-button" onClick={() => setHouse(null)}>Fechar casa</button></header>
-        <div className="friend-house-map"><HouseMap key={house.owner.id} festive={holidayVisit} preview showAreas={false} game={holidayVisit ? { ...remoteGame, ...initialDecor, owned: christmasItems } : remoteGame} view="all" zoom={zoom} editing={false} selected={null} request={null}
+        <div className="friend-house-map"><HouseMap key={house.owner.id + festival()} festive={holidayVisit} preview showAreas={false} game={holidayVisit ? { ...remoteGame, ...initialDecor, owned: christmasItems } : remoteGame} view="all" zoom={zoom} editing={false} selected={null} request={null}
           onView={() => {}} onPick={() => {}} onRoom={ignoreHouseRoom} onZoom={setZoom} /></div>
         <div className="friend-treats"><h4>Deixar um petisco</h4><p>Escolha um gato. Dá para presentear esta casa uma vez por dia.</p>
           {remoteGame.residents.length ? <div>{remoteGame.residents.map(cat => <button key={cat} type="button" disabled={!house.canSnack || busy} onClick={() => void leaveSnack(cat)}>
@@ -1305,14 +1305,18 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
 }
 
 function App() {
-  const [festive, setChristmas] = useState(() => christmasActive());
+  const [kind, setChristmas] = useState(() => festival());
+  const festive = !!kind;
+  const bay = kind === 'newYear';
+  const festivalName = bay ? 'Baía da Virada' : 'Vila de Natal';
+  const deadline = bay ? '1º de janeiro' : '25 de dezembro';
   useEffect(() => {
     let timer: number | undefined;
     const refresh = () => {
       window.clearTimeout(timer);
       const now = Date.now();
-      setChristmas(christmasActive(now));
-      const next = nextChristmasChange(now);
+      setChristmas(festival(now));
+      const next = nextFestivalChange(now);
       if (next) timer = window.setTimeout(refresh, Math.min(next - now, 86400000));
     };
     refresh();
@@ -1354,7 +1358,7 @@ function App() {
     setFurnitureRequest(null);
     setStatus('');
     setFilter('all');
-  }, [festive, auth.user?.id]);
+  }, [kind, auth.user?.id]);
   const [interacting, setInteracting] = useState<CatId | null>(null);
   const [skillGain, setSkillGain] = useState<number>();
   const [levelUp, setLevelUp] = useState<number | null>(null);
@@ -1563,7 +1567,7 @@ function App() {
   }
 
   async function changeDecor(action: Parameters<typeof decorate>[0]) {
-    if (festive !== christmasActive()) return false;
+    if (kind !== festival()) return false;
     return festive ? decorate(action) : dispatch(action);
   }
 
@@ -1652,7 +1656,7 @@ function App() {
 
   async function recordFeatureVisit(feature: HouseFeatureId, cat?: CatId) {
     // Event visits must never unlock a memory for the player's saved home.
-    if (festive && currentProperty(game) !== 'snow') return;
+    if (bay || (festive && currentProperty(game) !== 'snow')) return;
     const property = currentProperty(game);
     if (game.propertyMemories?.[property]?.[feature] !== undefined) return;
     if (await dispatch({ type: 'visit-feature', property, feature, cat })) {
@@ -1737,19 +1741,19 @@ function App() {
 
   const screen = recap || (festive && tab === 'properties') ? 'house' : tab;
   const atHome = screen === 'house';
-  const year = new Date().getFullYear();
-  const season = game[`christmas${year}`];
+  const year = festivalYear();
+  const season = kind ? game[`${kind}${year}`] : undefined;
   const sent = useRef(new Set<string>());
   const recordChristmas = useCallback((event: ChristmasEvent) => {
-    if (!festive || !christmasActive() || cloudStatus === 'loading' || cloudStatus === 'error') return;
+    if (!kind || kind !== festival() || cloudStatus === 'loading' || cloudStatus === 'error') return;
     if (season?.earned?.[event.event]) return;
     if (event.event === 'music' && season?.songs?.[event.song]) return;
-    const key = year + ':' + (auth.user?.id ?? 'guest') + ':' + (event.event === 'music' ? event.song : event.event);
+    const key = kind + year + ':' + (auth.user?.id ?? 'guest') + ':' + (event.event === 'music' ? event.song : event.event);
     if (sent.current.has(key)) return;
     sent.current.add(key);
-    void dispatch({ type: 'christmas', year, ...event, utcOffset: -new Date().getTimezoneOffset() })
+    void dispatch({ type: kind, year, ...event, utcOffset: -new Date().getTimezoneOffset() })
       .finally(() => { window.setTimeout(() => sent.current.delete(key), 3000); });
-  }, [auth.user?.id, cloudStatus, dispatch, festive, season, year]);
+  }, [auth.user?.id, cloudStatus, dispatch, kind, season, year]);
   const onObjectVisit = useCallback((item: FurnitureId, cat: CatId) => {
     const event = objectGoals[item];
     if (event) recordChristmas({ event, cat });
@@ -1917,7 +1921,7 @@ function App() {
               <nav className="home-nav" aria-label="Navegação da casa">
                 <button type="button" aria-current="page" onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
                 <button type="button" onClick={() => setFriendsOpen(true)}><Icon name="paw" />Visitas</button>
-                {festive ? <button type="button" aria-label="Visitar o jardim da Vila de Natal" onClick={() => navigateMap('garden')}><Icon name="map" />Natal</button>
+                {festive ? <button type="button" aria-label={`Visitar o jardim da ${festivalName}`} onClick={() => navigateMap('garden')}><Icon name="map" /> {bay ? 'Virada' : 'Natal'}</button>
                   : <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>}
                 <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
                 <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
@@ -1928,8 +1932,8 @@ function App() {
                 <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
               </button>}
             </aside>}
-            <section className="world-panel" id="room" aria-label={festive ? 'Vila de Natal' : 'Mapa da casa'}>
-              <HouseMap festive={festive} key={festive ? 'christmas' : mapProperty} game={village} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
+            <section className="world-panel" id="room" aria-label={festive ? festivalName : 'Mapa da casa'}>
+              <HouseMap festive={festive} key={kind ?? mapProperty} game={village} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={showClockInHeader ? undefined : now}
                 assistant={exploring && !wakeLockEnabled ? <MeiAssistant /> : undefined}
@@ -1937,11 +1941,11 @@ function App() {
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">
-              {festive ? <section className="exploration-wish" aria-label="Especial de Natal">
+              {festive ? <section className="exploration-wish" aria-label={festivalName}>
                 <div className="exploration-wish-mark" aria-hidden="true"><Sprite id="canela" /></div>
                 <div className="exploration-wish-copy">
-                  <strong>Vila de Natal</strong>
-                  <span>Festas até 25 de dezembro</span>
+                  <strong>{festivalName}</strong>
+                  <span>Festas até {deadline}</span>
                 </div>
               </section> : explorationWish(game) && (() => {
                 const wish = explorationWish(game)!;
@@ -1976,7 +1980,7 @@ function App() {
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
             <header className="edit-dock-heading">
-              <div><h2>{festive ? 'Decorar a Vila de Natal' : 'Decorar a casa'}</h2><p>{festive ? 'Coleção gratuita até 25 de dezembro. A decoração fica neste dispositivo.' : 'Escolha um objeto e toque no lugar onde quer colocá-lo.'}</p></div>
+              <div><h2>{festive ? 'Decorar a ' + festivalName : 'Decorar a casa'}</h2><p>{festive ? 'Coleção gratuita até ' + deadline + '. A decoração fica neste dispositivo.' : 'Escolha um objeto e toque no lugar onde quer colocá-lo.'}</p></div>
               <button type="button" className="button button--quiet edit-catalog-button" onClick={() => changeTab('catalog')}>
                 <Icon name="box" /><span>Explorar catálogo</span>
               </button>
@@ -2009,8 +2013,8 @@ function App() {
           return true;
         }} /> : screen === 'catalog' ? <>
           <header className="catalog-heading">
-            <h1>{festive ? 'Coleção de Natal' : 'Um cantinho a mais'}</h1>
-            {festive ? <p>Oito objetos gratuitos até 25 de dezembro.</p> : <details className="catalog-filters">
+            <h1>{bay ? 'Coleção da Virada' : festive ? 'Coleção de Natal' : 'Um cantinho a mais'}</h1>
+            {festive ? <p>Oito objetos gratuitos até {deadline}.</p> : <details className="catalog-filters">
               <summary>Filtrar objetos{filter === 'all' ? '' : filter === 'owned' ? ' · Meus objetos' : ' · Loja'}</summary>
               <div className="filters" aria-label="Filtrar objetos">
                 <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos</button>

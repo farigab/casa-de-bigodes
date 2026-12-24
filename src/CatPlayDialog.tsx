@@ -1,4 +1,4 @@
-import { christmasActive } from './christmasCats.ts';
+import { festival } from './christmasCats.ts';
 import { furnitureInfo, isChristmasItem } from './christmasFurniture.ts';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Sprite } from './Art.tsx';
@@ -39,7 +39,7 @@ export function CatPlayDialog({ id, area, game, now, feedback, reactionKey, onCa
   const name = catName(game, id);
   const bond = affectionProgress(game, id);
   const xp = catProgress(game.attributes[id] ?? 1);
-  const favorites = knownFavorites(game, id).filter(item => !christmasActive() || isChristmasItem(item));
+  const favorites = knownFavorites(game, id).filter(item => !festival() || isChristmasItem(item));
   const available = furnitureIds.filter(item => findItem(game.layout, item));
   const pageCount = Math.ceil(available.length / objectsPerPage);
   const page = Math.max(0, Math.min(objectPage, pageCount - 1));

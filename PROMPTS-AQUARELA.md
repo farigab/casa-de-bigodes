@@ -500,3 +500,8 @@ Usar essa pintura e as quatro pistas originais para uma prancha 2 × 2. Mostrar 
 ## Natal ao luar de 2027
 
 Usar o retrato coletivo de 2026 e as pistas de cada meta. Duas pranchas 3:2 de quatro cenas em aquarela translúcida com luar azul e pontos de luz quente. Canela cruza a ponte, Nina brinca de barriga para cima, Bento lambe o focinho, Eclipse dorme junto ao trenzinho. Nuvem no trenó sobre a colina, Pingo ouve a caixa sobre a colcha, Moka recebe carinho sob o pinheiro e os oito posam sob a medalha na neve.
+
+## Baía da Virada
+
+Aquarela de porto brasileiro ao luar, farol, velas brancas, jasmim e fogos dourados nas bordas do panorama 2:1. Usar os oito retratos com cartola azul, estrela dourada, gravata e peitilho marfim. Quatro colunas na ordem dos retratos para poses, passos e objetos. Cenas 3:2 em pares com farol, estrela, tigela, caixa, barco, gramofone, pulseira e medalha. Reservar o primeiro plano para o gato e a ação.
+Para Oito desejos, usar o retrato de Natal de 2026 como referência de gestos, as cartolas e o panorama da baía. Reunir os oito gatos em dois degraus junto à água com a medalha inteira e laço azul. Pintura individual em 1536 × 1024.

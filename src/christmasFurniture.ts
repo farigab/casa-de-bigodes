@@ -1,5 +1,5 @@
 import { furniture, type FurnitureId } from './catalog.ts';
-import { christmasActive } from './christmasCats.ts';
+import { festival } from './christmasCats.ts';
 import { slotById } from './house.ts';
 import type { GameState, Layout } from './game.ts';
 
@@ -21,9 +21,20 @@ export function isChristmasItem(id: FurnitureId): id is ChristmasItem {
   return Object.hasOwn(collection, id);
 }
 
+const bayItems: Record<ChristmasItem, [string, string]> = {
+  scratcher: ['Torre do cais', 'Um mirante listrado para ver os barcos.'],
+  pillow: ['Almofada polar', 'Veludo azul com uma estrela bordada.'],
+  bed: ['Observatório', 'Uma toca sob a cúpula estrelada.'],
+  toy: ['Estrela cadente', 'Uma estrela de pelúcia ao alcance das patinhas.'],
+  bowl: ['Estrelinhas crocantes', 'Petiscos de festa para os gatos.'],
+  bench: ['Barquinho de festa', 'Um banco de almofadas douradas.'],
+  lantern: ['Farol da baía', 'Luz quente para guiar os barcos.'],
+  cardboard: ['Caixa das constelações', 'Uma cama macia sob as estrelas.'],
+};
+
 export function furnitureInfo(id: FurnitureId) {
-  if (!christmasActive() || !isChristmasItem(id)) return furniture[id];
-  const [name, detail] = collection[id];
+  if (!festival() || !isChristmasItem(id)) return furniture[id];
+  const [name, detail] = festival() === 'newYear' ? bayItems[id] : collection[id];
   return { ...furniture[id], name, detail, level: 1, cost: 0 };
 }
 

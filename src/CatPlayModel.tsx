@@ -1,4 +1,4 @@
-import { christmasActive } from './christmasCats.ts';
+import { festival } from './christmasCats.ts';
 import { useEffect, useRef, useState } from 'react';
 import { catPoseStyle } from './catArt.ts';
 import * as T from 'three';
@@ -36,7 +36,7 @@ const modelFacing: Record<CatId, { front: number; leftTurn: number }> = {
 };
 
 export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; facing: Facing }) {
-  const festive = christmasActive();
+  const festive = festival();
   const host = useRef<HTMLSpanElement>(null);
   const [painted, setPainted] = useState<CatId>();
   const poseRef = useRef(pose);

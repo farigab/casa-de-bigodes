@@ -1,6 +1,6 @@
 import { makeChristmasFurniture } from './christmasModels.ts';
 import { furnitureInfo, isChristmasItem } from './christmasFurniture.ts';
-import { christmasActive, sceneryTime } from './christmasCats.ts';
+import { festival, sceneryTime, bayFeatures } from './christmasCats.ts';
 import * as T from 'three';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
@@ -79,7 +79,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const plan = property === 'home' ? homePlan : estatePlan(festive ? 'christmas' : property);
   const { areas, slots, slotById, halfWidth, halfDepth } = plan;
   const features = plan.features;
-  const theme = properties[property];
+  const theme = festive && festival() === 'newYear' ? bayFeatures : properties[property];
   const heightAt = (z: number) => elevation(property, z);
   const house = property === 'home' ? makeHouse(model) : makeEstate(model, property, festive);
   scene.add(house);
@@ -133,7 +133,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
   function paintedTexture(id: CatId, pose: CatPose, frame: number, flipped: boolean) {
     const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
-    const key = `${christmasActive()}:${id}:${pose}:${step}:${flipped}`;
+    const key = `${festival()}:${id}:${pose}:${step}:${flipped}`;
     let texture = spriteTextures.get(key);
     if (!texture) {
       texture = catPoseCanvas(id, pose, step, flipped).then(canvas => {
@@ -588,7 +588,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     actor.illustration.classList.toggle('is-jumping', !!actor.jump && actor.jump.arc > 0);
     actor.illustration.classList.toggle('is-landing', time < actor.landingUntil);
     actor.illustration.classList.toggle('is-bumping', bumping);
-    const festivePose = String(christmasActive());
+    const festivePose = String(festival());
     if (actor.art.dataset.pose !== pose || actor.art.dataset.festive !== festivePose) {
       actor.art.dataset.festive = festivePose;
       actor.art.dataset.pose = pose;

@@ -1,3 +1,5 @@
+import { newYearActive } from './christmasCats.ts';
+import { buildBay } from './newYearBay.ts';
 import { villageLights } from './villageLights.ts';
 import { buildChristmasVillage } from './christmasVillage.ts';
 import * as T from 'three';
@@ -14,19 +16,20 @@ export function elevation(id: PropertyId, z: number) {
 
 export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive = false) {
   const g = new T.Group();
+  const bay = festive && newYearActive();
   const lights = festive ? villageLights(m, g) : null;
   const tree = id === 'tree', moon = id === 'moon', sea = id === 'island', town = id === 'village';
   const rise = elevation(id, -2);
   const timber = moon ? '#773f49' : tree ? '#834e32' : sea ? '#477e92' : id === 'glass' ? '#896944' : '#a05a3c';
-  const trim = festive ? '#963e42' : moon ? '#37334e' : sea ? '#286697' : tree ? '#638543' : id === 'glass' ? '#327563' : id === 'snow' ? '#486184' : '#c25533';
+  const trim = bay ? '#234a72' : festive ? '#963e42' : moon ? '#37334e' : sea ? '#286697' : tree ? '#638543' : id === 'glass' ? '#327563' : id === 'snow' ? '#486184' : '#c25533';
   const cream = '#fff0cb', gold = '#ffbd54';
   const box = m.box.bind(m, g), orb = m.orb.bind(m, g), disc = m.disc.bind(m, g);
   const water = sea ? '#4dbecd' : moon ? '#526b99' : '#62abc0';
   const featureReact: Partial<Record<HouseFeatureId, (t: number, active: boolean) => void>> = {};
   g.userData.featureReact = featureReact;
   const plan = estatePlan(festive ? 'christmas' : id);
-  const snow = id === 'snow', glass = id === 'glass';
-  const base = sea || moon ? water : tree ? '#68844b' : snow ? '#c5def1' : glass ? '#82ac77' : '#bc8760';
+  const snow = !bay && id === 'snow', glass = id === 'glass';
+  const base = bay ? '#337995' : sea || moon ? water : tree ? '#68844b' : snow ? '#c5def1' : glass ? '#82ac77' : '#bc8760';
   box(base, 0, -.86, 0, 33.7, .68, 22.8);
   const colors = {
     tree: ['#d79c60','#edc385','#d19b60','#95b963'],
@@ -46,7 +49,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     const d = room.halfDepth - (tree ? .5 : 0);
     const outside = area === 'garden';
     const y = elevation(id, z);
-    const surface = festive ? ['#ca9266', '#cb8c75', '#8fa7b3', '#e4f0f6'][index] : colors[index];
+    const surface = bay ? ['#d8b789', '#9ebec2', '#d9b992', '#cfb885'][index] : festive ? ['#ca9266', '#cb8c75', '#8fa7b3', '#e4f0f6'][index] : colors[index];
     box(timber, x, y - .26, z, 2*w, .45, 2*d, true);
     box(surface, x, y - .045, z, 2*w, .09, 2*d, true);
     if (!outside || town) {
@@ -142,7 +145,13 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
       const dx = (i - 7.5) * w / 16;
       b(trim, dx, 2.9, 0, w / 16 - .015, .14, 1.48).rotation.x = .28;
     }
-    if (festive) {
+    if (bay) {
+      for (let i = -9; i <= 9; i++) {
+        const h = 2.6 - .35 * Math.cos(i * Math.PI / 9);
+        b(gold, i * .39, h, .63, .395, .04, .05).rotation.z = .31 * Math.sin(i * Math.PI / 9);
+        lights?.bulb(x + i * .39, h, z + .69, .59, i % 2 ? '#ffce71' : '#bcffff', i * .3);
+      }
+    } else if (festive) {
       for (const side of [-1, 1]) {
         const garland = Array.from({ length: 11 }, (_, i): [number, number, number] =>
           [side * i * .37, 2.58 - .38 * Math.sin(i * Math.PI / 10), .75]);
@@ -165,7 +174,7 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
       m.orb(wall, gold, dx, 2.03, .49, .2, .3, .2);
     }
   }
-  const paints = festive ? ['#497666', '#b84b42', '#547496'] : town ? ['#efa53c','#e57a62','#5c9ebe'] : sea ? ['#faf8e5','#f7f6ea']
+  const paints = bay ? ['#87c8bb', '#f6e3bd', '#91b3cc'] : festive ? ['#497666', '#b84b42', '#547496'] : town ? ['#efa53c','#e57a62','#5c9ebe'] : sea ? ['#faf8e5','#f7f6ea']
     : tree ? ['#ad7346','#bc8652'] : snow ? ['#af7460','#b98b6a'] : ['#e9b89b','#c796a0'];
   plan.facades.forEach((x,i) => facade(x,-10.26,paints[i]));
 
@@ -230,7 +239,8 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     for (const x of [-15.7,15.7]) for (const z of [-7,-2,3,8]) crown(x,z,2,1.06);
   } else {
     if (lights) {
-      buildChristmasVillage(m, g, plan, lights.bulb);
+      if (bay) buildBay(m, g, plan, lights.bulb);
+      else buildChristmasVillage(m, g, plan, lights.bulb);
       lights.finish();
     }
     else {
@@ -243,12 +253,14 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
         box(cream,x+2.7,4,-10.42,.77,.16,.77);
       }
     }
-    const flakes = Array.from({length:42},(_,i)=>orb('#f4f5ea',14*Math.sin(i*3.8),0,9*Math.cos(i*1.23),.055,.055,.055));
-    g.userData.waves = (t:number) => flakes.forEach((flake,i) => {
-      flake.position.y = 4.4 - ((t*.63+i*.83)%4.4);
-    });
+    if (!bay) {
+      const flakes = Array.from({length:42},(_,i)=>orb('#f4f5ea',14*Math.sin(i*3.8),0,9*Math.cos(i*1.23),.055,.055,.055));
+      g.userData.waves = (t:number) => flakes.forEach((flake,i) => {
+        flake.position.y = 4.4 - ((t*.63+i*.83)%4.4);
+      });
+    }
   }
-  if (!sea && !town) for (let i=0;i<28;i++) {
+  if (!bay && !sea && !town) for (let i=0;i<28;i++) {
     const x=-14.85+i*1.1, z=10.6+Math.sin(i)*.18;
     if (snow) orb('#ecf9ff',x,-.24,z,.68,.47,.49);
     else if (i % 2 === 0) m.plant(g, 'meadow', x, -.5, z, 2.9, 1.25 + Math.sin(i) * .28);
@@ -308,8 +320,8 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
   if (town) box(timber, f.x, .24, f.z, 1.43, .48, .95);
   for (let i = 0; i < 5; i++) {
     const x = (i % 3 - 1) * .4, z = Math.floor(i / 3) * .42 - .18;
-    if (tree || glass || snow) m.disc(cluster, cream, x, .21, z, .09, .42);
-    m.orb(cluster, tree ? '#df553a' : sea ? '#ffd5ac' : moon ? '#ffa5c4' : glass ? '#da5caa' : snow ? '#c74c48' : '#eda146', x, town ? .58 : tree || glass || snow ? .43 : .18, z, .21, .15, town ? .23 : .19);
+    if (bay || tree || glass || snow) m.disc(cluster, cream, x, .21, z, .09, .42);
+    m.orb(cluster, bay ? '#fff1ce' : tree ? '#df553a' : sea ? '#ffd5ac' : moon ? '#ffa5c4' : glass ? '#da5caa' : snow ? '#c74c48' : '#eda146', x, town ? .58 : bay || tree || glass || snow ? .43 : .18, z, .21, .15, town ? .23 : .19);
     if (tree || moon) m.orb(cluster, cream, x, tree ? .56 : .32, z, .065, .045, .06);
   }
   featureReact.flowerbed = (t, active) => { cluster.rotation.y = active ? Math.sin(6 * t) * .21 : 0; };
