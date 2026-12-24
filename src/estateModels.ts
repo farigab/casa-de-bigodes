@@ -325,11 +325,15 @@ export function makeEstate(m: Models, id: Exclude<PropertyId, 'home'>, festive =
     if (tree || moon) m.orb(cluster, cream, x, tree ? .56 : .32, z, .065, .045, .06);
   }
   featureReact.flowerbed = (t, active) => { cluster.rotation.y = active ? Math.sin(6 * t) * .21 : 0; };
-  disc(town ? cream : '#817465', p.x, .09, p.z, 1.25, .18, .9);
+  disc(town || bay ? cream : '#817465', p.x, .09, p.z, 1.25, .18, .9);
+  if (bay) {
+    m.ring(g, cream, 1.18, .085, p.x, .22, p.z).rotation.x = Math.PI / 2;
+    for (const dx of [-.68, .35, .64]) disc(gold, p.x + dx, .23, p.z + .29, .095, .02);
+  }
   disc(water, p.x, .19, p.z, 1.12, .06, .76);
   if (town || tree || festive) {
-    disc(town ? cream : '#788773', p.x, .44, p.z - .16, .17, .8);
-    disc(town ? cream : '#788773', p.x, .82, p.z - .16, .39, .1);
+    disc(town || bay ? cream : '#788773', p.x, .44, p.z - .16, .17, .8);
+    disc(town || bay ? cream : '#788773', p.x, .82, p.z - .16, .39, .1);
     for (const dx of [-.32, .32]) m.tube(g, '#9ae1ec', [[p.x, .85, p.z - .16], [p.x + dx, .95, p.z], [p.x + dx * 1.45, .2, p.z + .1]], .063);
   }
   const drops = Array.from({ length: 9 }, (_, i) => orb(moon ? i % 2 ? '#ffacbf' : '#ffdae2' : '#c2f3fa', p.x, .3, p.z, .064, .055, .045));

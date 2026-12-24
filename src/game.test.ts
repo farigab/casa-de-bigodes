@@ -335,7 +335,10 @@ test('a Virada começa após o Natal e mantém uma só edição até o fim de 1�
   assert.equal(festival(end), null);
   const game = newGame(start);
   game.christmas2026 = { earned: { arrival: start - 1 } };
-  assert.equal(newYearAchievements(game, start).length, 8);
+  const objectives = newYearAchievements(game, start);
+  assert.equal(objectives.length, 8);
+  assert.ok(objectives.some(item => item.id === 'fountain'));
+  assert.ok(!objectives.some(item => item.id === 'music'));
   assert.equal(newYearAchievements(game, start)[0].complete, false);
   game.newYear2027 = { earned: { arrival: start } };
   const saved = restoreGame(JSON.parse(JSON.stringify(game)))!;

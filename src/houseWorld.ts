@@ -537,7 +537,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const feature = using ? visit.feature : undefined;
     const startedVisit = feature && feature !== actor.usingFeature;
     actor.usingFeature = feature;
-    if (feature && startedVisit && !preview && options?.game.propertyMemories?.[property]?.[feature] === undefined) {
+    if (feature && startedVisit && !preview && (festival() === 'newYear' || options?.game.propertyMemories?.[property]?.[feature] === undefined)) {
       options?.onFeatureVisit?.(feature, actor.id);
     }
     if (using && !landing && !visit.exit) {

@@ -1656,7 +1656,12 @@ function App() {
 
   async function recordFeatureVisit(feature: HouseFeatureId, cat?: CatId) {
     // Event visits must never unlock a memory for the player's saved home.
-    if (bay || (festive && currentProperty(game) !== 'snow')) return;
+    if (bay) {
+      const resident = cat ?? game.residents[0];
+      if (feature === 'pond' && resident) recordChristmas({ event: 'fountain', cat: resident });
+      return;
+    }
+    if (festive && currentProperty(game) !== 'snow') return;
     const property = currentProperty(game);
     if (game.propertyMemories?.[property]?.[feature] !== undefined) return;
     if (await dispatch({ type: 'visit-feature', property, feature, cat })) {
@@ -1764,14 +1769,14 @@ function App() {
     }
   }, [atHome, welcome, game.residents.length, cloudStatus, recordChristmas]);
   useEffect(() => {
-    if (!festive || season?.earned?.music) return;
+    if (kind !== 'christmas' || season?.earned?.music) return;
     const check = () => {
       const song = audio.heardSong();
       if (song) recordChristmas({ event: 'music', song });
     };
     const timer = window.setInterval(check, 350);
     return () => window.clearInterval(timer);
-  }, [festive, audio.heardSong, season, recordChristmas]);
+  }, [kind, audio.heardSong, season, recordChristmas]);
   const decorating = atHome && editing && !recap;
   const panel = atHome && !decorating && !recap && !welcome ? inspection : null;
   const inScene = welcome || !!recap || !!panel;
@@ -1947,6 +1952,8 @@ function App() {
                   <strong>{festivalName}</strong>
                   <span>Festas até {deadline}</span>
                 </div>
+                {bay && !!game.residents.length && !season?.earned?.fountain &&
+                  <button type="button" onClick={() => pick({ kind: 'feature', id: 'pond' })}>Fazer pedido</button>}
               </section> : explorationWish(game) && (() => {
                 const wish = explorationWish(game)!;
                 return <section className="exploration-wish" aria-label="Pedido de exploração">

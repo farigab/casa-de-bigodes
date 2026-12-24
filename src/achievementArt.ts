@@ -8,8 +8,8 @@ import giftBay from './assets/virada/gift.webp';
 import giftHint from './assets/virada/gift-closed.webp';
 import sleighBay from './assets/virada/sleigh.webp';
 import sleighHint from './assets/virada/sleigh-closed.webp';
-import musicBay from './assets/virada/music.webp';
-import musicHint from './assets/virada/music-closed.webp';
+import fountainBay from './assets/virada/fountain.webp';
+import fountainHint from './assets/virada/fountain-closed.webp';
 import familyBay from './assets/virada/family.webp';
 import familyHint from './assets/virada/family-closed.webp';
 import starBay from './assets/virada/star.webp';
@@ -70,6 +70,7 @@ export const achievementArt: Record<AchievementId, { closed: string; revealed: s
   cookies: { closed: cookiesClosed, revealed: cookiesRevealed },
   gift: { closed: giftClosed, revealed: giftRevealed },
   sleigh: { closed: sleighClosed, revealed: sleighRevealed },
+  fountain: { closed: fountainHint, revealed: fountainBay },
   music: { closed: musicClosed, revealed: musicRevealed },
   family: { closed: familyClosed, revealed: familyRevealed },
   star: { closed: starClosed, revealed: starRevealed },
@@ -101,16 +102,16 @@ const bay2027 = {
   cookies: { closed: cookiesHint, revealed: cookiesBay },
   gift: { closed: giftHint, revealed: giftBay },
   sleigh: { closed: sleighHint, revealed: sleighBay },
-  music: { closed: musicHint, revealed: musicBay },
+  fountain: { closed: fountainHint, revealed: fountainBay },
   family: { closed: familyHint, revealed: familyBay },
   star: { closed: starHint, revealed: starBay },
 };
 
 const bayEditions: Record<number, typeof bay2027> = { 2027: bay2027 };
 
-export function artFor(item: { id: AchievementId } | { id: ChristmasGoal; year: number; kind: string }) {
-  if ('kind' in item && item.kind === 'newYear') return (bayEditions[item.year] ?? bay2027)[item.id];
+export function artFor(item: { id: AchievementId } | { id: ChristmasGoal | 'fountain'; year: number; kind: string }) {
+  if ('kind' in item && item.kind === 'newYear' && item.id !== 'music') return (bayEditions[item.year] ?? bay2027)[item.id];
   const base = achievementArt[item.id];
-  if (!('year' in item) || item.year === 2026) return base;
+  if (!('year' in item) || item.year === 2026 || item.id === 'fountain') return base;
   return { ...base, revealed: (editions[item.year] ?? editions[2027])[item.id] };
 }

@@ -3,7 +3,7 @@ import type { GameState } from './game.ts';
 import { christmasActive, newYearActive, festivalYear } from './christmasCats.ts';
 
 export const songIds = ['carol', 'deck', 'jingle', 'silent', 'wish'] as const;
-export type SongId = typeof songIds[number] | 'bay';
+export type SongId = typeof songIds[number];
 const stories = {
   arrival: ['A primeira noite de Natal', 'Entre na Vila de Natal.', 'À luz da estrela, a primeira pegada apareceu na neve.'],
   bell: ['Sinos de felicidade', 'Deixe um gato brincar com o Guizo de Natal.', 'Uma patinha curiosa fez o sino tocar.'],
@@ -24,11 +24,11 @@ export const objectGoals: Partial<Record<FurnitureId, 'bell' | 'cookies' | 'gift
   toy: 'bell', bowl: 'cookies', cardboard: 'gift', bench: 'sleigh',
 };
 export type ChristmasProgress = {
-  earned?: Partial<Record<ChristmasGoal, number>>;
+  earned?: Partial<Record<ChristmasGoal | 'fountain', number>>;
   songs?: Partial<Record<SongId, boolean>>;
   pets?: Partial<Record<CatId, boolean>>;
 };
-export type ChristmasEvent = { event: 'arrival' } | { event: 'music'; song: SongId }
+export type ChristmasEvent = { event: 'fountain'; cat: CatId } | { event: 'arrival' } | { event: 'music'; song: SongId }
   | { event: NonNullable<typeof objectGoals[FurnitureId]>; cat: CatId };
 export type ChristmasAction = ChristmasEvent & { type: 'christmas' | 'newYear'; year: number; utcOffset: number };
 
@@ -41,13 +41,13 @@ export function christmasAchievements(game: GameState, now = Date.now()) {
     editionAchievements(game, year, year === current && christmasActive(now)));
 }
 
-const bayStories: Record<ChristmasGoal, [string, string, string]> = {
+const bayStories: Record<Exclude<ChristmasGoal, 'music'> | 'fountain', [string, string, string]> = {
   arrival: ['Luz do cais', 'Entre na Baía da Virada.', 'O farol iluminou as primeiras pegadas no cais.'],
   bell: ['Peguei uma estrela', 'Brinque com a Estrela cadente.', 'A estrela ficou presa na pontinha da unha.'],
   cookies: ['Ceia no cais', 'Sirva Estrelinhas crocantes.', 'Uma chuva de migalhas douradas!'],
   gift: ['Sonho estrelado', 'Veja um gato dormir na Caixa das constelações.', 'A noite coube inteirinha numa caixa.'],
   sleigh: ['Maré mansa', 'Deixe um gato descansar no Barquinho de festa.', 'O balanço das ondas trouxe um bocejo.'],
-  music: ['Som da baía', 'Ouça cinco segundos da música Baía da Virada.', 'A melodia se misturou ao som das ondas.'],
+  fountain: ['Pedido na fonte', 'Toque na fonte da baía e espere um gato chegar para fazer um pedido.', 'Pingo tocou o reflexo de uma estrela e guardou o pedido em segredo.'],
   family: ['Primeiro abraço', 'Faça carinho em todos os moradores.', 'Um carinho e um desejo para cada gato.'],
   star: ['Oito desejos', 'Complete as outras sete lembranças da Virada.', 'Os oito amigos viram o céu se encher de ouro.'],
 };
@@ -63,23 +63,23 @@ export function newYearAchievements(game: GameState, now = Date.now()) {
 
 function editionAchievements(game: GameState, year: number, active: boolean, kind: 'christmas' | 'newYear' = 'christmas') {
   const bay = kind === 'newYear';
-  const playlist: readonly SongId[] = bay ? ['bay'] : songIds;
+  const goals = bay ? Object.keys(bayStories) as (keyof typeof bayStories)[] : goalIds;
   const { earned, songs, pets } = game[`${kind}${year}`] ?? {};
-  return goalIds.filter(id => active || earned?.[id]).map(id => {
-    const [title, hint, memory] = (bay ? bayStories : stories)[id];
+  return goals.filter(id => active || earned?.[id]).map(id => {
+    const [title, hint, memory] = id === 'fountain' ? bayStories.fountain : bay && id !== 'music' ? bayStories[id] : stories[id];
     const complete = !!earned?.[id];
     let goal = 1, progress = 0;
     if (id === 'family') {
       goal = Math.max(1, game.residents.length);
       progress = game.residents.filter(cat => pets?.[cat]).length;
     } else if (id === 'music') {
-      goal = playlist.length;
-      progress = playlist.filter(song => songs?.[song]).length;
+      goal = songIds.length;
+      progress = songIds.filter(song => songs?.[song]).length;
     } else if (id === 'star') {
       goal = 7;
-      progress = goalIds.filter(key => key !== 'star' && earned?.[key]).length;
+      progress = goals.filter(key => key !== 'star' && earned?.[key]).length;
     }
-    const name = !bay && year === 2027 ? moonlightTitles[id] : title;
+    const name = !bay && year === 2027 && id !== 'fountain' ? moonlightTitles[id] : title;
     return { id, kind, year, title: year === 2026 ? name : name + ' · ' + year, story: complete ? memory : hint,
       goal, progress: complete ? goal : progress, complete, christmas: true };
   });

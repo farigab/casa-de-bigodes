@@ -52,7 +52,7 @@ const regularTracks: MusicTrack[] = [
 ];
 
 export const bayTracks: MusicTrack[] = [
-  { songId: 'bay', src: '/bgm/Baia-da-Virada.mp3', title: 'Baía da Virada', cover: new URL('./assets/virada/capa.webp', import.meta.url).href },
+  { src: '/bgm/Baia-da-Virada.mp3', title: 'Baía da Virada', cover: new URL('./assets/virada/capa.webp', import.meta.url).href },
 ];
 export const backgroundTracks = [...regularTracks, ...christmasTracks, ...bayTracks];
 

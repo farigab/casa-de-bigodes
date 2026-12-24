@@ -503,5 +503,7 @@ Usar o retrato coletivo de 2026 e as pistas de cada meta. Duas pranchas 3:2 de q
 
 ## Baía da Virada
 
-Aquarela de porto brasileiro ao luar, farol, velas brancas, jasmim e fogos dourados nas bordas do panorama 2:1. Usar os oito retratos com cartola azul, estrela dourada, gravata e peitilho marfim. Quatro colunas na ordem dos retratos para poses, passos e objetos. Cenas 3:2 em pares com farol, estrela, tigela, caixa, barco, gramofone, pulseira e medalha. Reservar o primeiro plano para o gato e a ação.
+Aquarela de porto brasileiro ao luar, farol, velas brancas, jasmim e fogos dourados nas bordas do panorama 2:1. Usar os oito retratos com cartola azul, estrela dourada, gravata e peitilho marfim. Quatro colunas na ordem dos retratos para poses, passos e objetos. Cenas 3:2 em pares com farol, estrela, tigela, caixa, barco, fonte dos desejos, pulseira e medalha. Reservar o primeiro plano para o gato e a ação.
 Para Oito desejos, usar o retrato de Natal de 2026 como referência de gestos, as cartolas e o panorama da baía. Reunir os oito gatos em dois degraus junto à água com a medalha inteira e laço azul. Pintura individual em 1536 × 1024.
+
+Pedido na fonte. Duas aquarelas 3:2 da fonte de pedra clara com reflexos de estrelas e moedas, no cais iluminado. Na cena revelada, Pingo toca o reflexo de uma estrela com a patinha.

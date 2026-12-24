@@ -216,7 +216,7 @@ Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliaç
 - `src/assets/virada/cookies.webp`
 - `src/assets/virada/gift.webp`
 - `src/assets/virada/sleigh.webp`
-- `src/assets/virada/music.webp`
+- `src/assets/virada/fountain.webp`
 - `src/assets/virada/family.webp`
 - `src/assets/virada/star.webp`
 - `src/assets/virada/arrival-closed.webp`
@@ -224,7 +224,7 @@ Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliaç
 - `src/assets/virada/cookies-closed.webp`
 - `src/assets/virada/gift-closed.webp`
 - `src/assets/virada/sleigh-closed.webp`
-- `src/assets/virada/music-closed.webp`
+- `src/assets/virada/fountain-closed.webp`
 - `src/assets/virada/family-closed.webp`
 - `src/assets/virada/star-closed.webp`
 
