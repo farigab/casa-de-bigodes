@@ -46,7 +46,7 @@ De 1º a 25 de dezembro, no horário local, catArt.ts seleciona as pinturas com 
 - `src/assets/natal/paw.webp`
 - `src/assets/natal/curl.webp`
 - `src/assets/natal/lie.webp`
-- `src/assets/natal/corpo-caminhada.webp`
+- `src/assets/natal/balanco-caminhada.webp`
 
 ## Onde integrar uma alteração
 
@@ -66,7 +66,7 @@ Ao substituir uma folha, confira as coordenadas de todas as células e a margem 
 | Arquivo | Uso | Leitura frente à direção |
 | --- | --- | --- |
 | `src/assets/retratos.webp` | Oito retratos na ordem Canela, Nina, Bento, Eclipse, Nuvem, Pingo, Moka e Salem | Folha transparente 4 × 2 de 2.688 × 1.344 px. Cada gato ocupa uma célula de 672 × 672 px. Os retratos aparecem também durante o carregamento do modelo. |
-| `src/assets/corpo-caminhada.webp` | Corpos dos oito gatos em movimento na casa comum | Quatro colunas e duas linhas, na ordem dos retratos. |
+| `src/assets/balanco-caminhada.webp` | Corpos dos oito gatos durante a caminhada na casa comum | Quatro colunas e seis linhas. Cada par de linhas traz uma posição da cabeça, na ordem dos retratos. |
 | `src/assets/patas-caminhada.webp` | Passos para a casa e as seis festas | Oito colunas e oito linhas. Cada lado tem quatro tempos por gato. |
 | `src/assets/caudas-caminhada.webp` | Balanço das caudas dos oito gatos | Quatro colunas e oito linhas. Cada par de linhas corresponde a uma fase da caminhada. |
 | `src/assets/cats-action-poses.png` | Atlas 8×5 de pata levantada, farejo e descanso | Liga as poses de interação e repouso aos oito gatos. |
@@ -210,7 +210,7 @@ Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliaç
 - `src/assets/virada/objetos.webp`
 - `src/assets/virada/play.webp`
 - `src/assets/virada/rest.webp`
-- `src/assets/virada/corpo-caminhada.webp`
+- `src/assets/virada/balanco-caminhada.webp`
 - `src/assets/virada/capa.webp`
 - `src/assets/virada/arrival.webp`
 - `src/assets/virada/bell.webp`
@@ -238,7 +238,7 @@ Da sexta à terça de Carnaval, a partir de 2027. Panorama de 1.774 × 887 e cap
 - `src/assets/carnaval/sit.webp`
 - `src/assets/carnaval/play.webp`
 - `src/assets/carnaval/rest.webp`
-- `src/assets/carnaval/corpo-caminhada.webp`
+- `src/assets/carnaval/balanco-caminhada.webp`
 - `src/assets/carnaval/objetos.webp`
 - `src/assets/carnaval/arrival-closed.webp`
 - `src/assets/carnaval/arrival.webp`
@@ -266,7 +266,7 @@ Do domingo anterior até o domingo de Páscoa, a partir de 2027. Panorama de 1.7
 - `src/assets/pascoa/sit.webp`
 - `src/assets/pascoa/play.webp`
 - `src/assets/pascoa/rest.webp`
-- `src/assets/pascoa/corpo-caminhada.webp`
+- `src/assets/pascoa/balanco-caminhada.webp`
 - `src/assets/pascoa/objetos.webp`
 - `src/assets/pascoa/arrival-closed.webp`
 - `src/assets/pascoa/arrival.webp`
@@ -294,7 +294,7 @@ Edição anual de 1º a 24 de junho a partir de 2027. Panorama de 1.774 × 887 e
 - `src/assets/junina/sit.webp`
 - `src/assets/junina/play.webp`
 - `src/assets/junina/rest.webp`
-- `src/assets/junina/corpo-caminhada.webp`
+- `src/assets/junina/balanco-caminhada.webp`
 - `src/assets/junina/objetos.webp`
 - `src/assets/junina/arrival-closed.webp`
 - `src/assets/junina/arrival.webp`
@@ -322,7 +322,7 @@ Edição anual de 15 a 31 de outubro a partir de 2027. Panorama de 1.774 × 887 
 - `src/assets/halloween/sit.webp`
 - `src/assets/halloween/play.webp`
 - `src/assets/halloween/rest.webp`
-- `src/assets/halloween/corpo-caminhada.webp`
+- `src/assets/halloween/balanco-caminhada.webp`
 - `src/assets/halloween/objetos.webp`
 - `src/assets/halloween/arrival-closed.webp`
 - `src/assets/halloween/arrival.webp`
@@ -350,7 +350,8 @@ A [prancha do álbum](src/assets/album-watercolor.png) serve para comparar as 21
 | Estudo substituído | Referência em uso |
 | --- | --- |
 | `cats-walk-cycle.png`, `natal/walk0.webp`, `natal/walk1.webp` e `walk.webp` das outras cinco festas | Referências de pelagem e figurino para as folhas de caminhada em camadas. |
-| `caminhada.webp` da casa e das seis festas | As folhas `corpo-caminhada.webp` separam o corpo da cauda em movimento. |
+| `caminhada.webp` da casa e das seis festas | Referência para o encaixe das caudas em `caudas-caminhada.webp`. |
+| `corpo-caminhada.webp` da casa e das seis festas | Matrizes dos corpos em posição neutra para animar a cabeça em `balanco-caminhada.webp`. |
 | `arcade-watercolor.jpg`, `dots-and-boxes-watercolor-v2.png` e `dots-and-boxes-watercolor.jpg` | [Capas individuais e sala de espera](src/assets/jogos/) |
 | `comodos.webp` | [Ambientes individuais](src/assets/brincar/) |
 | `pingo_model.glb` | [Modelo otimizado de Pingo](src/assets/pingo_model_optimized.glb) |
@@ -379,11 +380,13 @@ Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as f
 
 `catPoseStyle` seleciona a folha e o quadro de acordo com `sit`, `walk`, `paw`, `sniff`, `eat`, `curl` e `lie`. A terceira fileira de `cats-action-poses.png` contém uma variação de sono que não entra no ciclo atual. As versões visuais foram geradas com imagegen, usando o atlas de gatos existente como referência de identidade e acabamento.
 
-O mapa escolhe o passo pela distância percorrida. A faixa de “Manter tela ligada”, a prévia e a brincadeira usam a mesma sequência. Cada `corpo-caminhada.webp` contém os corpos dos oito gatos em duas linhas, na ordem dos retratos. Na folha `patas-caminhada.webp`, as quatro primeiras colunas trazem as patas do lado próximo. As quatro últimas trazem as do lado mais distante, com sombra suave. Cada par de linhas é um tempo. Os dois lados começam com dois tempos de diferença, para que as patas traseiras se alternem no apoio.
+O mapa escolhe o passo pela distância percorrida. A faixa de “Manter tela ligada”, a prévia e a brincadeira usam a mesma sequência. Cada `balanco-caminhada.webp` contém três pares de linhas na ordem dos retratos. A cabeça fica na posição neutra no primeiro par, baixa um pouco no segundo e se ergue no terceiro. Os quatro tempos usam os pares 1, 2, 1 e 3. O chapéu acompanha a cabeça e a garupa permanece no lugar.
+
+Na folha `patas-caminhada.webp`, as quatro primeiras colunas trazem as patas do lado próximo. As quatro últimas trazem as do lado mais distante, com sombra suave. Cada par de linhas é um tempo. Os dois lados começam com dois tempos de diferença, para que as patas traseiras se alternem no apoio.
 
 A cauda fica atrás do corpo, com a base na curva da garupa. A ponta balança perto da altura das orelhas ou do chapéu, com um arco mais curto para Pingo. A folha `caudas-caminhada.webp` segue a ordem dos retratos e usa o mesmo par de linhas das patas do lado próximo. O jogo espelha a composição inteira na volta e mostra a primeira pose com movimento reduzido.
 
-A revisão em navegador local comparou as poses com os retratos e a caminhada anterior. A conferência cobriu a direção da passada no mapa e na faixa, o encaixe e o balanço das caudas, os passos de cada lado dos oito gatos na casa e nas seis festas, a brincadeira e o movimento reduzido em 1366 × 768, 390 × 844, 320 × 568 e 568 × 320.
+A revisão em navegador local comparou as poses com os retratos e os corpos em posição neutra. Na casa e nas seis festas, a conferência cobriu os quatro tempos dos oito gatos, a inclinação da cabeça com os acessórios, o encaixe da cauda e a alternância das patas nos dois sentidos. O teste da brincadeira incluiu a casa e a Virada. A faixa com movimento reduzido foi conferida em 1366 × 768, 390 × 844, 320 × 568 e 568 × 320, com datas e telas de celular simuladas.
 
 ## Presente de moedas
 
