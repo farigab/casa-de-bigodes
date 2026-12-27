@@ -13,7 +13,7 @@ const sources = files('src').filter(name => /\.(tsx?|css)$/.test(name) && !name.
 const code = sources.map(name => read('src/' + name)).join('\n');
 const inventory = read('MAPA-ARTES-2D.md').split('<!-- fim do inventário ativo -->')[0];
 
-test('a caminhada sincroniza a cabeça, as patas e a cauda no mapa e na tela ligada', async t => {
+test('a caminhada sincroniza as orelhas, a cabeça, as patas e a cauda no mapa e na tela ligada', async t => {
   // Substitute image URLs for Vite's asset imports when running in Node.
   const assets = registerHooks({
     load(url, context, next) {
@@ -37,17 +37,16 @@ test('a caminhada sincroniza a cabeça, as patas e a cauda no mapa e na tela lig
       const positions = [cycle.backgroundPosition, cycle['--stride-1'], cycle['--stride-2'], cycle['--stride-3']];
       assert.deepEqual(positions, [0, 1, 2, 3].map(i => catPoseStyle(id, 'walk', i).backgroundPosition));
       assert.equal(new Set(positions).size, 4);
-      assert.equal(cycle.backgroundSize, '800% 800%, 400% 600%, 800% 800%, 400% 800%');
+      assert.equal(cycle.backgroundSize, '800% 800%, 400% 800%, 800% 800%, 400% 800%');
       assert.ok(cycle.backgroundImage?.includes(`/assets/${folder}balanco-caminhada.webp"`));
       assert.ok(cycle.backgroundImage?.endsWith('/caudas-caminhada.webp")'));
       const column = index % 4;
       const row = Math.floor(index / 4);
-      const body = (y: number) => `${column / 3 * 100}% ${(row + y) / 5 * 100}%`;
       const paws = (x: number, y: number) => `${x / 7 * 100}% ${(row + y) / 7 * 100}%`;
-      const tail = (y: number) => `${column / 3 * 100}% ${(row + y) / 7 * 100}%`;
-      const phases = [[0, 4, 0], [2, 6, 2], [4, 0, 0], [6, 2, 4]];
-      assert.deepEqual(positions, phases.map(([near, far, head]) =>
-        [paws(column, near), body(head), paws(column + 4, far), tail(near)].join(', ')));
+      const stride = (y: number) => `${column / 3 * 100}% ${(row + y) / 7 * 100}%`;
+      const phases = [[0, 4], [2, 6], [4, 0], [6, 2]];
+      assert.deepEqual(positions, phases.map(([near, far]) =>
+        [paws(column, near), stride(near), paws(column + 4, far), stride(near)].join(', ')));
       assert.ok(!catPoseStyle(id, 'sit').backgroundImage?.includes('-caminhada.webp'));
       assert.equal(catPoseStyle(id, 'walk', 4).backgroundPosition, positions[0]);
       assert.equal(catPoseStyle(id, 'walk', -1).backgroundPosition, positions[3]);

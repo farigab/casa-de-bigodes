@@ -65,9 +65,6 @@ type Layer = {
   clipSide?: number; clipTop?: number;
 };
 
-// Pairs of rows in the body sheet: level, chin down, level, chin up.
-const headRows = [0, 2, 0, 4] as const;
-
 function poseLayers(kind: Festival | null, id: CatId, pose: CatPose, step: number): Layer[] {
   const [column, row] = catSpriteCell[id];
   const portrait = { column, row, columns: 4, rows: 2 };
@@ -77,11 +74,13 @@ function poseLayers(kind: Festival | null, id: CatId, pose: CatPose, step: numbe
     // The far legs bear weight while the near legs swing, then swap.
     const paws = { url: walkPaws, columns: 8, rows: 8 };
     const strideRow = row + 2 * step;
+    // The head is level on beats 0 and 2, but the ears have different angles.
+    const stride = { column, row: strideRow, columns: 4, rows: 8 };
     return [
       { ...paws, column, row: strideRow },
-      { url: body, column, row: row + headRows[step], columns: 4, rows: 6 },
+      { ...stride, url: body },
       { ...paws, column: column + 4, row: row + 2 * ((step + 2) % 4) },
-      { url: walkTails, column, row: strideRow, columns: 4, rows: 8 },
+      { ...stride, url: walkTails },
     ];
   }
   if (kind === 'christmas') return [{ ...portrait, url: christmasPoses[pose] }];
