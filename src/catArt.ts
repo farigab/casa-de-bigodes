@@ -1,35 +1,36 @@
 import baysit from './assets/virada/sit.webp';
 import bayrest from './assets/virada/rest.webp';
 import bayplay from './assets/virada/play.webp';
-import baywalk from './assets/virada/caminhada.webp';
+import baywalk from './assets/virada/corpo-caminhada.webp';
 import carnavalSit from './assets/carnaval/sit.webp';
 import carnavalRest from './assets/carnaval/rest.webp';
 import carnavalPlay from './assets/carnaval/play.webp';
-import carnavalWalk from './assets/carnaval/caminhada.webp';
+import carnavalWalk from './assets/carnaval/corpo-caminhada.webp';
 import pascoaSit from './assets/pascoa/sit.webp';
 import pascoaRest from './assets/pascoa/rest.webp';
 import pascoaPlay from './assets/pascoa/play.webp';
-import pascoaWalk from './assets/pascoa/caminhada.webp';
+import pascoaWalk from './assets/pascoa/corpo-caminhada.webp';
 import juninaSit from './assets/junina/sit.webp';
 import juninaRest from './assets/junina/rest.webp';
 import juninaPlay from './assets/junina/play.webp';
-import juninaWalk from './assets/junina/caminhada.webp';
+import juninaWalk from './assets/junina/corpo-caminhada.webp';
 import halloweenSit from './assets/halloween/sit.webp';
 import halloweenRest from './assets/halloween/rest.webp';
 import halloweenPlay from './assets/halloween/play.webp';
-import halloweenWalk from './assets/halloween/caminhada.webp';
+import halloweenWalk from './assets/halloween/corpo-caminhada.webp';
 import sit from './assets/natal/sit.webp';
 import eat from './assets/natal/eat.webp';
 import sniff from './assets/natal/sniff.webp';
 import paw from './assets/natal/paw.webp';
 import curl from './assets/natal/curl.webp';
 import lie from './assets/natal/lie.webp';
-import christmasWalk from './assets/natal/caminhada.webp';
+import christmasWalk from './assets/natal/corpo-caminhada.webp';
 import { festival, type Festival } from './christmasCats.ts';
 import { catIds, type CatId } from './catalog.ts';
 import catAtlas from './assets/retratos.webp';
-import walkBody from './assets/caminhada.webp';
+import walkBody from './assets/corpo-caminhada.webp';
 import walkPaws from './assets/patas-caminhada.webp';
+import walkTails from './assets/caudas-caminhada.webp';
 import actionAtlas from './assets/cats-action-poses.png';
 import eatingAtlas from './assets/cats-eating-poses.png';
 import type { CSSProperties } from 'react';
@@ -72,10 +73,12 @@ function poseLayers(kind: Festival | null, id: CatId, pose: CatPose, step: numbe
     // Each half of the sheet holds one side, with two rows per beat.
     // The far legs bear weight while the near legs swing, then swap.
     const paws = { url: walkPaws, columns: 8, rows: 8 };
+    const strideRow = row + 2 * step;
     return [
-      { ...paws, column, row: row + 2 * step },
+      { ...paws, column, row: strideRow },
       { ...portrait, url: body },
       { ...paws, column: column + 4, row: row + 2 * ((step + 2) % 4) },
+      { url: walkTails, column, row: strideRow, columns: 4, rows: 8 },
     ];
   }
   if (kind === 'christmas') return [{ ...portrait, url: christmasPoses[pose] }];
