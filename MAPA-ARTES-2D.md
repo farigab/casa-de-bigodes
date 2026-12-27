@@ -38,7 +38,7 @@ Capas das músicas temporárias em Som da casa
 - Silent Night · `src/assets/musica/silent-night.webp`
 - We Wish You a Merry Christmas · `src/assets/musica/we-wish-you-a-merry-christmas.webp`
 
-De 23 a 25 de dezembro, no horário local, catArt.ts seleciona as pinturas com gorro e capa. Cada linha segue a ordem dos retratos. Nas folhas de caminhada cada linha é um passo e cada coluna é um gato.
+De 1º a 25 de dezembro, no horário local, catArt.ts seleciona as pinturas com gorro e capa. Cada linha segue a ordem dos retratos. A caminhada combina a capa e o gorro com as patas da folha compartilhada.
 
 - `src/assets/natal/sit.webp`
 - `src/assets/natal/eat.webp`
@@ -46,8 +46,7 @@ De 23 a 25 de dezembro, no horário local, catArt.ts seleciona as pinturas com g
 - `src/assets/natal/paw.webp`
 - `src/assets/natal/curl.webp`
 - `src/assets/natal/lie.webp`
-- `src/assets/natal/walk0.webp`
-- `src/assets/natal/walk1.webp`
+- `src/assets/natal/caminhada.webp`
 
 ## Onde integrar uma alteração
 
@@ -67,7 +66,8 @@ Ao substituir uma folha, confira as coordenadas de todas as células e a margem 
 | Arquivo | Uso | Leitura frente à direção |
 | --- | --- | --- |
 | `src/assets/retratos.webp` | Oito retratos na ordem Canela, Nina, Bento, Eclipse, Nuvem, Pingo, Moka e Salem | Folha transparente 4 × 2 de 2.688 × 1.344 px. Cada gato ocupa uma célula de 672 × 672 px. Os retratos aparecem também durante o carregamento do modelo. |
-| `src/assets/cats-walk-cycle.png` | Atlas 8×4 de caminhada para o mundo e animação do controle de tela ligada | Um ciclo de quatro quadros por gato, cobrindo o elenco completo. |
+| `src/assets/caminhada.webp` | Corpos dos oito gatos em movimento na casa comum | Quatro colunas e duas linhas, na ordem dos retratos. |
+| `src/assets/patas-caminhada.webp` | Passos para a casa e as seis festas | Oito colunas e oito linhas. Cada lado tem quatro tempos por gato. |
 | `src/assets/cats-action-poses.png` | Atlas 8×5 de pata levantada, farejo e descanso | Liga as poses de interação e repouso aos oito gatos. |
 | `src/assets/cats-eating-poses.png` | Atlas 4×2 dos oito gatos com a cabeça baixa para comer | Pose própria de alimentação, sem desenhar uma tigela duplicada sobre os móveis do mundo. |
 | `src/assets/furniture-watercolor.png` | Atlas 4×6 com os 24 móveis e objetos | Miniaturas maiores no catálogo e na planta. A mistura com o papel é específica destes objetos. |
@@ -209,7 +209,7 @@ Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliaç
 - `src/assets/virada/objetos.webp`
 - `src/assets/virada/play.webp`
 - `src/assets/virada/rest.webp`
-- `src/assets/virada/walk.webp`
+- `src/assets/virada/caminhada.webp`
 - `src/assets/virada/capa.webp`
 - `src/assets/virada/arrival.webp`
 - `src/assets/virada/bell.webp`
@@ -230,14 +230,14 @@ Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliaç
 
 ## Bloco dos Bigodes
 
-Da sexta à terça de Carnaval, a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+Da sexta à terça de Carnaval, a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. A caminhada segue a ordem dos retratos e as demais ações usam folhas de 4 × 4 células. As lembranças usam pares de 756 × 504.
 
 - `src/assets/carnaval/bloco.webp`
 - `src/assets/carnaval/capa.webp`
 - `src/assets/carnaval/sit.webp`
 - `src/assets/carnaval/play.webp`
 - `src/assets/carnaval/rest.webp`
-- `src/assets/carnaval/walk.webp`
+- `src/assets/carnaval/caminhada.webp`
 - `src/assets/carnaval/objetos.webp`
 - `src/assets/carnaval/arrival-closed.webp`
 - `src/assets/carnaval/arrival.webp`
@@ -258,14 +258,14 @@ Da sexta à terça de Carnaval, a partir de 2027. Panorama de 1.774 × 887 e cap
 
 ## Jardim de Páscoa
 
-Do domingo anterior até o domingo de Páscoa, a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+Do domingo anterior até o domingo de Páscoa, a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. A caminhada segue a ordem dos retratos e as demais ações usam folhas de 4 × 4 células. As lembranças usam pares de 756 × 504.
 
 - `src/assets/pascoa/jardim.webp`
 - `src/assets/pascoa/capa.webp`
 - `src/assets/pascoa/sit.webp`
 - `src/assets/pascoa/play.webp`
 - `src/assets/pascoa/rest.webp`
-- `src/assets/pascoa/walk.webp`
+- `src/assets/pascoa/caminhada.webp`
 - `src/assets/pascoa/objetos.webp`
 - `src/assets/pascoa/arrival-closed.webp`
 - `src/assets/pascoa/arrival.webp`
@@ -286,14 +286,14 @@ Do domingo anterior até o domingo de Páscoa, a partir de 2027. Panorama de 1.7
 
 ## Arraiá dos Bigodes
 
-Edição anual de 1º a 24 de junho a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+Edição anual de 1º a 24 de junho a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. A caminhada segue a ordem dos retratos e as demais ações usam folhas de 4 × 4 células. As lembranças usam pares de 756 × 504.
 
 - `src/assets/junina/arraia.webp`
 - `src/assets/junina/capa.webp`
 - `src/assets/junina/sit.webp`
 - `src/assets/junina/play.webp`
 - `src/assets/junina/rest.webp`
-- `src/assets/junina/walk.webp`
+- `src/assets/junina/caminhada.webp`
 - `src/assets/junina/objetos.webp`
 - `src/assets/junina/arrival-closed.webp`
 - `src/assets/junina/arrival.webp`
@@ -314,14 +314,14 @@ Edição anual de 1º a 24 de junho a partir de 2027. Panorama de 1.774 × 887 e
 
 ## Vila das Abóboras
 
-Edição anual de 15 a 31 de outubro a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+Edição anual de 15 a 31 de outubro a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. A caminhada segue a ordem dos retratos e as demais ações usam folhas de 4 × 4 células. As lembranças usam pares de 756 × 504.
 
 - `src/assets/halloween/vila.webp`
 - `src/assets/halloween/capa.webp`
 - `src/assets/halloween/sit.webp`
 - `src/assets/halloween/play.webp`
 - `src/assets/halloween/rest.webp`
-- `src/assets/halloween/walk.webp`
+- `src/assets/halloween/caminhada.webp`
 - `src/assets/halloween/objetos.webp`
 - `src/assets/halloween/arrival-closed.webp`
 - `src/assets/halloween/arrival.webp`
@@ -348,6 +348,7 @@ A [prancha do álbum](src/assets/album-watercolor.png) serve para comparar as 21
 
 | Estudo substituído | Referência em uso |
 | --- | --- |
+| `cats-walk-cycle.png`, `natal/walk0.webp`, `natal/walk1.webp` e `walk.webp` das outras cinco festas | Referências de pelagem e figurino para as folhas de caminhada em camadas. |
 | `arcade-watercolor.jpg`, `dots-and-boxes-watercolor-v2.png` e `dots-and-boxes-watercolor.jpg` | [Capas individuais e sala de espera](src/assets/jogos/) |
 | `comodos.webp` | [Ambientes individuais](src/assets/brincar/) |
 | `pingo_model.glb` | [Modelo otimizado de Pingo](src/assets/pingo_model_optimized.glb) |
@@ -376,9 +377,9 @@ Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as f
 
 `catPoseStyle` seleciona a folha e o quadro de acordo com `sit`, `walk`, `paw`, `sniff`, `eat`, `curl` e `lie`. A terceira fileira de `cats-action-poses.png` contém uma variação de sono que não entra no ciclo atual. As versões visuais foram geradas com imagegen, usando o atlas de gatos existente como referência de identidade e acabamento.
 
-Na caminhada, o mapa escolhe o quadro pela distância percorrida. A faixa de “Manter tela ligada”, a prévia e a brincadeira usam as mesmas posições em quatro tempos discretos. A casa comum e o Natal têm quatro passadas. Na Virada e nas demais festas, cada gato alterna entre as linhas 1 e 3 ou entre as linhas 2 e 4 da folha.
+O mapa escolhe o passo pela distância percorrida. A faixa de “Manter tela ligada”, a prévia e a brincadeira usam a mesma sequência. Cada `caminhada.webp` contém os corpos dos oito gatos em duas linhas, na ordem dos retratos. Na folha `patas-caminhada.webp`, as quatro primeiras colunas trazem as patas do lado próximo. As quatro últimas trazem as do lado mais distante, com sombra suave. Cada par de linhas é um tempo. Os dois lados começam com dois tempos de diferença, para que as patas traseiras se alternem no apoio.
 
-A revisão comparou os oito retratos e as folhas de corrida com a faixa em funcionamento na casa e nas seis festas. Foram conferidos os dois sentidos da corrida na Virada e o enquadramento dos oito moradores com movimento reduzido em 1366 × 768, 390 × 844, 320 × 568 e 568 × 320.
+A revisão em navegador local comparou as poses com os retratos e a caminhada anterior. A conferência cobriu a direção da passada no mapa e na faixa, os passos de cada lado dos oito gatos na casa e nas seis festas, a brincadeira e o movimento reduzido em 1366 × 768, 390 × 844, 320 × 568 e 568 × 320.
 
 ## Presente de moedas
 

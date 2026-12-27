@@ -1,35 +1,35 @@
 import baysit from './assets/virada/sit.webp';
 import bayrest from './assets/virada/rest.webp';
 import bayplay from './assets/virada/play.webp';
-import baywalk from './assets/virada/walk.webp';
+import baywalk from './assets/virada/caminhada.webp';
 import carnavalSit from './assets/carnaval/sit.webp';
 import carnavalRest from './assets/carnaval/rest.webp';
 import carnavalPlay from './assets/carnaval/play.webp';
-import carnavalWalk from './assets/carnaval/walk.webp';
+import carnavalWalk from './assets/carnaval/caminhada.webp';
 import pascoaSit from './assets/pascoa/sit.webp';
 import pascoaRest from './assets/pascoa/rest.webp';
 import pascoaPlay from './assets/pascoa/play.webp';
-import pascoaWalk from './assets/pascoa/walk.webp';
+import pascoaWalk from './assets/pascoa/caminhada.webp';
 import juninaSit from './assets/junina/sit.webp';
 import juninaRest from './assets/junina/rest.webp';
 import juninaPlay from './assets/junina/play.webp';
-import juninaWalk from './assets/junina/walk.webp';
+import juninaWalk from './assets/junina/caminhada.webp';
 import halloweenSit from './assets/halloween/sit.webp';
 import halloweenRest from './assets/halloween/rest.webp';
 import halloweenPlay from './assets/halloween/play.webp';
-import halloweenWalk from './assets/halloween/walk.webp';
+import halloweenWalk from './assets/halloween/caminhada.webp';
 import sit from './assets/natal/sit.webp';
 import eat from './assets/natal/eat.webp';
 import sniff from './assets/natal/sniff.webp';
 import paw from './assets/natal/paw.webp';
 import curl from './assets/natal/curl.webp';
 import lie from './assets/natal/lie.webp';
-import walk0 from './assets/natal/walk0.webp';
-import walk1 from './assets/natal/walk1.webp';
+import christmasWalk from './assets/natal/caminhada.webp';
 import { festival, type Festival } from './christmasCats.ts';
 import { catIds, type CatId } from './catalog.ts';
 import catAtlas from './assets/retratos.webp';
-import walkAtlas from './assets/cats-walk-cycle.png';
+import walkBody from './assets/caminhada.webp';
+import walkPaws from './assets/patas-caminhada.webp';
 import actionAtlas from './assets/cats-action-poses.png';
 import eatingAtlas from './assets/cats-eating-poses.png';
 import type { CSSProperties } from 'react';
@@ -47,8 +47,6 @@ const actionRows = {
 } as const;
 const actionColumns = [0, 201, 394, 598, 792, 997, 1189, 1391, 1585];
 const pawColumns = [0, 201, 394, 614, 792, 997, 1189, 1391, 1585];
-const walkColumns = [0, 228, 449, 677, 886, 1135, 1333, 1559, 1774];
-const poseImages = { sit: catAtlas, walk: walkAtlas, paw: actionAtlas, sniff: actionAtlas, eat: eatingAtlas, curl: actionAtlas, lie: actionAtlas } as const;
 const christmasPoses = { sit, eat, sniff, paw, curl, lie };
 
 const festivalPoses = {
@@ -59,18 +57,55 @@ const festivalPoses = {
   halloween: { sit: halloweenSit, walk: halloweenWalk, play: halloweenPlay, rest: halloweenRest },
 };
 
-function festivalCell(kind: Festival, id: CatId, pose: CatPose, step: number) {
+// Coordinates and sheet dimensions are in units of one sprite. The older
+// non-festive action sheet needs fractional cells and a clip at its edges.
+type Layer = {
+  url: string; column: number; row: number; columns: number; rows: number;
+  clipSide?: number; clipTop?: number;
+};
+
+function poseLayers(kind: Festival | null, id: CatId, pose: CatPose, step: number): Layer[] {
   const [column, row] = catSpriteCell[id];
-  if (kind !== 'christmas') {
-    const atlas = festivalPoses[kind];
-    const url = pose === 'sit' ? atlas.sit : pose === 'walk' ? atlas.walk
-      : pose === 'paw' || pose === 'lie' ? atlas.play : atlas.rest;
-    const second = pose === 'walk' ? step % 2 : Number(['lie', 'eat', 'sniff'].includes(pose));
-    return { url, column, row: row + 2 * second, rows: pose === 'sit' ? 2 : 4 };
+  const portrait = { column, row, columns: 4, rows: 2 };
+  if (pose === 'walk') {
+    const body = kind === 'christmas' ? christmasWalk : kind ? festivalPoses[kind].walk : walkBody;
+    // Each half of the sheet holds one side, with two rows per beat.
+    // The far legs bear weight while the near legs swing, then swap.
+    const paws = { url: walkPaws, columns: 8, rows: 8 };
+    return [
+      { ...paws, column, row: row + 2 * step },
+      { ...portrait, url: body },
+      { ...paws, column: column + 4, row: row + 2 * ((step + 2) % 4) },
+    ];
   }
-  return pose === 'walk'
-    ? { url: row === 0 ? walk0 : walk1, column, row: step, rows: 4 }
-    : { url: christmasPoses[pose], column, row, rows: 2 };
+  if (kind === 'christmas') return [{ ...portrait, url: christmasPoses[pose] }];
+  if (kind) {
+    const atlas = festivalPoses[kind];
+    if (pose === 'sit') return [{ ...portrait, url: atlas.sit }];
+    const url = pose === 'paw' || pose === 'lie' ? atlas.play : atlas.rest;
+    const second = Number(['lie', 'eat', 'sniff'].includes(pose));
+    return [{ url, column, row: row + 2 * second, columns: 4, rows: 4 }];
+  }
+  if (pose === 'sit' || pose === 'eat') {
+    return [{ ...portrait, url: pose === 'sit' ? catAtlas : eatingAtlas }];
+  }
+
+  const i = catIds.indexOf(id);
+  const edges = pose === 'paw' ? pawColumns : actionColumns;
+  const [top, bottom] = actionRows[pose];
+  const left = edges[i], right = edges[i + 1];
+  const size = Math.max(right - left, bottom - top);
+  const margin = (size - right + left) / 2;
+  const inset = size - bottom + top;
+  return [{
+    url: actionAtlas, columns: edges[edges.length - 1] / size, rows: 992 / size,
+    column: (left - margin) / size, row: (top - inset) / size,
+    clipSide: (margin + 1) / size, clipTop: inset / size,
+  }];
+}
+
+function walkStep(frame: number) {
+  return ((Math.floor(frame) % 4) + 4) % 4;
 }
 
 const poseCanvasCache = new Map<string, Promise<HTMLCanvasElement>>();
@@ -91,13 +126,14 @@ function imageAt(url: string) {
 }
 
 export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = false) {
-  const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
+  const step = pose === 'walk' ? walkStep(frame) : 0;
   const kind = festival();
-  const cell = kind ? festivalCell(kind, id, pose, step) : null;
-  const key = `${cell?.url}:${id}:${pose}:${step}:${flipped}`;
+  const key = `${kind}:${id}:${pose}:${step}:${flipped}`;
   let pending = poseCanvasCache.get(key);
   if (pending) return pending;
-  pending = imageAt(cell?.url ?? poseImages[pose]).then(image => {
+  // CSS lists the nearest layer first. Canvas paints from back to front.
+  const layers = poseLayers(kind, id, pose, step).reverse();
+  pending = Promise.all(layers.map(layer => imageAt(layer.url))).then(images => {
     const canvas = document.createElement('canvas');
     const outputSize = 384;
     canvas.width = outputSize;
@@ -105,55 +141,22 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Não foi possível desenhar a pose do gato.');
 
-    let sourceSize: number, sourceX: number, sourceY: number;
-    let clipSide = 0, clipTop = 0;
-    if (cell) {
-      sourceSize = image.width / 4;
-      sourceX = cell.column * sourceSize;
-      sourceY = cell.row * sourceSize;
-    } else if (pose === 'sit' || pose === 'eat') {
-      const [column, row] = catSpriteCell[id];
-      sourceSize = Math.min(image.width / 4, image.height / 2);
-      sourceX = column * image.width / 4 + (image.width / 4 - sourceSize) / 2;
-      sourceY = row * image.height / 2 + image.height / 2 - sourceSize;
-    } else if (pose === 'walk') {
-      const column = catIds.indexOf(id);
-      sourceSize = 249;
-      const rowHeight = image.height / 4;
-      const top = step * rowHeight;
-      const left = walkColumns[column], right = walkColumns[column + 1];
-      const margin = (sourceSize - right + left) / 2;
-      sourceX = left - margin;
-      sourceY = top - (sourceSize - rowHeight);
-      clipSide = (margin + 5) / sourceSize;
-      clipTop = (sourceSize - rowHeight) / sourceSize;
-    } else {
-      const column = catIds.indexOf(id);
-      const columns = pose === 'paw' ? pawColumns : actionColumns;
-      const [top, bottom] = actionRows[pose];
-      const left = columns[column], right = columns[column + 1];
-      sourceSize = Math.max(right - left, bottom - top);
-      const margin = (sourceSize - right + left) / 2;
-      sourceX = left - margin;
-      sourceY = top - (sourceSize - bottom + top);
-      clipSide = (margin + 1) / sourceSize;
-      clipTop = (sourceSize - bottom + top) / sourceSize;
-    }
-
-    const scale = outputSize / sourceSize;
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     if (flipped) {
       context.translate(outputSize, 0);
       context.scale(-1, 1);
     }
-    if (clipSide || clipTop) {
-      context.beginPath();
-      context.rect(outputSize * clipSide, outputSize * clipTop,
-        outputSize * (1 - clipSide * 2), outputSize * (1 - clipTop));
-      context.clip();
+    for (const [i, layer] of layers.entries()) {
+      const { column, row, columns, rows, clipSide = 0, clipTop = 0 } = layer;
+      if (clipSide || clipTop) {
+        context.beginPath();
+        context.rect(outputSize * clipSide, outputSize * clipTop,
+          outputSize * (1 - clipSide * 2), outputSize * (1 - clipTop));
+        context.clip();
+      }
+      context.drawImage(images[i], -column * outputSize, -row * outputSize, columns * outputSize, rows * outputSize);
     }
-    context.drawImage(image, -sourceX * scale, -sourceY * scale, image.width * scale, image.height * scale);
     return canvas;
   }).catch(error => {
     poseCanvasCache.delete(key);
@@ -170,8 +173,7 @@ export function catPoseStyle(id: CatId, pose: CatPose, frame?: number) {
   const first = catFrameStyle(kind, id, pose, frame ?? 0);
   if (pose !== 'walk' || frame !== undefined) return first;
 
-  // CSS must use the same frames as the map. Some sheets alternate two
-  // strides with a different cat in the row between them.
+  // Keep the CSS cycle in sync with the map's four frames.
   return {
     ...first,
     '--stride-1': catFrameStyle(kind, id, pose, 1).backgroundPosition,
@@ -181,44 +183,13 @@ export function catPoseStyle(id: CatId, pose: CatPose, frame?: number) {
 }
 
 function catFrameStyle(kind: Festival | null, id: CatId, pose: CatPose, frame: number): CSSProperties {
-  const [column, row] = catSpriteCell[id];
-  if (kind) {
-    const cell = festivalCell(kind, id, pose, ((Math.floor(frame) % 4) + 4) % 4);
-    return {
-      backgroundImage: `url("${cell.url}")`,
-      backgroundSize: `400% ${cell.rows * 100}%`,
-      backgroundPosition: `${percent(column / 3)} ${percent(cell.row / (cell.rows - 1))}`,
-      clipPath: 'none',
-    };
-  }
-  if (pose === 'sit' || pose === 'eat') {
-    return {
-      backgroundImage: `url("${pose === 'sit' ? catAtlas : eatingAtlas}")`,
-      backgroundSize: '400% 200%',
-      backgroundPosition: `${percent(column / 3)} ${percent(row)}`,
-      clipPath: 'none',
-    };
-  }
-
-  const walking = pose === 'walk';
-  const i = catIds.indexOf(id);
-  const columns = walking ? walkColumns : pose === 'paw' ? pawColumns : actionColumns;
-  const width = columns[columns.length - 1];
-  const height = walking ? 887 : 992;
-  const stride = height / 4;
-  const step = ((Math.floor(frame) % 4) + 4) % 4;
-  const [top, bottom] = walking ? [stride * step, stride * (step + 1)] : actionRows[pose];
-  const left = columns[i], right = columns[i + 1];
-  // Use the widest stride for every walk frame and align paws to the bottom.
-  const size = walking ? 249 : Math.max(right - left, bottom - top);
-  const margin = (size - right + left) / 2;
-  const inset = size - bottom + top;
-  // Neighbouring tails and noses overlap by up to four pixels across strides.
-  const trim = walking ? 5 : 1;
+  const layers = poseLayers(kind, id, pose, walkStep(frame));
+  const { clipSide = 0, clipTop = 0 } = layers[0];
   return {
-    backgroundImage: `url("${walking ? walkAtlas : actionAtlas}")`,
-    backgroundSize: `${percent(width / size)} ${percent(height / size)}`,
-    backgroundPosition: `${percent((left - margin) / (width - size))} ${percent((top - inset) / (height - size))}`,
-    clipPath: `inset(${percent(inset / size)} ${percent((margin + trim) / size)} 0)`,
+    backgroundImage: layers.map(layer => `url("${layer.url}")`).join(', '),
+    backgroundSize: layers.map(layer => `${percent(layer.columns)} ${percent(layer.rows)}`).join(', '),
+    backgroundPosition: layers.map(({ column, row, columns, rows }) =>
+      `${percent(column / (columns - 1))} ${percent(row / (rows - 1))}`).join(', '),
+    clipPath: clipSide || clipTop ? `inset(${percent(clipTop)} ${percent(clipSide)} 0)` : 'none',
   };
 }

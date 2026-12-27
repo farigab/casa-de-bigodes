@@ -13,7 +13,7 @@ const sources = files('src').filter(name => /\.(tsx?|css)$/.test(name) && !name.
 const code = sources.map(name => read('src/' + name)).join('\n');
 const inventory = read('MAPA-ARTES-2D.md').split('<!-- fim do inventário ativo -->')[0];
 
-test('a corrida da tela ligada usa os quatro recortes do mapa sem trocar de gato', async t => {
+test('a caminhada alterna as patas dos dois lados sem trocar de gato no mapa ou na tela ligada', async t => {
   // Substitute image URLs for Vite's asset imports when running in Node.
   const assets = registerHooks({
     load(url, context, next) {
@@ -25,14 +25,24 @@ test('a corrida da tela ligada usa os quatro recortes do mapa sem trocar de gato
   const { catPoseStyle } = await import('./catArt.ts');
   let now = 0;
   t.mock.method(Date, 'now', () => now);
-  for (const [month, day, poses] of [[1, 1, 2], [2, 9, 2], [3, 28, 2], [5, 1, 4], [6, 15, 2], [10, 20, 2], [12, 20, 4]]) {
+  for (const [month, day] of [[1, 1], [2, 9], [3, 28], [5, 1], [6, 15], [10, 20], [12, 20]]) {
     now = +new Date(2027, month - 1, day);
-    for (const id of catIds) {
+    for (const [index, id] of catIds.entries()) {
       const cycle = catPoseStyle(id, 'walk');
       assert.ok('--stride-1' in cycle);
       const positions = [cycle.backgroundPosition, cycle['--stride-1'], cycle['--stride-2'], cycle['--stride-3']];
       assert.deepEqual(positions, [0, 1, 2, 3].map(i => catPoseStyle(id, 'walk', i).backgroundPosition));
-      assert.equal(new Set(positions).size, poses);
+      assert.equal(new Set(positions).size, 4);
+      assert.equal(cycle.backgroundSize, '800% 800%, 400% 200%, 800% 800%');
+      const column = index % 4;
+      const row = Math.floor(index / 4);
+      const body = `${column / 3 * 100}% ${row * 100}%`;
+      const paws = (x: number, y: number) => `${x / 7 * 100}% ${(row + y) / 7 * 100}%`;
+      const phases = [[0, 4], [2, 6], [4, 0], [6, 2]];
+      assert.deepEqual(positions, phases.map(([near, far]) =>
+        [paws(column, near), body, paws(column + 4, far)].join(', ')));
+      assert.equal(catPoseStyle(id, 'walk', 4).backgroundPosition, positions[0]);
+      assert.equal(catPoseStyle(id, 'walk', -1).backgroundPosition, positions[3]);
     }
   }
 });

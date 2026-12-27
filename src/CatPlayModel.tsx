@@ -177,7 +177,7 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
   }, [id, festive]);
 
   return <span className={`cat-play-model cat-play-model--${pose}`} role="img" aria-label={cats[id].name}>
-    {(festive || painted !== id) && <span className={festive && pose === 'walk' ? 'cat-play-illustration festive-walk' : 'cat-play-illustration'}
+    {(festive || painted !== id) && <span className="cat-play-illustration"
       style={{ ...catPoseStyle(id, pose), transform: facing === 'left' ? 'scaleX(-1)' : undefined }} />}
     <span ref={host} className="cat-play-mesh" />
   </span>;

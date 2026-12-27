@@ -316,5 +316,5 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cat-play-illustration.festive-walk { animation: watercolor-cat-cycle .48s step-end infinite; }
+  .cat-play-model--walk .cat-play-illustration { animation: watercolor-cat-cycle .48s step-end infinite; }
 }

@@ -535,3 +535,11 @@ Usar a ferramenta integrada de geração de imagens. Guiar o enquadramento pelo 
 **Caderno.** Usar o bilhete lacrado para a pista, a porta aberta e os retratos para a revelação. Para cada festa, pintar duas pranchas de objetos sem personagens e duas de cenas em grade 2 × 2 sem moldura. Formato 3:2, com cada assunto centralizado no seu quadrante. Canela chega à sombrinha ou ao primeiro ovinho. Nina tenta pegar o brinquedo, Bento prova os petiscos e Eclipse dorme na caixa ou na cesta. Nuvem descansa no banco, Pingo toca a água da fonte enfeitada com fitas ou margaridas, Moka recebe carinho e os oito posam sob a medalha dourada de patinha. Recortar cada cena em 756 × 504.
 
 **Capas.** Usar Canela no tapete como referência de luz e pelo. Dois quadrados lado a lado. No primeiro, Canela apoia a pata no tambor do bloco. No segundo, Pingo observa um ovo luminoso no jardim. Centralizar o rosto e o objeto para a miniatura de 360 × 360.
+
+## Caminhada dos oito gatos
+
+**Corpos.** Usar a ferramenta integrada de geração de imagens. Seguir o comprimento do dorso, a cauda erguida, o rosto e o pelo da antiga caminhada da Virada. Pintar uma folha transparente de 4 × 2 com as silhuetas de perfil para a direita, da cauda ao peito, na ordem dos retratos. O ventre termina em uma linha natural de pelo. Reservar as patas para a animação em camadas. Gerar uma versão sem roupa para a casa e uma para cada festa, com o figurino da respectiva folha de referência.
+
+**Patas.** Pintar separadamente as dianteiras e as traseiras, em pranchas transparentes de 4 × 4. Em cada linha repetir a mesma pelagem. Usar Moka, Nuvem, Canela e Nina na primeira prancha de cada par e repetir as poses para Bento, Eclipse, Pingo e Salem na segunda. Da esquerda para a direita, pintar a extensão para trás, a pata dobrada e erguida, o alcance à frente e a sustentação vertical. Manter os dedos voltados para a direita e respeitar o formato do jarrete e do pulso. Remover sombras de fundo e halos entre as células.
+
+**Montagem.** Exportar os corpos em `caminhada.webp` e as patas em `patas-caminhada.webp`, em células de 320 × 320 pixels. Em cada lado, a pata traseira começa o passo um tempo antes da dianteira. Repetir os quatro tempos com uma sombra de pelagem no lado distante. Na animação, começar esse lado dois tempos depois do primeiro.
