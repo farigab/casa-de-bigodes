@@ -13,7 +13,7 @@ import { estatePlan } from './estatePlans.ts';
 import { areaIds, dimensions, homePlan, type AreaId, type HouseFeatureId, type HouseView, type Point, type Slot, type SlotId } from './house.ts';
 import { catBodyRadius, featureApproachGap, houseObstacles, nearestFloor, passable, walkableSegment, walkingRoute } from './houseNavigation.ts';
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
-import { catPoseCanvas, catPoseStyle, type CatPose } from './catArt.ts';
+import { catPoseCanvas, catPoseStyle, walkStep, type CatPose } from './catArt.ts';
 import { daylightAt } from './worldTime.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId } | { kind: 'feature'; id: HouseFeatureId }
@@ -40,6 +40,9 @@ type DragState = { item: FurnitureId; source: SlotId; root: T.Group; pointerId: 
 type TapState = { pointerId: number; startX: number; startY: number; moved: boolean };
 
 const clamp = T.MathUtils.clamp;
+const catSize = 1.53;
+// A planted paw moves back 27 pixels per frame in a 320-pixel cell.
+const stepDistance = catSize * 27 / 320;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 function nextRandom(actor: Actor) {
   actor.randomSeed = (Math.imul(actor.randomSeed, 1664525) + 1013904223) >>> 0;
@@ -132,8 +135,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const actors = new Map<CatId, Actor>();
   const spriteTextures = new Map<string, Promise<T.CanvasTexture>>();
 
-  function paintedTexture(id: CatId, pose: CatPose, frame: number, flipped: boolean) {
-    const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
+  function paintedTexture(id: CatId, pose: CatPose, step: number, flipped: boolean) {
     const key = `${festival()}:${id}:${pose}:${step}:${flipped}`;
     let texture = spriteTextures.get(key);
     if (!texture) {
@@ -270,7 +272,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     sprite.name = `${id}PaintedSprite`;
     sprite.center.set(.5, 0);
     sprite.position.y = .018;
-    sprite.scale.set(1.53, 1.53, 1);
+    sprite.scale.set(catSize, catSize, 1);
     sprite.visible = false;
     cat.root.add(sprite);
     const art = document.createElement('span');
@@ -584,7 +586,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       : undefined;
     const pose = moving || !!actor.jump ? 'walk' : actionPose ?? 'sit';
     const speed = Math.hypot(actor.velocity.x, actor.velocity.z);
-    actor.gaitDistance += (moving ? Math.max(.28, speed) : actor.jump ? .72 : 0) * dt;
+    actor.gaitDistance += (moving ? speed : actor.jump ? .72 : 0) * dt;
     actor.illustration.classList.toggle('is-idle', pose === 'sit' && !using);
     actor.illustration.classList.toggle('is-jumping', !!actor.jump && actor.jump.arc > 0);
     actor.illustration.classList.toggle('is-landing', time < actor.landingUntil);
@@ -597,7 +599,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       actor.art.dataset.walkFrame = '';
     }
     if (pose === 'walk' && !reduce.matches) {
-      const frameIndex = Math.floor(actor.gaitDistance * 5.4 + actor.id.length * .37) % 4;
+      const frameIndex = walkStep(actor.gaitDistance / stepDistance + actor.id.length * .74);
       if (actor.art.dataset.walkFrame !== String(frameIndex)) {
         actor.art.dataset.walkFrame = String(frameIndex);
         Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, 'walk', frameIndex));
@@ -725,7 +727,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const catY = (1 - projected.y) * height / 2;
       let labelY: number;
       actor.art.hidden = outside || actor.sprite.visible;
-      const baseArtSize = clamp(1.53 * height / extent, width < 500 ? 38 : 45, 115);
+      const baseArtSize = clamp(catSize * height / extent, width < 500 ? 38 : 45, 115);
       const targetVisit = actor.target?.visit;
       const nearObject = targetVisit && !targetVisit.feature && distance(actor.root.position, targetVisit.ground) < 1.35;
       const displayItem = actor.usingItem ?? (nearObject ? targetVisit.item : undefined);
@@ -739,14 +741,14 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
 
       const walking = actor.illustration.classList.contains('is-walking');
       const bumping = actor.collisionUntil > time && !actor.jump;
-      const stride = actor.gaitDistance * 5.4 * Math.PI / 2;
       const airborne = !!actor.jump && actor.jump.arc > 0;
       const landing = time < actor.landingUntil;
-      const bob = walking ? Math.max(0, Math.sin(stride)) * .035 : airborne ? .045 : Math.sin(time * 1.7 + actor.id.length) * .009;
+      // The walk already transfers weight between legs. Keep the supporting paws grounded.
+      const bob = airborne ? .045 : walking ? 0 : Math.sin(time * 1.7 + actor.id.length) * .009;
       const bumpPulse = !reduce.matches && bumping ? Math.sin(clamp((actor.collisionUntil - time) / .32 * Math.PI, 0, Math.PI)) : 0;
-      const squash = reduce.matches ? 1 : landing ? .84 : bumping ? 1 - bumpPulse * .07 : walking ? 1 - Math.sin(stride) * .018 : airborne ? 1.075 : 1;
+      const squash = reduce.matches ? 1 : landing ? .84 : bumping ? 1 - bumpPulse * .07 : airborne ? 1.075 : 1;
       actor.sprite.position.y = (actor.perch && !actor.jump ? .08 : .018) + (reduce.matches ? 0 : bumping ? bumpPulse * .025 : bob);
-      actor.sprite.scale.set(1.53 * objectFit * (reduce.matches ? 1 : landing ? 1.07 : bumping ? 1 - bumpPulse * .025 : 1), 1.53 * objectFit * squash, 1);
+      actor.sprite.scale.set(catSize * objectFit * (reduce.matches ? 1 : landing ? 1.07 : bumping ? 1 - bumpPulse * .025 : 1), catSize * objectFit * squash, 1);
       actor.sprite.material.rotation = !reduce.matches && bumping ? Math.sin(time * 19) * .045 * bumpPulse : 0;
       actor.shadow.visible = true;
       actor.shadow.position.y = actor.jump ? .014 - actor.root.position.y : .014;

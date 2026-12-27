@@ -548,4 +548,8 @@ Usar a ferramenta integrada de geração de imagens. Guiar o enquadramento pelo 
 
 **Orelhas.** Articular cada orelha pela base. A mais próxima começa em repouso, inclina-se cerca de 4 graus para a frente, volta 3 graus para trás da posição inicial e termina a 6 graus para trás. A outra acompanha com um pequeno atraso e um arco menor. Reduzir o giro junto às abas e ao gorro. Preservar os olhos, a forma dos chapéus e a tiara de coelho da Páscoa.
 
-**Montagem.** Exportar os corpos animados em `balanco-caminhada.webp`, as patas em `patas-caminhada.webp` e as caudas em `caudas-caminhada.webp`, em células de 320 × 320 pixels. Em cada lado, a pata traseira começa o passo um tempo antes da dianteira. Repetir os quatro tempos com uma sombra de pelagem no lado distante. Na animação, começar esse lado dois tempos depois do primeiro.
+**Passada completa.** Usar os quatro tempos das folhas de referência e acrescentar uma transição entre cada par, inclusive na volta ao começo. Fazer o peso passar do quadril para o ombro conforme cada pata se apoia. Manter os dedos apoiados na mesma altura e recuar a pata 27 pixels por quadro durante o contato. Defasar os lados por quatro quadros e a pata dianteira em relação à traseira do mesmo lado por dois.
+
+**Encaixe.** Prolongar a pelagem do tronco pelas coxas e ombros. Suavizar a junção antes de chegar ao contorno do ventre e manter a sombra nas patas do lado distante. A base da cauda acompanha o quadril e o movimento chega à ponta com um pequeno atraso. Preservar o gesto da cabeça, das orelhas e do figurino.
+
+**Exportação.** Compor cada gato inteiro antes da redução. Exportar `caminhada-completa.webp` para a casa e cada festa com 2.560 × 2.560 pixels, uma linha por gato na ordem dos retratos e oito quadros por linha. Cada célula transparente de 320 × 320 pixels contém um gato de perfil para a direita.

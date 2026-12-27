@@ -106,7 +106,7 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 .cat-play-illustration { position: absolute; inset: 8%; background-repeat: no-repeat; filter: url(#fur-edge); }
 .cat-play-mesh, .cat-play-model canvas { display: block; width: 100%; height: 100%; }
 .cat-play-model--sit { animation: cat-model-breathe 2.8s ease-in-out infinite; }
-.cat-play-model--walk { animation: cat-model-walk 360ms ease-in-out infinite alternate; }
+.cat-play-model--walk .cat-play-mesh { animation: cat-model-walk 360ms ease-in-out infinite alternate; }
 .cat-play-model--paw { animation: cat-model-paw 420ms ease-in-out infinite alternate; }
 @keyframes cat-model-breathe { 50% { transform: translateY(-1px) scaleY(1.012); } }
 @keyframes cat-model-walk { to { transform: translateY(-3px) rotate(1deg); } }
@@ -316,5 +316,5 @@ body:has(.play-dialog[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cat-play-model--walk .cat-play-illustration { animation: watercolor-cat-cycle .48s step-end infinite; }
+  .cat-play-model--walk .cat-play-illustration { animation: watercolor-cat-cycle .48s steps(8, jump-none) infinite; }
 }
