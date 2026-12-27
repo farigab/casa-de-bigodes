@@ -1,7 +1,9 @@
 import { christmasItems, initialDecor, readDecor } from './christmasFurniture.ts';
 import { christmasActive, nextChristmasChange, sceneryTime } from './christmasCats.ts';
+import { catIds } from './catalog.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { bayTracks, backgroundTracks, shuffledChristmasTracks, tracksForProperty } from './music.ts';
 
@@ -10,6 +12,30 @@ const files = (dir: string) => readdirSync(dir, { recursive: true, encoding: 'ut
 const sources = files('src').filter(name => /\.(tsx?|css)$/.test(name) && !name.endsWith('.test.ts'));
 const code = sources.map(name => read('src/' + name)).join('\n');
 const inventory = read('MAPA-ARTES-2D.md').split('<!-- fim do inventário ativo -->')[0];
+
+test('a corrida da tela ligada usa os quatro recortes do mapa sem trocar de gato', async t => {
+  // Substitute image URLs for Vite's asset imports when running in Node.
+  const assets = registerHooks({
+    load(url, context, next) {
+      if (!/\.(webp|png)$/.test(url)) return next(url, context);
+      return { format: 'module', shortCircuit: true, source: `export default ${JSON.stringify(url)}` };
+    },
+  });
+  t.after(() => assets.deregister());
+  const { catPoseStyle } = await import('./catArt.ts');
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  for (const [month, day, poses] of [[1, 1, 2], [2, 9, 2], [3, 28, 2], [5, 1, 4], [6, 15, 2], [10, 20, 2], [12, 20, 4]]) {
+    now = +new Date(2027, month - 1, day);
+    for (const id of catIds) {
+      const cycle = catPoseStyle(id, 'walk');
+      assert.ok('--stride-1' in cycle);
+      const positions = [cycle.backgroundPosition, cycle['--stride-1'], cycle['--stride-2'], cycle['--stride-3']];
+      assert.deepEqual(positions, [0, 1, 2, 3].map(i => catPoseStyle(id, 'walk', i).backgroundPosition));
+      assert.equal(new Set(positions).size, poses);
+    }
+  }
+});
 
 test('cada pintura, ícone e modelo em uso tem entrada própria no inventário', () => {
   const actual = new Set<string>();

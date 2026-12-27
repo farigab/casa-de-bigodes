@@ -1078,10 +1078,13 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .wake-lock-petal { position: absolute; display: block; transform-origin: 50% 50%; filter: drop-shadow(0 1px 1px #5b433222); }
 .wake-lock-petal svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .wake-lock-chase {
-  --runner-width: min(70px, calc((100vw - 30px) / 8));
+  --runner-width: min(62px, calc((100vw - 30px) / 8));
   position: relative; z-index: 9; height: clamp(46px, 16vw, 76px); overflow: hidden; pointer-events: none;
 }
-.wake-lock-chase-party { position: absolute; top: 0; left: 0; display: flex; height: 100%; align-items: center; gap: clamp(8px, 1vw, 18px); }
+.wake-lock-chase-party {
+  position: absolute; top: 0; left: 0; display: flex; height: 100%; align-items: center;
+  gap: clamp(8px, 1vw, 18px); padding-top: 6px;
+}
 .wake-lock-cat-unit {
   position: relative; display: block; width: var(--runner-width); height: auto; aspect-ratio: 1;
   flex: 0 0 var(--runner-width); overflow: visible;
@@ -1091,15 +1094,19 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .wake-lock-runner {
   position: absolute; z-index: 1; inset: 0; display: block; width: 100%; height: 100%;
   background-repeat: no-repeat;
-  animation: wake-lock-cat-run var(--stride-speed, .48s) steps(4, jump-none) infinite;
+  animation: watercolor-cat-cycle var(--stride-speed, .48s) step-end infinite;
   animation-delay: var(--stride-delay, 0s);
 }
 .wake-lock-runner--reverse { transform: scaleX(-1); }
-.wake-lock-chase--still { display: flex; justify-content: center; align-items: center; }
-.wake-lock-chase--still .wake-lock-chase-party { position: relative; top: auto; left: auto; transform: none !important; }
+.wake-lock-chase--still .wake-lock-chase-party {
+  width: 100%; justify-content: center; padding-inline: 8px; transform: none !important;
+}
+.wake-lock-chase--still .wake-lock-cat-unit { flex-shrink: 1; min-width: 0; }
 .wake-lock-chase--still .wake-lock-runner { animation: none; }
-@keyframes wake-lock-cat-run {
-  to { background-position-y: 100%; }
+@keyframes watercolor-cat-cycle {
+  25% { background-position: var(--stride-1); }
+  50% { background-position: var(--stride-2); }
+  75% { background-position: var(--stride-3); }
 }
 .sound-toggle[aria-expanded="true"] { color: var(--paper); background: var(--green); }
 .sound-menu {
@@ -1454,10 +1461,9 @@ body { color: var(--green); background: var(--canvas); font-family: Karla, "Sego
 .context-portrait .sprite { width: min(146px, 90%); }
 .context-portrait .cat-model-preview { width: min(100%, 160px); height: min(100%, 160px); }
 .cat-model-preview { display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
-.cat-model-preview--walk { animation: watercolor-cat-step .5s ease-in-out infinite alternate, watercolor-cat-cycle .5s steps(4, jump-none) infinite; }
+.cat-model-preview--walk { animation: watercolor-cat-step .5s ease-in-out infinite alternate, watercolor-cat-cycle .5s step-end infinite; }
 @media (prefers-reduced-motion: reduce) { .cat-model-preview--walk { animation: none; } }
 @keyframes watercolor-cat-step { to { transform: translateY(-3px) rotate(1deg); } }
-@keyframes watercolor-cat-cycle { to { background-position-y: 100%; } }
 .cat-model-fallback { display: grid; width: 100%; height: 100%; place-items: center; color: var(--muted); font: 400 16px var(--serif); }
 .context-close {
   position: absolute; top: 28px; right: 21px; display: grid; place-items: center; width: 44px; height: 44px;
@@ -3646,6 +3652,10 @@ dialog.coin-gift {
 }
 
 @media (max-width: 760px) and (max-height: 440px) and (orientation: landscape) {
+  .app--exploring[data-festival] .wake-lock-chase {
+    --runner-width: 40px;
+    height: 54px;
+  }
   .app--exploring[data-festival] .home-nav {
     left: auto;
     grid-template-columns: repeat(2, 46px);

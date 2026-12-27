@@ -593,7 +593,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (actor.art.dataset.pose !== pose || actor.art.dataset.festive !== festivePose) {
       actor.art.dataset.festive = festivePose;
       actor.art.dataset.pose = pose;
-      Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, pose as CatPose));
+      Object.assign(actor.illustration.style, catPoseStyle(actor.appearance, pose as CatPose, 0));
       actor.art.dataset.walkFrame = '';
     }
     if (pose === 'walk' && !reduce.matches) {

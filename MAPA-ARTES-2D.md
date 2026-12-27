@@ -374,7 +374,11 @@ Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as f
 
 ## Implementação das poses
 
-`catPoseStyle` seleciona agora a folha e o quadro de acordo com `sit`, `walk`, `paw`, `sniff`, `eat`, `curl` e `lie`. O ciclo de caminhada do mundo e da faixa de tela ligada percorre quatro quadros e contempla todos os oito gatos. A terceira fileira de `cats-action-poses.png` contém uma variação de sono que não entra no ciclo atual. As versões visuais foram geradas com imagegen, usando o atlas de gatos existente como referência de identidade e acabamento.
+`catPoseStyle` seleciona a folha e o quadro de acordo com `sit`, `walk`, `paw`, `sniff`, `eat`, `curl` e `lie`. A terceira fileira de `cats-action-poses.png` contém uma variação de sono que não entra no ciclo atual. As versões visuais foram geradas com imagegen, usando o atlas de gatos existente como referência de identidade e acabamento.
+
+Na caminhada, o mapa escolhe o quadro pela distância percorrida. A faixa de “Manter tela ligada”, a prévia e a brincadeira usam as mesmas posições em quatro tempos discretos. A casa comum e o Natal têm quatro passadas. Na Virada e nas demais festas, cada gato alterna entre as linhas 1 e 3 ou entre as linhas 2 e 4 da folha.
+
+A revisão comparou os oito retratos e as folhas de corrida com a faixa em funcionamento na casa e nas seis festas. Foram conferidos os dois sentidos da corrida na Virada e o enquadramento dos oito moradores com movimento reduzido em 1366 × 768, 390 × 844, 320 × 568 e 568 × 320.
 
 ## Presente de moedas
 

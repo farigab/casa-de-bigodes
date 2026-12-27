@@ -165,9 +165,23 @@ export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = fal
 
 function percent(n: number) { return `${n * 100}%`; }
 
-export function catPoseStyle(id: CatId, pose: CatPose, frame = 0): CSSProperties {
-  const [column, row] = catSpriteCell[id];
+export function catPoseStyle(id: CatId, pose: CatPose, frame?: number) {
   const kind = festival();
+  const first = catFrameStyle(kind, id, pose, frame ?? 0);
+  if (pose !== 'walk' || frame !== undefined) return first;
+
+  // CSS must use the same frames as the map. Some sheets alternate two
+  // strides with a different cat in the row between them.
+  return {
+    ...first,
+    '--stride-1': catFrameStyle(kind, id, pose, 1).backgroundPosition,
+    '--stride-2': catFrameStyle(kind, id, pose, 2).backgroundPosition,
+    '--stride-3': catFrameStyle(kind, id, pose, 3).backgroundPosition,
+  };
+}
+
+function catFrameStyle(kind: Festival | null, id: CatId, pose: CatPose, frame: number): CSSProperties {
+  const [column, row] = catSpriteCell[id];
   if (kind) {
     const cell = festivalCell(kind, id, pose, ((Math.floor(frame) % 4) + 4) % 4);
     return {

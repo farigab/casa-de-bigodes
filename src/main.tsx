@@ -320,7 +320,7 @@ function WakeLockChase({ cats }: { cats: CatId[] }) {
       animate={prefersReducedMotion ? undefined : controls}>
       {displayedCats.map((id, index) => {
         return <motion.span key={`${id}-${index}-${id === hoppingCat ? lap : 'steady'}`} className="wake-lock-cat-unit"
-          animate={prefersReducedMotion || id !== hoppingCat ? { y: 0 } : { y: [0, -11, 0], scaleY: [1, .92, 1] }}
+          animate={prefersReducedMotion || id !== hoppingCat ? { y: 0 } : { y: [0, -6, 0], scaleY: [1, .92, 1] }}
           transition={prefersReducedMotion || id !== hoppingCat ? { duration: .12 } : { duration: .58, delay: 2.2, ease: 'easeOut' }}
           style={{ '--stride-speed': `${.42 + (index % 3) * .06}s`, '--stride-delay': `${index * -.1}s` } as CSSProperties}>
           {[0, 1].map(step => <motion.span key={step} className="wake-lock-paw"
