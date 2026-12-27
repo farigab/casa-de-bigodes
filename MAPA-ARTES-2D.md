@@ -228,6 +228,118 @@ Referências do vale, retratos e pistas da coleção. Mapa 3D, álbum e ampliaç
 - `src/assets/virada/family-closed.webp`
 - `src/assets/virada/star-closed.webp`
 
+## Bloco dos Bigodes
+
+Da sexta à terça de Carnaval, a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+
+- `src/assets/carnaval/bloco.webp`
+- `src/assets/carnaval/capa.webp`
+- `src/assets/carnaval/sit.webp`
+- `src/assets/carnaval/play.webp`
+- `src/assets/carnaval/rest.webp`
+- `src/assets/carnaval/walk.webp`
+- `src/assets/carnaval/objetos.webp`
+- `src/assets/carnaval/arrival-closed.webp`
+- `src/assets/carnaval/arrival.webp`
+- `src/assets/carnaval/bell-closed.webp`
+- `src/assets/carnaval/bell.webp`
+- `src/assets/carnaval/cookies-closed.webp`
+- `src/assets/carnaval/cookies.webp`
+- `src/assets/carnaval/gift-closed.webp`
+- `src/assets/carnaval/gift.webp`
+- `src/assets/carnaval/sleigh-closed.webp`
+- `src/assets/carnaval/sleigh.webp`
+- `src/assets/carnaval/fountain-closed.webp`
+- `src/assets/carnaval/fountain.webp`
+- `src/assets/carnaval/family-closed.webp`
+- `src/assets/carnaval/family.webp`
+- `src/assets/carnaval/star-closed.webp`
+- `src/assets/carnaval/star.webp`
+
+## Jardim de Páscoa
+
+Do domingo anterior até o domingo de Páscoa, a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+
+- `src/assets/pascoa/jardim.webp`
+- `src/assets/pascoa/capa.webp`
+- `src/assets/pascoa/sit.webp`
+- `src/assets/pascoa/play.webp`
+- `src/assets/pascoa/rest.webp`
+- `src/assets/pascoa/walk.webp`
+- `src/assets/pascoa/objetos.webp`
+- `src/assets/pascoa/arrival-closed.webp`
+- `src/assets/pascoa/arrival.webp`
+- `src/assets/pascoa/bell-closed.webp`
+- `src/assets/pascoa/bell.webp`
+- `src/assets/pascoa/cookies-closed.webp`
+- `src/assets/pascoa/cookies.webp`
+- `src/assets/pascoa/gift-closed.webp`
+- `src/assets/pascoa/gift.webp`
+- `src/assets/pascoa/sleigh-closed.webp`
+- `src/assets/pascoa/sleigh.webp`
+- `src/assets/pascoa/fountain-closed.webp`
+- `src/assets/pascoa/fountain.webp`
+- `src/assets/pascoa/family-closed.webp`
+- `src/assets/pascoa/family.webp`
+- `src/assets/pascoa/star-closed.webp`
+- `src/assets/pascoa/star.webp`
+
+## Arraiá dos Bigodes
+
+Edição anual de 1º a 24 de junho a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+
+- `src/assets/junina/arraia.webp`
+- `src/assets/junina/capa.webp`
+- `src/assets/junina/sit.webp`
+- `src/assets/junina/play.webp`
+- `src/assets/junina/rest.webp`
+- `src/assets/junina/walk.webp`
+- `src/assets/junina/objetos.webp`
+- `src/assets/junina/arrival-closed.webp`
+- `src/assets/junina/arrival.webp`
+- `src/assets/junina/bell-closed.webp`
+- `src/assets/junina/bell.webp`
+- `src/assets/junina/cookies-closed.webp`
+- `src/assets/junina/cookies.webp`
+- `src/assets/junina/gift-closed.webp`
+- `src/assets/junina/gift.webp`
+- `src/assets/junina/sleigh-closed.webp`
+- `src/assets/junina/sleigh.webp`
+- `src/assets/junina/fountain-closed.webp`
+- `src/assets/junina/fountain.webp`
+- `src/assets/junina/family-closed.webp`
+- `src/assets/junina/family.webp`
+- `src/assets/junina/star-closed.webp`
+- `src/assets/junina/star.webp`
+
+## Vila das Abóboras
+
+Edição anual de 15 a 31 de outubro a partir de 2027. Panorama de 1.774 × 887 e capa de 360 × 360. As folhas de retratos e objetos têm quatro colunas e duas linhas. As folhas de movimento têm quatro colunas e quatro linhas, na ordem da Virada. As lembranças usam pares de 756 × 504.
+
+- `src/assets/halloween/vila.webp`
+- `src/assets/halloween/capa.webp`
+- `src/assets/halloween/sit.webp`
+- `src/assets/halloween/play.webp`
+- `src/assets/halloween/rest.webp`
+- `src/assets/halloween/walk.webp`
+- `src/assets/halloween/objetos.webp`
+- `src/assets/halloween/arrival-closed.webp`
+- `src/assets/halloween/arrival.webp`
+- `src/assets/halloween/bell-closed.webp`
+- `src/assets/halloween/bell.webp`
+- `src/assets/halloween/cookies-closed.webp`
+- `src/assets/halloween/cookies.webp`
+- `src/assets/halloween/gift-closed.webp`
+- `src/assets/halloween/gift.webp`
+- `src/assets/halloween/sleigh-closed.webp`
+- `src/assets/halloween/sleigh.webp`
+- `src/assets/halloween/fountain-closed.webp`
+- `src/assets/halloween/fountain.webp`
+- `src/assets/halloween/family-closed.webp`
+- `src/assets/halloween/family.webp`
+- `src/assets/halloween/star-closed.webp`
+- `src/assets/halloween/star.webp`
+
 <!-- fim do inventário ativo -->
 
 ## Matriz do álbum e estudos fora do jogo
@@ -269,3 +381,11 @@ Os 20 arquivos abaixo constam do histórico de `legado/` no Git. O jogo usa as f
 O diálogo de presente usa como referência a cena de [carinho](src/assets/album/bond.webp). A conferência cobriu 1.366 × 768, 390 × 844 e 568 × 320, com movimento reduzido e fechamento por Escape.
 
 Revisão das cinco pinturas reveladas do Natal de 2026. Comparação com os retratos, o vale, a chegada à casa, O primeiro ronrom e as pistas natalinas. Álbum e ampliação conferidos em 1366 × 768, 390 × 844 e 568 × 320 com movimento reduzido, abertura pelo teclado e fechamento com Escape.
+
+## Revisão do Arraiá dos Bigodes e da Vila das Abóboras
+
+As referências foram o vale, os oito retratos, os objetos do catálogo, o bilhete lacrado, a porta aberta e a Baía da Virada. A revisão em navegador local cobriu 1366 × 768, 390 × 844 e 568 × 320, com datas e sessão de convidado simuladas. Foram conferidos os cenários em 3D e sem WebGL, as poses dos gatos, a fonte do quintal, o catálogo, as lembranças e a ampliação com movimento reduzido e fechamento por Escape.
+
+## Revisão do Bloco dos Bigodes e do Jardim de Páscoa
+
+Comparação com o vale, o panorama do Arraiá, os oito retratos, as folhas de poses e objetos da Virada, o bilhete lacrado, a porta aberta e a capa de Canela no tapete. A revisão das folhas incluiu a transparência e a separação entre quadros. Em navegador local com datas e conta de convidado simuladas, a conferência cobriu os mapas 3D e sem WebGL, as fontes, o catálogo, as capas e os álbuns em 1366 × 768 e 390 × 844. A lupa foi verificada em 568 × 320 com movimento reduzido e retorno do foco ao fechar por Escape.

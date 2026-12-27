@@ -82,4 +82,21 @@ Os testes percorrem as propriedades cadastradas. Verificam o espaçamento, as co
 
 ## Vila de Natal de 2026
 
-A planta temporária `christmas` tem três cômodos ao norte, quatro passarelas sobre o riacho e uma praça ao sul. O pinheiro ocupa o canteiro central. A navegação e a geometria usam a mesma planta em `estatePlans.ts`. Os modelos ficam em `christmasVillage.ts` e `estateModels.ts`. A vila usa os móveis da propriedade atual sem gravar uma troca de moradia.
+A planta temporária `christmas` tem três cômodos ao norte, quatro passarelas sobre o riacho e uma praça ao sul. O pinheiro ocupa o canteiro central. A navegação e a geometria usam a mesma planta em `estatePlans.ts`. Os modelos ficam em `christmasVillage.ts` e `estateModels.ts`.
+
+## Calendário das vilas
+
+| Evento | Período local inclusivo | Primeira edição | Praça e atrações |
+| --- | --- | --- | --- |
+| [Baía da Virada](src/assets/virada/baia.webp) | 26 de dezembro a 1º de janeiro | 2027 | Farol, jasmim e fonte dos desejos |
+| [Bloco dos Bigodes](src/assets/carnaval/bloco.webp) | Sexta a terça de Carnaval | 2027 | Sombrinha de frevo, fitas e fonte das serpentinas |
+| [Jardim de Páscoa](src/assets/pascoa/jardim.webp) | Do Domingo de Ramos ao Domingo de Páscoa | 2027 | Ovo de luz, canteiro de ovinhos e fonte das margaridas |
+| [Arraiá dos Bigodes](src/assets/junina/arraia.webp) | 1º a 24 de junho | 2027 | Fogueira, girassóis e fonte dos barquinhos |
+| [Vila das Abóboras](src/assets/halloween/vila.webp) | 15 a 31 de outubro | 2027 | Abóbora de chapéu, canteiro de abóboras e fonte encantada |
+| [Vila de Natal](src/assets/paisagens/vila-de-natal.webp) | 1º a 25 de dezembro | 2026 | Pinheiro, canteiro e fonte |
+
+As seis festas usam a mesma planta. A peça central ocupa a área reservada na praça e os enfeites ficam nas margens. `festivalVillage.ts` monta as passarelas e os motivos do Carnaval, da Páscoa, do Arraiá e do Halloween. A luz do cenário fica às 21h. O relógio e as ações seguem o horário local.
+
+O jogo calcula o [domingo de Páscoa no calendário gregoriano](https://aa.usno.navy.mil/faq/easter) para cada ano. A [terça de Carnaval](https://www.itatiba.sp.gov.br/templates/midia/Imprensa_Oficial/2008/1_janeiro_2008/19012008.pdf#page=7) cai 47 dias antes. O bloco abre quatro dias antes da terça. A visita ao jardim começa sete dias antes da Páscoa. Em 2027, o bloco fica aberto de 5 a 9 de fevereiro e o jardim de 21 a 28 de março.
+
+Cada festa empresta oito objetos gratuitos. O jogo guarda a decoração no dispositivo por evento, edição e jogador. Ao encerrar a visita, a propriedade volta com seus móveis e as pinturas conquistadas ficam no álbum. A edição da Virada leva o ano de janeiro. Mantenha as datas de `src/christmasCats.ts` alinhadas com a validação da API em `internal/httpapi/christmas.go`.

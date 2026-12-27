@@ -507,3 +507,31 @@ Aquarela de porto brasileiro ao luar, farol, velas brancas, jasmim e fogos doura
 Para Oito desejos, usar o retrato de Natal de 2026 como referência de gestos, as cartolas e o panorama da baía. Reunir os oito gatos em dois degraus junto à água com a medalha inteira e laço azul. Pintura individual em 1536 × 1024.
 
 Pedido na fonte. Duas aquarelas 3:2 da fonte de pedra clara com reflexos de estrelas e moedas, no cais iluminado. Na cena revelada, Pingo toca o reflexo de uma estrela com a patinha.
+
+## Arraiá dos Bigodes e Vila das Abóboras
+
+Produzir uma versão de cada festa com a ferramenta integrada de geração de imagens. Usar o vale para a pincelada e a Baía da Virada para o enquadramento. Aquarela translúcida sobre papel marfim, pigmento nas bordas, traços finos de sépia, luz quente em primeiro plano e névoa fria ao longe. Sem texto, molduras ou marcas.
+
+**Arraiá dos Bigodes.** Panorama 2:1 ao anoitecer com o centro livre para o tabuleiro. Luzes no povoado da encosta, bandeirinhas vermelhas, turquesa e ocre na parte alta. Nas margens, balões de papel com fitas, milharal, cercas e girassóis. Vestir os oito gatos com chapéu de palha de fita vermelha e lenço xadrez. Pintar a torre de sisal com bandeirinhas, almofada de girassol, cabana de palha, peixe de pano pendurado, tigela turquesa, banco de feno com manta xadrez, balão de papel e caixote com colcha de retalhos.
+
+**Vila das Abóboras.** Panorama 2:1 de uma clareira lilás sob a lua com neblina suave no centro. Casas distantes, morcegos pequenos e galhos com lampiões no alto. Abóboras sorridentes, flores violetas e cogumelos entre as folhas nos cantos. Vestir os oito gatos com chapéu violeta de fivela dourada e capa curta com fecho de lua. Pintar a torre roxa com pompom, almofada de lua, toca de abóbora, morcego de feltro pendurado, tigela roxa, banco lilás, abóbora iluminada e caixa de veludo bordada com luas.
+
+**Folhas transparentes.** Seguir a ordem de `retratos.webp` e a distribuição de objetos da Virada, quatro colunas e duas linhas. Preservar cada pelagem, olhos, proporções e bigodes. Nas folhas quadradas da Virada, trocar apenas a roupa. Usar duas passadas para a direita, patinha levantada e repouso deitado, sono enrolado e focinho junto ao chão. Isolar as silhuetas com margem transparente.
+
+**Caderno.** Usar o bilhete lacrado e a porta aberta como referências. Para cada festa, pintar duas pranchas de pistas sem personagens e duas de cenas reveladas em grade 2 × 2, sem divisórias, no formato 3:2. Canela chega à luz do balão ou da abóbora, Nina alcança o brinquedo, Bento prova os petiscos, Eclipse dorme na caixa, Nuvem se espreguiça no banco, Pingo toca a água entre barquinhos ou folhas douradas, Moka recebe carinho, os oito posam sob a medalha de patinha. Recortar o centro de cada quadrante em 756 × 504.
+
+**Capas.** Usar Canela no tapete e os dois panoramas. Pintar dois quadrados lado a lado. À esquerda, Canela com a sanfona sob bandeirinhas. À direita, Eclipse espiando por cima da abóbora iluminada. Centralizar o rosto e o objeto para a miniatura de 360 × 360.
+
+## Bloco dos Bigodes e Jardim de Páscoa
+
+Usar a ferramenta integrada de geração de imagens. Guiar o enquadramento pelo panorama do Arraiá e o acabamento pelo vale. Aquarela sobre papel marfim, luz de fim de tarde em camadas, textura de pigmento, traço fino e interrompido de sépia. Panorama 2:1 com casario distante no quinto superior, margens detalhadas e centro reservado ao tabuleiro. Sem textos, molduras ou marcas.
+
+**Carnaval.** Pintar as ladeiras de Olinda na hora azul, com sobrados em tons pastel, varandas, primaveras cor de coral, luzes douradas e sombrinhas de frevo nas esquinas. Espalhar serpentinas e confetes nas margens. Vestir os oito gatos com chapéu turquesa de faixa dourada, plumas curtas coral e amarela e gola de babados coral. No catálogo, pintar torre de sisal com fitas, almofada turquesa com nota musical bordada, toca com teto de sombrinha, vareta com pompom de plumas, tigela coral de bolinhas, tambor baixo, lanterna redonda com fitas e caixa turquesa de bolinhas com manta coral.
+
+**Páscoa.** Jardim ao anoitecer com flores de macieira, miosótis, tulipas cor de pêssego, cerca clara, lampiões e ovos pintados à mão entre as flores. Cada gato usa orelhinhas de coelho de tecido branco e rosa entre as orelhas de verdade, com laço verde-menta no pescoço. Pintar torre de margaridas, almofada rosa com flor branca, toca de ovinho, vareta com cenoura de feltro, tigela florida com petiscos em forma de peixe, banco lilás, ovo de luz e cesta de vime com manta xadrez rosa.
+
+**Folhas de poses e objetos.** Usar a ordem e as proporções dos oito retratos em quatro colunas e duas linhas. Seguir as três pranchas quadradas da Virada para as duas passadas, a patinha erguida, o repouso, o sono enrolado e o focinho no chão. Trocar o figurino sem alterar pelagem, ordem ou gesto. Preservar o espaço transparente em cada célula, sem fundo de papel nem sombras. Repetir a ordem do catálogo da Virada.
+
+**Caderno.** Usar o bilhete lacrado para a pista, a porta aberta e os retratos para a revelação. Para cada festa, pintar duas pranchas de objetos sem personagens e duas de cenas em grade 2 × 2 sem moldura. Formato 3:2, com cada assunto centralizado no seu quadrante. Canela chega à sombrinha ou ao primeiro ovinho. Nina tenta pegar o brinquedo, Bento prova os petiscos e Eclipse dorme na caixa ou na cesta. Nuvem descansa no banco, Pingo toca a água da fonte enfeitada com fitas ou margaridas, Moka recebe carinho e os oito posam sob a medalha dourada de patinha. Recortar cada cena em 756 × 504.
+
+**Capas.** Usar Canela no tapete como referência de luz e pelo. Dois quadrados lado a lado. No primeiro, Canela apoia a pata no tambor do bloco. No segundo, Pingo observa um ovo luminoso no jardim. Centralizar o rosto e o objeto para a miniatura de 360 × 360.

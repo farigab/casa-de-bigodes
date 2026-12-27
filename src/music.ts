@@ -1,4 +1,5 @@
 import type { SongId } from './christmasAchievements.ts';
+import type { Festival } from './christmasCats.ts';
 import type { PropertyId } from './properties.ts';
 
 export type MusicTrack = { songId?: SongId; src: string; title: string; cover: string; property?: PropertyId };
@@ -54,7 +55,14 @@ const regularTracks: MusicTrack[] = [
 export const bayTracks: MusicTrack[] = [
   { src: '/bgm/Baia-da-Virada.mp3', title: 'Baía da Virada', cover: new URL('./assets/virada/capa.webp', import.meta.url).href },
 ];
-export const backgroundTracks = [...regularTracks, ...christmasTracks, ...bayTracks];
+export const festivalTracks: Record<Exclude<Festival, 'christmas'>, MusicTrack[]> = {
+  newYear: bayTracks,
+  carnaval: [{ src: '/bgm/Bloco-dos-Bigodes.mp3', title: 'Bloco dos Bigodes', cover: new URL('./assets/carnaval/capa.webp', import.meta.url).href }],
+  pascoa: [{ src: '/bgm/Jardim-de-Pascoa.mp3', title: 'Jardim de Páscoa', cover: new URL('./assets/pascoa/capa.webp', import.meta.url).href }],
+  junina: [{ src: '/bgm/Arraia-dos-Bigodes.mp3', title: 'Arraiá dos Bigodes', cover: new URL('./assets/junina/capa.webp', import.meta.url).href }],
+  halloween: [{ src: '/bgm/Vila-das-Aboboras.mp3', title: 'Vila das Abóboras', cover: new URL('./assets/halloween/capa.webp', import.meta.url).href }],
+};
+export const backgroundTracks = [...regularTracks, ...christmasTracks, ...Object.values(festivalTracks).flat()];
 
 export function tracksForProperty(property: PropertyId) {
   return regularTracks.filter(track => !track.property || track.property === property);

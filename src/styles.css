@@ -3425,6 +3425,12 @@ dialog.coin-gift {
     width: auto;
   }
   .app--exploring .world-panel { grid-column: 1; grid-row: 1; }
+  .app--exploring[data-festival] .main--home .world-panel {
+    position: relative;
+    grid-template-rows: auto minmax(0, 1fr) 48px;
+  }
+  .app--exploring[data-festival] .world-toolbar-tools { bottom: 0; z-index: 2; }
+  .app--exploring[data-festival] .world-stage--plan { max-height: max(270px, 100svh - 495px); }
   .app--exploring .home-summary { grid-column: 1; grid-row: 2; width: 100%; max-width: none; margin: 0 0 calc(78px + env(safe-area-inset-bottom)); }
   .app--exploring .home-achievements { display: block; }
   .app--exploring .home-residents-link { width: 100%; margin-top: 10px; }
@@ -3640,22 +3646,29 @@ dialog.coin-gift {
 }
 
 @media (max-width: 760px) and (max-height: 440px) and (orientation: landscape) {
-  .app--exploring[data-christmas] .home-nav {
+  .app--exploring[data-festival] .home-nav {
     left: auto;
     grid-template-columns: repeat(2, 46px);
     gap: 3px;
     padding: 5px;
   }
-  .app--exploring[data-christmas] .home-nav button {
+  .app--exploring[data-festival] .home-nav button {
     font-size: 0;
     gap: 0;
     min-height: 42px;
     padding: 0;
     margin: 0;
   }
-  .app--exploring[data-christmas] .home-nav .nav-games::before { display: none; }
+  .app--exploring[data-festival] .home-nav .nav-games::before { display: none; }
 }
 
+@media (max-width: 440px) and (orientation: portrait) {
+  .app--exploring:is([data-festival="halloween"], [data-festival="carnaval"]) .home-nav {
+    grid-template-columns: 1fr 1.12fr 1.55fr 1fr 1.16fr 1fr;
+  }
+}
+
+.christmas-album { scroll-margin-top: 5rem; }
 .christmas-album .achievement-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .christmas-album .achievement-card { background: #fffcf5; }
 .christmas-album .achievement-card.is-complete { border-color: #a6b8a2; background: #f5f8f0; }

@@ -14,7 +14,8 @@ import familyBay from './assets/virada/family.webp';
 import familyHint from './assets/virada/family-closed.webp';
 import starBay from './assets/virada/star.webp';
 import starHint from './assets/virada/star-closed.webp';
-import type { ChristmasGoal } from './christmasAchievements.ts';
+import type { ChristmasGoal, FountainGoal } from './christmasAchievements.ts';
+import type { Festival } from './christmasCats.ts';
 import arrival2027 from './assets/conquistas/natal/2027/arrival.webp';
 import bell2027 from './assets/conquistas/natal/2027/bell.webp';
 import cookies2027 from './assets/conquistas/natal/2027/cookies.webp';
@@ -109,8 +110,55 @@ const bay2027 = {
 
 const bayEditions: Record<number, typeof bay2027> = { 2027: bay2027 };
 
-export function artFor(item: { id: AchievementId } | { id: ChristmasGoal | 'fountain'; year: number; kind: string }) {
-  if ('kind' in item && item.kind === 'newYear' && item.id !== 'music') return (bayEditions[item.year] ?? bay2027)[item.id];
+type VillageAlbum = Record<FountainGoal, { closed: string; revealed: string }>;
+const festivalArt: Record<Exclude<Festival, 'christmas' | 'newYear'>, VillageAlbum> = {
+  carnaval: {
+    arrival: { closed: new URL('./assets/carnaval/arrival-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/arrival.webp', import.meta.url).href },
+    bell: { closed: new URL('./assets/carnaval/bell-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/bell.webp', import.meta.url).href },
+    cookies: { closed: new URL('./assets/carnaval/cookies-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/cookies.webp', import.meta.url).href },
+    gift: { closed: new URL('./assets/carnaval/gift-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/gift.webp', import.meta.url).href },
+    sleigh: { closed: new URL('./assets/carnaval/sleigh-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/sleigh.webp', import.meta.url).href },
+    fountain: { closed: new URL('./assets/carnaval/fountain-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/fountain.webp', import.meta.url).href },
+    family: { closed: new URL('./assets/carnaval/family-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/family.webp', import.meta.url).href },
+    star: { closed: new URL('./assets/carnaval/star-closed.webp', import.meta.url).href, revealed: new URL('./assets/carnaval/star.webp', import.meta.url).href },
+  },
+  pascoa: {
+    arrival: { closed: new URL('./assets/pascoa/arrival-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/arrival.webp', import.meta.url).href },
+    bell: { closed: new URL('./assets/pascoa/bell-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/bell.webp', import.meta.url).href },
+    cookies: { closed: new URL('./assets/pascoa/cookies-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/cookies.webp', import.meta.url).href },
+    gift: { closed: new URL('./assets/pascoa/gift-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/gift.webp', import.meta.url).href },
+    sleigh: { closed: new URL('./assets/pascoa/sleigh-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/sleigh.webp', import.meta.url).href },
+    fountain: { closed: new URL('./assets/pascoa/fountain-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/fountain.webp', import.meta.url).href },
+    family: { closed: new URL('./assets/pascoa/family-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/family.webp', import.meta.url).href },
+    star: { closed: new URL('./assets/pascoa/star-closed.webp', import.meta.url).href, revealed: new URL('./assets/pascoa/star.webp', import.meta.url).href },
+  },
+  junina: {
+    arrival: { closed: new URL('./assets/junina/arrival-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/arrival.webp', import.meta.url).href },
+    bell: { closed: new URL('./assets/junina/bell-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/bell.webp', import.meta.url).href },
+    cookies: { closed: new URL('./assets/junina/cookies-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/cookies.webp', import.meta.url).href },
+    gift: { closed: new URL('./assets/junina/gift-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/gift.webp', import.meta.url).href },
+    sleigh: { closed: new URL('./assets/junina/sleigh-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/sleigh.webp', import.meta.url).href },
+    fountain: { closed: new URL('./assets/junina/fountain-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/fountain.webp', import.meta.url).href },
+    family: { closed: new URL('./assets/junina/family-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/family.webp', import.meta.url).href },
+    star: { closed: new URL('./assets/junina/star-closed.webp', import.meta.url).href, revealed: new URL('./assets/junina/star.webp', import.meta.url).href },
+  },
+  halloween: {
+    arrival: { closed: new URL('./assets/halloween/arrival-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/arrival.webp', import.meta.url).href },
+    bell: { closed: new URL('./assets/halloween/bell-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/bell.webp', import.meta.url).href },
+    cookies: { closed: new URL('./assets/halloween/cookies-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/cookies.webp', import.meta.url).href },
+    gift: { closed: new URL('./assets/halloween/gift-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/gift.webp', import.meta.url).href },
+    sleigh: { closed: new URL('./assets/halloween/sleigh-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/sleigh.webp', import.meta.url).href },
+    fountain: { closed: new URL('./assets/halloween/fountain-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/fountain.webp', import.meta.url).href },
+    family: { closed: new URL('./assets/halloween/family-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/family.webp', import.meta.url).href },
+    star: { closed: new URL('./assets/halloween/star-closed.webp', import.meta.url).href, revealed: new URL('./assets/halloween/star.webp', import.meta.url).href },
+  },
+};
+
+export function artFor(item: { id: AchievementId } | { id: ChristmasGoal | 'fountain'; year: number; kind: Festival }) {
+  if ('kind' in item && item.kind !== 'christmas' && item.id !== 'music') {
+    const album = item.kind === 'newYear' ? bayEditions[item.year] ?? bay2027 : festivalArt[item.kind];
+    return album[item.id];
+  }
   const base = achievementArt[item.id];
   if (!('year' in item) || item.year === 2026 || item.id === 'fountain') return base;
   return { ...base, revealed: (editions[item.year] ?? editions[2027])[item.id] };

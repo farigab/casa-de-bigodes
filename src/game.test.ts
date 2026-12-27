@@ -1,6 +1,7 @@
-import { festival, festivalYear, nextFestivalChange } from './christmasCats.ts';
-import { newYearAchievements } from './christmasAchievements.ts';
-import { christmasAchievements } from './christmasAchievements.ts';
+import { festival, festivalDeadline, festivalYear, nextFestivalChange } from './christmasCats.ts';
+import { christmasAchievements, festivalAchievements, newYearAchievements } from './christmasAchievements.ts';
+import { christmasItems, furnitureInfo } from './christmasFurniture.ts';
+import { festivalTracks } from './music.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { furniture, scenes } from './catalog.ts';
@@ -346,4 +347,74 @@ test('a Virada começa após o Natal e mantém uma só edição até o fim de 1�
   assert.equal(newYearAchievements(saved, end).length, 1);
   assert.equal(christmasAchievements(saved, end).length, 1);
   assert.equal(newYearAchievements(saved, +new Date(2027, 11, 26)).length, 9);
+});
+
+for (const [kind, month, day, last, next, nextEdition] of [
+  ['carnaval', 1, 5, 9, +new Date(2027, 2, 21), +new Date(2028, 1, 25)],
+  ['pascoa', 2, 21, 28, +new Date(2027, 5, 1), +new Date(2028, 3, 9)],
+  ['junina', 5, 1, 24, +new Date(2027, 9, 15), +new Date(2028, 5, 1)],
+  ['halloween', 9, 15, 31, +new Date(2027, 11, 1), +new Date(2028, 9, 15)],
+] as const) {
+  test(`${kind} abre e fecha à meia-noite local, preservando só as pinturas ganhas`, () => {
+    const start = +new Date(2027, month, day);
+    const end = +new Date(2027, month, last + 1);
+    assert.equal(festival(+new Date(2026, month, day)), null);
+    assert.equal(festival(start - 1), null);
+    assert.equal(nextFestivalChange(start - 1), start);
+    assert.equal(festival(start), kind);
+    assert.equal(nextFestivalChange(start), end);
+    assert.equal(festival(end - 1), kind);
+    assert.equal(festival(end), null);
+    assert.equal(nextFestivalChange(end), next);
+    const state = twoResidents();
+    state[`${kind}2027`] = { earned: { arrival: start, fountain: end - 1 }, pets: { canela: true } };
+    const album = festivalAchievements(state, end - 1);
+    assert.equal(album.length, 8);
+    assert.equal(album.some(item => item.id === 'music'), false);
+    assert.equal(album.find(item => item.id === 'family')?.progress, 1);
+    assert.equal(album.find(item => item.id === 'star')?.progress, 2);
+    const saved = restoreGame(JSON.parse(JSON.stringify(state)))!;
+    assert.deepEqual(festivalAchievements(saved, end).map(item => item.id), ['arrival', 'fountain']);
+    const following = festivalAchievements(saved, nextEdition);
+    assert.equal(following.length, 10);
+    assert.ok(following.slice(0, 8).every(item => item.year === 2028 && item.progress === 0));
+  });
+}
+
+test('os prazos das festas móveis acompanham a Páscoa, inclusive no ano bissexto', () => {
+  assert.equal(festivalDeadline('carnaval', 2027), '9 de fevereiro');
+  assert.equal(festivalDeadline('pascoa', 2027), '28 de março');
+  assert.equal(festivalDeadline('carnaval', 2028), '29 de fevereiro');
+  assert.equal(festivalDeadline('pascoa', 2028), '16 de abril');
+  assert.equal(festivalDeadline('pascoa', 2029), '1º de abril');
+  assert.equal(festival(+new Date(2028, 1, 29, 23, 59)), 'carnaval');
+  assert.equal(festival(+new Date(2028, 2, 1)), null);
+  assert.equal(festival(+new Date(2029, 2, 25)), 'pascoa');
+  assert.equal(nextFestivalChange(+new Date(2029, 2, 25)), +new Date(2029, 3, 2));
+  assert.equal(festival(+new Date(2285, 0, 30)), 'carnaval');
+  assert.equal(festival(+new Date(2026, 3, 5)), null);
+});
+
+test('as seis festas do ano têm álbuns, objetos e músicas independentes', () => {
+  const game = twoResidents();
+  const now = +new Date(2027, 11, 25);
+  for (const kind of ['newYear', 'carnaval', 'pascoa', 'junina', 'halloween', 'christmas'] as const) {
+    game[`${kind}2027`] = { earned: { arrival: now } };
+  }
+  const album = festivalAchievements(game, now);
+  assert.deepEqual(album.filter(item => item.complete).map(item => item.kind), ['christmas', 'halloween', 'junina', 'pascoa', 'carnaval', 'newYear']);
+  assert.equal(album.length, 13);
+  const names = new Set<string>();
+  for (const kind of ['carnaval', 'pascoa', 'junina', 'halloween'] as const) {
+    for (const item of christmasItems) {
+      const info = furnitureInfo(item, kind);
+      assert.equal(info.cost, 0);
+      assert.equal(info.level, 1);
+      names.add(info.name);
+    }
+  }
+  assert.equal(names.size, 32);
+  assert.equal(new Set(Object.values(festivalTracks).map(tracks => tracks[0].src)).size, 5);
+  assert.equal(nextFestivalChange(+new Date(2027, 0, 2)), +new Date(2027, 1, 5));
+  assert.equal(nextFestivalChange(+new Date(2026, 0, 2)), +new Date(2026, 11, 1));
 });

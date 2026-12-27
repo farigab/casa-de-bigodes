@@ -2,6 +2,22 @@ import baysit from './assets/virada/sit.webp';
 import bayrest from './assets/virada/rest.webp';
 import bayplay from './assets/virada/play.webp';
 import baywalk from './assets/virada/walk.webp';
+import carnavalSit from './assets/carnaval/sit.webp';
+import carnavalRest from './assets/carnaval/rest.webp';
+import carnavalPlay from './assets/carnaval/play.webp';
+import carnavalWalk from './assets/carnaval/walk.webp';
+import pascoaSit from './assets/pascoa/sit.webp';
+import pascoaRest from './assets/pascoa/rest.webp';
+import pascoaPlay from './assets/pascoa/play.webp';
+import pascoaWalk from './assets/pascoa/walk.webp';
+import juninaSit from './assets/junina/sit.webp';
+import juninaRest from './assets/junina/rest.webp';
+import juninaPlay from './assets/junina/play.webp';
+import juninaWalk from './assets/junina/walk.webp';
+import halloweenSit from './assets/halloween/sit.webp';
+import halloweenRest from './assets/halloween/rest.webp';
+import halloweenPlay from './assets/halloween/play.webp';
+import halloweenWalk from './assets/halloween/walk.webp';
 import sit from './assets/natal/sit.webp';
 import eat from './assets/natal/eat.webp';
 import sniff from './assets/natal/sniff.webp';
@@ -10,7 +26,7 @@ import curl from './assets/natal/curl.webp';
 import lie from './assets/natal/lie.webp';
 import walk0 from './assets/natal/walk0.webp';
 import walk1 from './assets/natal/walk1.webp';
-import { festival } from './christmasCats.ts';
+import { festival, type Festival } from './christmasCats.ts';
 import { catIds, type CatId } from './catalog.ts';
 import catAtlas from './assets/retratos.webp';
 import walkAtlas from './assets/cats-walk-cycle.png';
@@ -35,11 +51,20 @@ const walkColumns = [0, 228, 449, 677, 886, 1135, 1333, 1559, 1774];
 const poseImages = { sit: catAtlas, walk: walkAtlas, paw: actionAtlas, sniff: actionAtlas, eat: eatingAtlas, curl: actionAtlas, lie: actionAtlas } as const;
 const christmasPoses = { sit, eat, sniff, paw, curl, lie };
 
-function christmasCell(id: CatId, pose: CatPose, step: number) {
+const festivalPoses = {
+  carnaval: { sit: carnavalSit, walk: carnavalWalk, play: carnavalPlay, rest: carnavalRest },
+  pascoa: { sit: pascoaSit, walk: pascoaWalk, play: pascoaPlay, rest: pascoaRest },
+  newYear: { sit: baysit, walk: baywalk, play: bayplay, rest: bayrest },
+  junina: { sit: juninaSit, walk: juninaWalk, play: juninaPlay, rest: juninaRest },
+  halloween: { sit: halloweenSit, walk: halloweenWalk, play: halloweenPlay, rest: halloweenRest },
+};
+
+function festivalCell(kind: Festival, id: CatId, pose: CatPose, step: number) {
   const [column, row] = catSpriteCell[id];
-  if (festival() === 'newYear') {
-    const url = pose === 'sit' ? baysit : pose === 'walk' ? baywalk
-      : pose === 'paw' || pose === 'lie' ? bayplay : bayrest;
+  if (kind !== 'christmas') {
+    const atlas = festivalPoses[kind];
+    const url = pose === 'sit' ? atlas.sit : pose === 'walk' ? atlas.walk
+      : pose === 'paw' || pose === 'lie' ? atlas.play : atlas.rest;
     const second = pose === 'walk' ? step % 2 : Number(['lie', 'eat', 'sniff'].includes(pose));
     return { url, column, row: row + 2 * second, rows: pose === 'sit' ? 2 : 4 };
   }
@@ -67,7 +92,8 @@ function imageAt(url: string) {
 
 export function catPoseCanvas(id: CatId, pose: CatPose, frame = 0, flipped = false) {
   const step = pose === 'walk' ? ((Math.floor(frame) % 4) + 4) % 4 : 0;
-  const cell = festival() ? christmasCell(id, pose, step) : null;
+  const kind = festival();
+  const cell = kind ? festivalCell(kind, id, pose, step) : null;
   const key = `${cell?.url}:${id}:${pose}:${step}:${flipped}`;
   let pending = poseCanvasCache.get(key);
   if (pending) return pending;
@@ -141,8 +167,9 @@ function percent(n: number) { return `${n * 100}%`; }
 
 export function catPoseStyle(id: CatId, pose: CatPose, frame = 0): CSSProperties {
   const [column, row] = catSpriteCell[id];
-  if (festival()) {
-    const cell = christmasCell(id, pose, ((Math.floor(frame) % 4) + 4) % 4);
+  const kind = festival();
+  if (kind) {
+    const cell = festivalCell(kind, id, pose, ((Math.floor(frame) % 4) + 4) % 4);
     return {
       backgroundImage: `url("${cell.url}")`,
       backgroundSize: `400% ${cell.rows * 100}%`,

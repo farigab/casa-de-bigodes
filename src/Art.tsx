@@ -1,4 +1,8 @@
 import bayAtlas from './assets/virada/objetos.webp';
+import juninaAtlas from './assets/junina/objetos.webp';
+import carnavalAtlas from './assets/carnaval/objetos.webp';
+import pascoaAtlas from './assets/pascoa/objetos.webp';
+import halloweenAtlas from './assets/halloween/objetos.webp';
 import holidayAtlas from './assets/natal/objetos.webp';
 import { christmasItems } from './christmasFurniture.ts';
 import { festival } from './christmasCats.ts';
@@ -7,14 +11,20 @@ import type { CatId, FurnitureId } from './catalog.ts';
 import { furnitureAtlas, furnitureCell } from './furnitureArt.ts';
 import { catPoseStyle } from './catArt.ts';
 
+const festiveAtlases = {
+  newYear: bayAtlas, christmas: holidayAtlas, junina: juninaAtlas, halloween: halloweenAtlas,
+  carnaval: carnavalAtlas, pascoa: pascoaAtlas,
+};
+
 export function artFor(id: CatId | FurnitureId) {
   if (!Object.hasOwn(furnitureCell, id)) {
     return { paintedFurniture: false, paintedCat: true, style: catPoseStyle(id as CatId, 'sit') };
   }
   const index = christmasItems.findIndex(item => item === id);
-  if (festival() && index >= 0) {
+  const kind = festival();
+  if (kind && index >= 0) {
     return { paintedFurniture: true, paintedCat: false, style: {
-      backgroundImage: 'url("' + (festival() === 'newYear' ? bayAtlas : holidayAtlas) + '")',
+      backgroundImage: 'url("' + festiveAtlases[kind] + '")',
       backgroundSize: '400% 200%',
       backgroundPosition: (index % 4 * 100 / 3) + '% ' + Math.floor(index / 4) * 100 + '%',
       mixBlendMode: 'normal',

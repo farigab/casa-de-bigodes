@@ -1,6 +1,6 @@
 import { makeChristmasFurniture } from './christmasModels.ts';
 import { furnitureInfo, isChristmasItem } from './christmasFurniture.ts';
-import { festival, sceneryTime, bayFeatures } from './christmasCats.ts';
+import { festival, sceneryTime, festivalFeatures } from './christmasCats.ts';
 import * as T from 'three';
 import { makeEstate, elevation } from './estateModels.ts';
 import { properties, type PropertyId } from './properties.ts';
@@ -79,7 +79,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   const plan = property === 'home' ? homePlan : estatePlan(festive ? 'christmas' : property);
   const { areas, slots, slotById, halfWidth, halfDepth } = plan;
   const features = plan.features;
-  const theme = festive && festival() === 'newYear' ? bayFeatures : properties[property];
+  const seasonalFeatures = festivalFeatures(festive ? festival() : null);
+  const theme = seasonalFeatures ?? properties[property];
   const heightAt = (z: number) => elevation(property, z);
   const house = property === 'home' ? makeHouse(model) : makeEstate(model, property, festive);
   scene.add(house);
@@ -537,7 +538,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const feature = using ? visit.feature : undefined;
     const startedVisit = feature && feature !== actor.usingFeature;
     actor.usingFeature = feature;
-    if (feature && startedVisit && !preview && (festival() === 'newYear' || options?.game.propertyMemories?.[property]?.[feature] === undefined)) {
+    if (feature && startedVisit && !preview && (seasonalFeatures || options?.game.propertyMemories?.[property]?.[feature] === undefined)) {
       options?.onFeatureVisit?.(feature, actor.id);
     }
     if (using && !landing && !visit.exit) {

@@ -1,5 +1,5 @@
 import { furnitureInfo } from './christmasFurniture.ts';
-import { sceneryTime, newYearActive, bayFeatures } from './christmasCats.ts';
+import { sceneryTime, festival, festivalFeatures } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { currentProperty, properties, propertyMemoryFeatures } from './properties.ts';
@@ -43,6 +43,7 @@ export function HouseClock({ now, festive = false }: { now: number; festive?: bo
 
 export function HouseMap({ festive = false, preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onObjectVisit, onDecorate }: Props) {
   const property = festive ? 'snow' : currentProperty(game);
+  const features = festivalFeatures(festive ? festival() : null);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
@@ -148,10 +149,13 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
   }, [mode, onZoom]);
 
   useEffect(() => {
-    if (mode === 'plan' && !preview && !editing && request && 'item' in request && findItem(game.layout, request.item)) {
+    if (mode !== 'plan' || preview || editing || !request) return;
+    if ('item' in request && findItem(game.layout, request.item)) {
       onObjectVisit?.(request.item, request.cat);
+    } else if ('feature' in request && features) {
+      onFeatureVisit?.(request.feature, request.cat);
     }
-  }, [mode, preview, editing, request, game.layout, onObjectVisit]);
+  }, [mode, preview, editing, request, game.layout, features, onFeatureVisit, onObjectVisit]);
 
   return <>
     {(showAreas || !preview) && <div className="world-toolbar">
@@ -196,8 +200,8 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
             {plan && propertyMemoryFeatures.filter(id => plan.roomAt(plan.features[id]) === area).map(id => (
               <button type="button" key={id} disabled={preview || editing || !game.residents.length}
                 onClick={() => onFeatureVisit?.(id)}>
-                {festive && newYearActive() ? bayFeatures[id] : properties[property][id]}
-                <small>{festive && (newYearActive() || currentProperty(game) !== 'snow') ? 'Visitar' : game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
+                {(features ?? properties[property])[id]}
+                <small>{festive && (features || currentProperty(game) !== 'snow') ? 'Visitar' : game.propertyMemories?.[property]?.[id] !== undefined ? 'No álbum' : 'Explorar'}</small>
               </button>
             ))}
           </div>

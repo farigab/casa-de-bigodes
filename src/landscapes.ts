@@ -1,4 +1,8 @@
-import { newYearActive } from './christmasCats.ts';
+import { festival } from './christmasCats.ts';
+import junina from './assets/junina/arraia.webp';
+import carnaval from './assets/carnaval/bloco.webp';
+import pascoa from './assets/pascoa/jardim.webp';
+import halloween from './assets/halloween/vila.webp';
 import bay from './assets/virada/baia.webp';
 import type { CSSProperties } from 'react';
 import type { PropertyId } from './properties.ts';
@@ -16,6 +20,9 @@ export const landscapes: Record<PropertyId, string> = {
   home, tree, island, moon, village, glass, snow,
 };
 
+const festiveLandscapes = { christmas, newYear: bay, carnaval, pascoa, junina, halloween };
+
 export function landscapeStyle(id: PropertyId, festive = false) {
-  return { '--painting': `url("${festive ? (newYearActive() ? bay : christmas) : landscapes[id]}")` } as CSSProperties;
+  const kind = festive ? festival() : null;
+  return { '--painting': `url("${kind ? festiveLandscapes[kind] : landscapes[id]}")` } as CSSProperties;
 }

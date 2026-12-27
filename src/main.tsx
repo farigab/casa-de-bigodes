@@ -1,7 +1,7 @@
 import { objectGoals, type ChristmasEvent } from './christmasAchievements.ts';
 import { useVillageDecor } from './useVillageDecor.ts';
 import { furnitureInfo, christmasItems, initialDecor } from './christmasFurniture.ts';
-import { festival, festivalYear, nextFestivalChange, sceneryTime } from './christmasCats.ts';
+import { festival, festivalDeadline, festivals, festivalYear, nextFestivalChange, sceneryTime } from './christmasCats.ts';
 import { ChristmasGarden } from './ChristmasGarden.tsx';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -217,7 +217,7 @@ function SoundControl({ audio }: { audio: ReturnType<typeof useAudio> }) {
         <button type="button" className="sound-track-picker-toggle" aria-expanded={tracksOpen}
           aria-controls="sound-track-list" onClick={() => setTracksOpen(value => !value)}>
           <span className="sound-track-picker-label"><i aria-hidden="true">♫</i>Escolha uma faixa</span>
-          <span className="sound-track-picker-meta">{audio.tracks.length} faixas<i aria-hidden="true" /></span>
+          <span className="sound-track-picker-meta">{audio.tracks.length} {audio.tracks.length === 1 ? 'faixa' : 'faixas'}<i aria-hidden="true" /></span>
         </button>
         {tracksOpen && <div className="sound-track-list" id="sound-track-list" role="group" aria-label="Faixas de música">
           {audio.tracks.map((track, index) => <SoundTrackCard key={track.src} track={track}
@@ -670,8 +670,8 @@ function AchievementShelf({ game }: { game: GameState }) {
       const heading = index ? kind + '-title-' + year : 'christmas-title';
       return <section className="christmas-album" key={kind + year} aria-labelledby={heading}>
         <div className="collection-heading">
-          <h2 id={heading}>{kind === 'newYear' ? 'Memórias da Virada' : 'Memórias de Natal'} {year}</h2>
-          <p>{count} de 8 conquistas{active && count < 8 ? (kind === 'newYear' ? ' · Até 1º de janeiro' : ' · Até 25 de dezembro') : ''}</p>
+          <h2 id={heading}>Memórias {festivals[kind].collection} {year}</h2>
+          <p>{count} de 8 conquistas{active && count < 8 ? ' · Até ' + festivalDeadline(kind, year) : ''}</p>
         </div>
         <AchievementCards achievements={edition} />
       </section>;
@@ -1305,17 +1305,18 @@ function FriendVisitsDialog({ open, user, onLogin, onClose }: { open: boolean; u
 }
 
 function App() {
-  const [kind, setChristmas] = useState(() => festival());
+  const [kind, setFestival] = useState(() => festival());
   const festive = !!kind;
-  const bay = kind === 'newYear';
-  const festivalName = bay ? 'Baía da Virada' : 'Vila de Natal';
-  const deadline = bay ? '1º de janeiro' : '25 de dezembro';
+  const event = kind && festivals[kind];
+  const year = festivalYear();
+  const deadline = kind && festivalDeadline(kind, year);
+  const fountain = festive && kind !== 'christmas';
   useEffect(() => {
     let timer: number | undefined;
     const refresh = () => {
       window.clearTimeout(timer);
       const now = Date.now();
-      setChristmas(festival(now));
+      setFestival(festival(now));
       const next = nextFestivalChange(now);
       if (next) timer = window.setTimeout(refresh, Math.min(next - now, 86400000));
     };
@@ -1328,9 +1329,9 @@ function App() {
   }, []);
   const auth = useAuth();
   const { game, now, dispatch, saveFailed, cloudStatus, cloudError, gift, dismissGift } = useGame(auth.user, auth.status === 'loading');
-  const { village, decorate } = useVillageDecor(game, festive, auth.user?.id);
+  const { village, decorate } = useVillageDecor(game, kind, auth.user?.id);
   const mapProperty = festive ? 'snow' : currentProperty(game);
-  const audio = useAudio(currentProperty(game), festive);
+  const audio = useAudio(currentProperty(game), kind);
   const [wakeLockEnabled, setWakeLockEnabled] = useState(false);
   const [tab, setTab] = useState<'house' | 'catalog' | 'cats' | 'album' | 'minigames' | 'properties' | 'litter'>('house');
   const swapDialog = useRef<HTMLDialogElement>(null);
@@ -1656,7 +1657,7 @@ function App() {
 
   async function recordFeatureVisit(feature: HouseFeatureId, cat?: CatId) {
     // Event visits must never unlock a memory for the player's saved home.
-    if (bay) {
+    if (fountain) {
       const resident = cat ?? game.residents[0];
       if (feature === 'pond' && resident) recordChristmas({ event: 'fountain', cat: resident });
       return;
@@ -1746,7 +1747,6 @@ function App() {
 
   const screen = recap || (festive && tab === 'properties') ? 'house' : tab;
   const atHome = screen === 'house';
-  const year = festivalYear();
   const season = kind ? game[`${kind}${year}`] : undefined;
   const sent = useRef(new Set<string>());
   const recordChristmas = useCallback((event: ChristmasEvent) => {
@@ -1829,7 +1829,7 @@ function App() {
       </div>
     </dialog>}
     <div className={`app app--${screen}${exploring ? ' app--exploring' : ''}${decorating ? ' app--editing' : ''}${panel ? ' app--inspection' : ''}${visitorOpen && panel ? ' app--visitor' : ''}${welcome ? ' app--welcome' : ''}${recap ? ' app--recap' : ''}`}
-      data-christmas={festive || undefined} data-phase={day.phase} data-property={atHome ? mapProperty : undefined}
+      data-festival={kind ?? undefined} data-phase={day.phase} data-property={atHome ? mapProperty : undefined}
       style={atHome ? { ...landscapeStyle(mapProperty, festive), '--daylight-wash': worldBackdropAt(backdropTime) } as CSSProperties : undefined}>
       {atHome && <ChristmasGarden timestamp={now} />}
       <header className="header">
@@ -1926,7 +1926,7 @@ function App() {
               <nav className="home-nav" aria-label="Navegação da casa">
                 <button type="button" aria-current="page" onClick={() => navigateMap('all')}><Icon name="home" />Casa</button>
                 <button type="button" onClick={() => setFriendsOpen(true)}><Icon name="paw" />Visitas</button>
-                {festive ? <button type="button" aria-label={`Visitar o jardim da ${festivalName}`} onClick={() => navigateMap('garden')}><Icon name="map" /> {bay ? 'Virada' : 'Natal'}</button>
+                {event ? <button type="button" aria-label={`Visitar o quintal d${event.article} ${event.name}`} onClick={() => navigateMap('garden')}><Icon name="map" /> {event.short}</button>
                   : <button type="button" aria-label="Mapas e propriedades" onClick={() => changeTab('properties')}><Icon name="map" />Mapas</button>}
                 <button type="button" onClick={() => changeTab('album')}><Icon name="album" />Álbum</button>
                 <button type="button" onClick={() => changeTab('litter')}><Icon name="heart" />Ninhada</button>
@@ -1937,7 +1937,7 @@ function App() {
                 <span>{catName(game, waiting)} está à porta.</span><strong>Atender →</strong>
               </button>}
             </aside>}
-            <section className="world-panel" id="room" aria-label={festive ? festivalName : 'Mapa da casa'}>
+            <section className="world-panel" id="room" aria-label={event?.name ?? 'Mapa da casa'}>
               <HouseMap festive={festive} key={kind ?? mapProperty} game={village} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={showClockInHeader ? undefined : now}
@@ -1946,14 +1946,14 @@ function App() {
                 onDecorate={toggleEditing} />
             </section>
             {!inScene && !decorating && <div className="home-summary">
-              {festive ? <section className="exploration-wish" aria-label={festivalName}>
+              {event ? <section className="exploration-wish" aria-label={event.name}>
                 <div className="exploration-wish-mark" aria-hidden="true"><Sprite id="canela" /></div>
                 <div className="exploration-wish-copy">
-                  <strong>{festivalName}</strong>
-                  <span>Festas até {deadline}</span>
+                  <strong>{event.name}</strong>
+                  <span>Festa até {deadline}</span>
                 </div>
-                {bay && !!game.residents.length && !season?.earned?.fountain &&
-                  <button type="button" onClick={() => pick({ kind: 'feature', id: 'pond' })}>Fazer pedido</button>}
+                {fountain && !!game.residents.length && !season?.earned?.fountain &&
+                  <button type="button" onClick={() => pick({ kind: 'feature', id: 'pond' })}>{kind === 'newYear' ? 'Fazer pedido' : 'Visitar fonte'}</button>}
               </section> : explorationWish(game) && (() => {
                 const wish = explorationWish(game)!;
                 return <section className="exploration-wish" aria-label="Pedido de exploração">
@@ -1987,7 +1987,7 @@ function App() {
 
           {decorating ? <section className="edit-dock" aria-label="Objetos do lar">
             <header className="edit-dock-heading">
-              <div><h2>{festive ? 'Decorar a ' + festivalName : 'Decorar a casa'}</h2><p>{festive ? 'Coleção gratuita até ' + deadline + '. A decoração fica neste dispositivo.' : 'Escolha um objeto e toque no lugar onde quer colocá-lo.'}</p></div>
+              <div><h2>{event ? `Decorar ${event.article} ${event.name}` : 'Decorar a casa'}</h2><p>{event ? 'Coleção gratuita até ' + deadline + '. A decoração fica neste dispositivo.' : 'Escolha um objeto e toque no lugar onde quer colocá-lo.'}</p></div>
               <button type="button" className="button button--quiet edit-catalog-button" onClick={() => changeTab('catalog')}>
                 <Icon name="box" /><span>Explorar catálogo</span>
               </button>
@@ -2020,8 +2020,8 @@ function App() {
           return true;
         }} /> : screen === 'catalog' ? <>
           <header className="catalog-heading">
-            <h1>{bay ? 'Coleção da Virada' : festive ? 'Coleção de Natal' : 'Um cantinho a mais'}</h1>
-            {festive ? <p>Oito objetos gratuitos até {deadline}.</p> : <details className="catalog-filters">
+            <h1>{event ? 'Coleção ' + event.collection : 'Um cantinho a mais'}</h1>
+            {event ? <p>Oito objetos gratuitos até {deadline}.</p> : <details className="catalog-filters">
               <summary>Filtrar objetos{filter === 'all' ? '' : filter === 'owned' ? ' · Meus objetos' : ' · Loja'}</summary>
               <div className="filters" aria-label="Filtrar objetos">
                 <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos</button>

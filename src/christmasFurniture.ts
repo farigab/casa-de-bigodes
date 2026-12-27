@@ -21,7 +21,8 @@ export function isChristmasItem(id: FurnitureId): id is ChristmasItem {
   return Object.hasOwn(collection, id);
 }
 
-const bayItems: Record<ChristmasItem, [string, string]> = {
+type Collection = Record<ChristmasItem, [string, string]>;
+const bayItems: Collection = {
   scratcher: ['Torre do cais', 'Um mirante listrado para ver os barcos.'],
   pillow: ['Almofada polar', 'Veludo azul com uma estrela bordada.'],
   bed: ['Observatório', 'Uma toca sob a cúpula estrelada.'],
@@ -32,9 +33,55 @@ const bayItems: Record<ChristmasItem, [string, string]> = {
   cardboard: ['Caixa das constelações', 'Uma cama macia sob as estrelas.'],
 };
 
-export function furnitureInfo(id: FurnitureId) {
-  if (!festival() || !isChristmasItem(id)) return furniture[id];
-  const [name, detail] = festival() === 'newYear' ? bayItems[id] : collection[id];
+const junina: Collection = {
+  scratcher: ['Torre de bandeirinhas', 'Um mirante de sisal para espiar a quadrilha.'],
+  pillow: ['Almofada de girassol', 'Uma flor bordada no tecido xadrez.'],
+  bed: ['Cabana de palha', 'Um telhadinho de palha para uma soneca tranquila.'],
+  toy: ['Peixe de pano', 'Uma pescaria com um peixinho de tecido azul.'],
+  bowl: ['Crocantes da roça', 'Petiscos para gatos numa tigela de estrelas amarelas.'],
+  bench: ['Banco de feno', 'Uma manta xadrez sobre um fardo de feno.'],
+  lantern: ['Balão de papel', 'Uma luminária de festa com fitas coloridas.'],
+  cardboard: ['Caixote de retalhos', 'Uma colcha macia no fundo do caixote de madeira.'],
+};
+
+const halloween: Collection = {
+  scratcher: ['Torre do crepúsculo', 'Um poste roxo com um pompom cor de abóbora.'],
+  pillow: ['Almofada crescente', 'Veludo violeta com uma lua dourada.'],
+  bed: ['Toca de abóbora', 'Um esconderijo redondo com um cabinho verde.'],
+  toy: ['Morcego de feltro', 'Um morceguinho que voa ao toque da pata.'],
+  bowl: ['Petiscos da meia-noite', 'Bocadinhos para gatos numa tigela de estrelas.'],
+  bench: ['Banco da lua', 'Um assento lilás para observar o céu da vila.'],
+  lantern: ['Abóbora sorridente', 'Um sorriso iluminado para dar boas-vindas aos gatos.'],
+  cardboard: ['Caixa de luar', 'Uma caixa forrada de veludo e enfeitada com luas.'],
+};
+
+const carnaval: Collection = {
+  scratcher: ['Torre de serpentinas', 'Lá do alto, dá para ver o bloco inteiro passar.'],
+  pillow: ['Almofada de frevo', 'Uma nota dourada bordada no veludo turquesa.'],
+  bed: ['Toca de sombrinha', 'Um telhado de gomos coloridos para descansar da folia.'],
+  toy: ['Pompom de plumas', 'Um punhado de penas coloridas que dança na ponta do fio.'],
+  bowl: ['Crocantes do bloco', 'Petiscos para gatos numa tigela cheia de pintinhas.'],
+  bench: ['Banco de tambor', 'Um tambor baixinho que virou assento para os foliões.'],
+  lantern: ['Lanterna de fitas', 'Uma esfera de papel com fitas que alcançam o chão.'],
+  cardboard: ['Caixa de confetes', 'Bolinhas douradas por fora e uma manta coral por dentro.'],
+};
+
+const pascoa: Collection = {
+  scratcher: ['Torre de margaridas', 'Um mirante de sisal enfeitado com flores do jardim.'],
+  pillow: ['Almofada em flor', 'Uma margarida branca no centro da almofada cor-de-rosa.'],
+  bed: ['Toca de ovinho', 'Um ovo pintado à mão com uma portinha para a soneca.'],
+  toy: ['Cenoura de feltro', 'Uma cenourinha de pano que balança ao toque da pata.'],
+  bowl: ['Peixinhos do jardim', 'Petiscos para gatos em forma de peixe numa tigela florida.'],
+  bench: ['Banco de lavanda', 'Um banco lilás entre as flores do jardim.'],
+  lantern: ['Ovo de luz', 'Uma luminária de vidro com flores pintadas na casca.'],
+  cardboard: ['Cesta de piquenique', 'Uma cesta de vime com uma manta xadrez bem macia.'],
+};
+
+const collections = { christmas: collection, newYear: bayItems, carnaval, pascoa, junina, halloween };
+
+export function furnitureInfo(id: FurnitureId, kind = festival()) {
+  if (!kind || !isChristmasItem(id)) return furniture[id];
+  const [name, detail] = collections[kind][id];
   return { ...furniture[id], name, detail, level: 1, cost: 0 };
 }
 
