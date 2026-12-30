@@ -61,8 +61,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.domElement.tabIndex = 0;
-  renderer.domElement.setAttribute('aria-label', 'Mapa da casa. No modo de decoração, clique com o botão direito em um móvel ou pressione R para girá-lo.');
-  renderer.domElement.style.touchAction = 'none';
+  renderer.domElement.setAttribute('aria-label', 'Mapa da casa. Ao decorar, selecione um móvel e use Girar 90° ou pressione R.');
   host.append(renderer.domElement);
   const labels = document.createElement('div');
   labels.className = 'world-labels';
@@ -1008,16 +1007,17 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     onPick({ kind: 'rotate', item: options.selected });
   }
 
-  function pointerCancel(event: PointerEvent) {
-    if (tap?.pointerId === event.pointerId) {
-      tap = undefined;
-      return;
-    }
-    if (!drag || drag.pointerId !== event.pointerId) return;
+  function cancelGesture() {
+    tap = undefined;
+    if (!drag) return;
     window.clearTimeout(drag.hold);
     drag.root.position.set(slotById.get(drag.source)!.x, heightAt(slotById.get(drag.source)!.z), slotById.get(drag.source)!.z);
     drag = undefined;
     refreshPlacements();
+  }
+
+  function pointerCancel(event: PointerEvent) {
+    if (tap?.pointerId === event.pointerId || drag?.pointerId === event.pointerId) cancelGesture();
   }
 
   if (!preview) renderer.domElement.addEventListener('pointerdown', pointerDown);
@@ -1029,6 +1029,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   renderer.domElement.addEventListener('pointercancel', pointerCancel);
 
   return {
+    cancelGesture,
     sync(next: WorldOptions) {
       const previousRequest = options?.request;
       options = next;

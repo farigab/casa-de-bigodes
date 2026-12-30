@@ -352,6 +352,7 @@ export function TankPreview() {
 }
 
 export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect)=>void; onExit:()=>void}) {
+  const consoleRef = useRef<HTMLDivElement>(null);
   const canvasRef=useRef<HTMLCanvasElement>(null),gameRef=useRef<Game|null>(null);
   if(gameRef.current===null)gameRef.current=makeLevel(0,{lives:3,score:0,weapon:0});
   const input=useRef({stack:[] as Direction[],fire:false});
@@ -360,7 +361,17 @@ export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect
   const phaseRef=useRef(phase);phaseRef.current=phase;
   const soundRef=useRef(playSound);soundRef.current=playSound;
   const syncHud=useCallback((g:Game)=>setHud({level:g.level+1,lives:g.lives,score:g.score,remaining:g.queue.length+g.enemies.filter(e=>e.alive).length,weapon:g.weapon}),[]);
-  const start=useCallback(()=>{input.current={stack:[],fire:false};const g=makeLevel(0,{lives:3,score:0,weapon:0});gameRef.current=g;syncHud(g);soundRef.current('stage');setPhase('play');},[syncHud]);
+  const showBoard = useCallback(() => {
+    if (window.matchMedia('(max-width: 760px), (max-height: 560px)').matches) {
+      consoleRef.current?.scrollIntoView({ block: 'center' });
+    }
+  }, []);
+  useEffect(() => {
+    const observer = new ResizeObserver(showBoard);
+    if (consoleRef.current) observer.observe(consoleRef.current);
+    return () => observer.disconnect();
+  }, [showBoard]);
+  const start=useCallback(()=>{input.current={stack:[],fire:false};const g=makeLevel(0,{lives:3,score:0,weapon:0});gameRef.current=g;syncHud(g);soundRef.current('stage');setPhase('play');showBoard();},[syncHud,showBoard]);
   const togglePause=useCallback(()=>{const current=phaseRef.current;if(current==='play'){soundRef.current('pause');setPhase('paused');}else if(current==='paused'){soundRef.current('pause');setPhase('play');}},[]);
   const setDirection=(dir:Direction,pressed:boolean)=>{const stack=input.current.stack.filter(d=>d!==dir);if(pressed)stack.push(dir);input.current.stack=stack;};
 
@@ -414,12 +425,12 @@ export function TankMiniGame({playSound, onExit}:{playSound:(effect:ArcadeEffect
         <button type="button" className="button button--outline" onClick={onExit}>← Voltar aos jogos</button>
         <button type="button" className="button button--primary" onClick={start}>Recomeçar</button>
       </div></header>
-    <div className="battle-layout"><div className="battle-console">
+    <div className="battle-layout"><div className="battle-console" ref={consoleRef}>
       <div className="battle-hud"><span>Fase <b>{String(hud.level).padStart(2,'0')}</b></span><span>Inimigos <b>{String(hud.remaining).padStart(2,'0')}</b></span><span>Vidas <b>{String(hud.lives).padStart(2,'0')}</b></span><strong>{formatScore(hud.score)}</strong></div>
       <div className="battle-board"><canvas ref={canvasRef} width={paintSize} height={paintSize} role="img" aria-label="Arena ilustrada de Meow City" />
         {phase!=='play'&&<div className="battle-result">
           <strong>{phase==='menu'?'Meow City':phase==='paused'?'Pausado':phase==='transition'?`Fase ${hud.level+1}`:phase==='win'?'Vitória':'Fim de jogo'}</strong>
-          <span>{phase==='menu'?'Proteja a águia e impeça os ratos de invadir.':phase==='paused'?'Pressione P ou Esc para continuar.':phase==='transition'?'Prepare-se para a próxima fase.':phase==='win'?`Duas fases concluídas · ${formatScore(hud.score)} pontos`:'A base foi perdida ou suas vidas acabaram.'}</span>
+          <span>{phase==='menu'?'Proteja a águia e impeça os ratos de invadir.':phase==='paused'?'Toque em Continuar ou pressione P ou Esc.':phase==='transition'?'Prepare-se para a próxima fase.':phase==='win'?`Duas fases concluídas · ${formatScore(hud.score)} pontos`:'A base foi perdida ou suas vidas acabaram.'}</span>
           {(phase==='menu'||phase==='over'||phase==='win')&&<button className="button button--primary" onClick={start}>{phase==='menu'?'Iniciar missão':'Jogar novamente'} · Enter</button>}
         </div>}
       </div>

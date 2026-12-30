@@ -123,6 +123,8 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
     const startPinch = (event: TouchEvent) => {
       if (event.touches.length !== 2) { pinchDistance = 0; return; }
       event.preventDefault();
+      // A pinch can start on a piece of furniture or a highlighted slot.
+      world.current?.cancelGesture();
       pinchDistance = distance(event.touches);
     };
     const movePinch = (event: TouchEvent) => {

@@ -34,12 +34,20 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
   const [catFacing, setCatFacing] = useState<'front' | 'left' | 'right'>('front');
 
   useEffect(() => { onCatchRef.current = onCatch; }, [onCatch]);
+  // Keep the full touch target inside the room, including after a rotation.
+  function toyBounds(width: number, height: number) {
+    const insetX = Math.max(10, (toyElement.current?.offsetWidth ?? 0) * 50 / width);
+    const insetY = Math.max(15, (toyElement.current?.offsetHeight ?? 0) * 50 / height);
+    return { minX: insetX, maxX: 100 - insetX, minY: 35, maxY: 100 - insetY };
+  }
+
   function pointFrom(event: ReactPointerEvent<HTMLElement>): Point {
     const rect = stage.current?.getBoundingClientRect();
-    if (!rect) return startToy;
+    if (!rect?.width || !rect.height) return startToy;
+    const bounds = toyBounds(rect.width, rect.height);
     return {
-      x: clamp((event.clientX - rect.left) / rect.width * 100, 10, 90),
-      y: clamp((event.clientY - rect.top) / rect.height * 100, 35, 85),
+      x: clamp((event.clientX - rect.left) / rect.width * 100, bounds.minX, bounds.maxX),
+      y: clamp((event.clientY - rect.top) / rect.height * 100, bounds.minY, bounds.maxY),
     };
   }
 
@@ -121,7 +129,13 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
       previousTime = now;
       const toy = toyAt.current;
       const speed = toyVelocity.current;
-      const bounds = { minX: 10, maxX: 90, minY: 35, maxY: 85 };
+      const stageSize = stage.current?.getBoundingClientRect();
+      if (!stageSize?.width || !stageSize.height) {
+        frame.current = requestAnimationFrame(animate);
+        return;
+      }
+      const { width, height } = stageSize;
+      const bounds = toyBounds(width, height);
       if (!dragging.current) {
         toy.x += speed.x * dt;
         toy.y += speed.y * dt;
@@ -140,17 +154,14 @@ export function CatPlayScene({ appearance, name, area, canPlay, onCatch }: {
 
       const cat = catAt.current;
       const catSpeed = catVelocity.current;
-      const stageSize = stage.current?.getBoundingClientRect();
-      const dx = (toy.x - cat.x) * (stageSize?.width ?? 1) / 100;
-      const dy = (toy.y - cat.y) * (stageSize?.height ?? 1) / 100;
+      const dx = (toy.x - cat.x) * width / 100;
+      const dy = (toy.y - cat.y) * height / 100;
       const distance = Math.hypot(dx, dy);
-      const normalizedX = dx / (stageSize?.width ?? 1) * 100;
-      const normalizedY = dy / (stageSize?.height ?? 1) * 100;
+      const normalizedX = toy.x - cat.x;
+      const normalizedY = toy.y - cat.y;
       const length = Math.max(.001, Math.hypot(normalizedX, normalizedY));
       // Keep velocity in screen units while steering so acceleration is independent
       // of the stage's aspect ratio. Cats build speed gradually and brake near prey.
-      const width = stageSize?.width ?? 1;
-      const height = stageSize?.height ?? 1;
       let vx = catSpeed.x * width / 100;
       let vy = catSpeed.y * height / 100;
       const targetSpeed = clamp((distance - 34) * 1.05, 0, 78);

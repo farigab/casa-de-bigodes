@@ -765,24 +765,28 @@ function DecorationInventory({ items, game, selected, showUnlocks, onItem, onCat
   onItem: (id: FurnitureId) => void; onCatalog: () => void;
 }) {
   const [pageIndex, setPage] = useState(0);
-  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 760px)').matches);
-  const perPage = compact ? 3 : 5;
+  const shelf = useRef<HTMLDivElement>(null);
+  const [perPage, setPerPage] = useState(3);
   const pages = Math.ceil((items.length + Number(showUnlocks)) / perPage);
   const page = Math.max(0, Math.min(pageIndex, pages - 1));
   const selectedIndex = selected ? items.indexOf(selected) : -1;
 
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 760px)');
-    const resize = () => setCompact(query.matches);
-    query.addEventListener('change', resize);
-    return () => query.removeEventListener('change', resize);
+    const observer = new ResizeObserver(([entry]) => {
+      // Reserve two 44px arrows and both gaps even when pagination disappears.
+      const available = entry.contentRect.width - 96;
+      setPerPage(Math.max(1, Math.min(5, Math.floor(available / 88))));
+    });
+    if (shelf.current) observer.observe(shelf.current);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
     if (selectedIndex >= 0) setPage(Math.floor(selectedIndex / perPage));
   }, [selectedIndex, perPage]);
 
-  return <div className="edit-inventory-row" data-paged={pages > 1}>
+  return <div ref={shelf} className="edit-inventory-row" data-paged={pages > 1}
+    style={{ '--shelf-size': perPage } as CSSProperties}>
     {pages > 1 && <button type="button" className="edit-page" aria-label="Objetos anteriores" aria-controls="edit-inventory"
       aria-disabled={page === 0} onClick={() => { if (page > 0) setPage(page - 1); }}>‹</button>}
     <div className="edit-inventory-pages" id="edit-inventory">
@@ -882,7 +886,22 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
   onClose: () => void; onSelect: (id: FurnitureId) => void; onInteract: (id: CatId) => void;
   onAlbum: () => void; onCare: (action: CareAction) => void; onAdopt: (id: VisitorId) => void;
 }) {
-  if (inspection.kind === 'item') return <aside className="home-context home-context--item" aria-labelledby="inspection-title">
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const stacked = window.matchMedia('(max-width: 519px), (max-width: 760px) and (orientation: portrait)');
+    const showPanel = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      panel.scrollTop = 0;
+      if (stacked.matches) panel.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
+    };
+    showPanel();
+    stacked.addEventListener('change', showPanel);
+    return () => stacked.removeEventListener('change', showPanel);
+  }, [inspection]);
+
+  if (inspection.kind === 'item') return <aside ref={panelRef} className="home-context home-context--item" aria-labelledby="inspection-title">
     <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>
     <div className="context-portrait" data-tone={furnitureInfo(inspection.id).color}><Sprite id={inspection.id} /></div>
     <ItemDetails key={inspection.id} id={inspection.id} game={game} now={now} feedback={feedback} onSelect={onSelect} onCare={onCare} />
@@ -894,7 +913,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
   const waiting = visitor && game.visitors.includes(visitor);
   if (waiting) {
     const hasRoom = game.residents.length < residentLimit(game);
-    return <aside className="home-context home-context--visitor arch" aria-labelledby="inspection-title">
+    return <aside ref={panelRef} className="home-context home-context--visitor arch" aria-labelledby="inspection-title">
       <div className="context-portrait" data-tone={cat.color}><Sprite id={id} /></div>
       <p>Alguém bateu à porta</p>
       <h2 id="inspection-title">{catName(game, id)}</h2>
@@ -908,7 +927,7 @@ function HomeContextPanel({ inspection, game, now, feedback, skillGain, onClose,
   const wellbeing = catWellbeing(game, id);
   const activity = activityFor(id, game.layout, Math.max(1, game.cycle), wellbeing.energy, wellbeing.mood);
   const bond = affectionProgress(game, id);
-  return <aside className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
+  return <aside ref={panelRef} className={`home-context ${skillGain === undefined ? '' : 'home-context--skills arch'}`} aria-labelledby="inspection-title">
     {skillGain === undefined && <button className="context-close" type="button" onClick={onClose} aria-label="Fechar painel"><Icon name="close" /></button>}
     <div className="context-portrait" data-tone={cats[catAppearance(game, id)].color}><CatModelPreview id={catAppearance(game, id)} /></div>
     <div className="cat-profile-title"><h2 id="inspection-title">{catName(game, id)}</h2><span className="cat-bond-pill">Afeto · Nível {bond.level}</span></div>
@@ -1552,6 +1571,7 @@ function App() {
   }
 
   function toggleEditing() {
+    window.scrollTo(0, 0);
     setEditing(!editing);
     setInspection(null);
     setSelected(null);
@@ -1981,7 +2001,7 @@ function App() {
               </button>
             </div>}
             {panel && <HomeContextPanel inspection={panel} game={village} now={now} feedback={playId ? '' : feedback?.text ?? ''}
-              skillGain={skillGain} onClose={() => setInspection(null)} onSelect={select} onInteract={openPlay}
+              skillGain={skillGain} onClose={() => { setInspection(null); window.scrollTo(0, 0); }} onSelect={select} onInteract={openPlay}
               onAlbum={() => changeTab('album')} onCare={action => void care(action, true)} onAdopt={adopt} />}
           </div>
 
@@ -1989,7 +2009,7 @@ function App() {
             <header className="edit-dock-heading">
               <div><h2>{event ? `Decorar ${event.article} ${event.name}` : 'Decorar a casa'}</h2><p>{event ? 'Coleção gratuita até ' + deadline + '. A decoração fica neste dispositivo.' : 'Escolha um objeto e toque no lugar onde quer colocá-lo.'}</p></div>
               <button type="button" className="button button--quiet edit-catalog-button" onClick={() => changeTab('catalog')}>
-                <Icon name="box" /><span>Explorar catálogo</span>
+                <Icon name="box" /><span><span className="edit-catalog-verb">Explorar </span>catálogo</span>
               </button>
             </header>
             <DecorationInventory items={dockItems} game={village} selected={selected} showUnlocks={nextCatalogUnlocks.length > 0}
@@ -2003,6 +2023,7 @@ function App() {
             </div>}
             {(selected || status) && <div className="edit-status">
               <span role="status">{status || 'Escolha um lugar destacado no mapa.'}</span>
+              {selected && selectedSlot && <button className="text-button" onClick={() => void rotateFurniture(selected)}>Girar 90°</button>}
               {selectedSlot && <button className="text-button" onClick={storeSelected}>Guardar objeto</button>}
               {selected && <button className="text-button" onClick={() => { setSelected(null); setStatus(''); }}>Cancelar seleção</button>}
             </div>}

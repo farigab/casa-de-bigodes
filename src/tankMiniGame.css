@@ -44,6 +44,8 @@
 .legend-steel { background: #b4b7b2; }
 .legend-water { background: #7396b0; }
 @media (max-width: 760px) {
+  .app--minigames:has(.battle-console) .header { position: relative; }
+  .battle-board { width: min(100%, 100svh - 200px, 520px); }
   .battle-layout { grid-template-columns: minmax(0, 558px); }
   .minigame-heading { align-items: start; flex-direction: column; gap: 12px; }
   .battle-help-icon { float: right; }
@@ -53,4 +55,22 @@
   .battle-hud { gap: 4px; font-size: 13px; }
   .battle-console { padding: 9px; }
   .battle-action-buttons { flex-direction: column; gap: 4px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .app--minigames:has(.battle-console) .header { position: relative; }
+  .battle-layout { grid-template-columns: minmax(0, 860px); }
+  .battle-console {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, min(100svh - 66px, 480px)) minmax(92px, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+  }
+  .battle-hud { grid-column: 1 / -1; margin: 0; }
+  .battle-board { grid-area: 2 / 2; width: 100%; }
+  .battle-controls { display: contents; }
+  .battle-dpad { grid-area: 2 / 1; justify-self: center; }
+  .battle-action-buttons { grid-area: 2 / 3; flex-direction: column; justify-self: center; }
+  .battle-result { gap: 6px; font-size: 13px; }
+  .battle-result .button { padding-inline: 8px; }
 }

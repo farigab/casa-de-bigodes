@@ -46,7 +46,9 @@ export function CatPlayModel({ id, pose, facing }: { id: CatId; pose: Pose; faci
 
   useEffect(() => {
     const element = host.current;
-    if (!element || festive) return;
+    // The painted poses keep the game playable without downloading a large GLB.
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (!element || festive || connection?.saveData) return;
     let renderer: T.WebGLRenderer;
     try {
       renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
