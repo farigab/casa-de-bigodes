@@ -15,12 +15,14 @@ import { catBodyRadius, featureApproachGap, houseObstacles, nearestFloor, passab
 import { makeCat, makeFurniture, makeHouse, Models } from './houseModels.ts';
 import { catPoseCanvas, catPoseStyle, walkStep, type CatPose } from './catArt.ts';
 import { daylightAt } from './worldTime.ts';
+import { bindMapGestures, moveCamera } from './mapCamera.ts';
 
 export type MapPick = { kind: 'cat'; id: CatId } | { kind: 'item'; id: FurnitureId } | { kind: 'feature'; id: HouseFeatureId }
   | { kind: 'rotate'; item: FurnitureId } | { kind: 'slot'; id: SlotId } | { kind: 'move'; item: FurnitureId; slot: SlotId }
   | { kind: 'move-start'; item: FurnitureId }
   | { kind: 'area'; id: Exclude<HouseView, 'all'> };
 export type WorldOptions = { game: GameState; view: HouseView; zoom: number; editing: boolean;
+  compact: boolean; cameraReset: number;
   selected: FurnitureId | null; request: HouseRequest | null; onObjectVisit?: (item: FurnitureId, cat: CatId) => void; onFeatureVisit?: (id: HouseFeatureId, cat?: CatId) => void };
 
 type HouseVisit = FurnitureVisit & { feature?: HouseFeatureId };
@@ -195,6 +197,8 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let lastDaylightCheck = 0;
   let currentDaylight = daylightAt(sceneryTime(Date.now(), festive));
   let scale = 1;
+  let manualCamera = false;
+  let unbindGestures: (() => void) | undefined;
   let drag: DragState | undefined;
   let tap: TapState | undefined;
   let mouseOverMap = false;
@@ -671,16 +675,17 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     frame = requestAnimationFrame(animate);
     const dt = earlier ? Math.min(.055, (milliseconds - earlier) / 1000) : .016;
     earlier = milliseconds;
-    const cameraArea = options?.view && options.view !== 'all' ? areas[options.view] : undefined;
-    const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
-    const zoom = options?.zoom ?? 1;
-    // Center on the selected room as the player zooms in, keeping the whole house in view at 1×.
-    const focus = cameraArea ? clamp((zoom - 1) / .85, 0, 1) : 0;
-    lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus, factor);
-    lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus, factor);
-    scale = T.MathUtils.lerp(scale, zoom, factor);
+    if (!manualCamera) {
+      const cameraArea = options?.view && options.view !== 'all' ? areas[options.view] : undefined;
+      const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
+      const zoom = options?.zoom ?? 1;
+      const focus = cameraArea ? clamp((zoom - 1) / .85, 0, 1) : 0;
+      lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus, factor);
+      lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus, factor);
+      lookAt.y = estate ? (1.55 + heightAt(-2)*.5) * (1-focus) + (.55 + heightAt(cameraArea?.z ?? 0))*focus : .68;
+      scale = T.MathUtils.lerp(scale, zoom, factor);
+    }
     const ratio = width / height;
-    lookAt.y = estate ? (1.55 + heightAt(-2)*.5) * (1-focus) + (.55 + heightAt(cameraArea?.z ?? 0))*focus : .68;
     const extent = overviewHeight / scale;
     camera.left = -extent * ratio / 2;
     camera.right = -camera.left;
@@ -809,7 +814,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     const pick = pickTarget(objects);
     if (pick) { onPick(pick); return; }
     if (!intersectFloor()) return;
-    if (!options.editing) {
+    if (!options.editing && !options.compact) {
       const id = Math.abs(hit.x) <= halfWidth && Math.abs(hit.z) <= halfDepth && plan.roomAt(hit);
       if (id && id !== options.view) onPick({ kind: 'area', id });
     }
@@ -870,7 +875,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
       const canPlace = item
         ? source ? placeable(item, source, slot.id) : !placed
         : !!placed;
-      const inView = !!item || options.view === 'all' || options.view === slot.area;
+      const inView = options.compact || !!item || options.view === 'all' || options.view === slot.area;
       const marker = placements.get(slot.id)!;
       marker.visible = options.editing && canPlace && inView;
       const active = drag?.active && drag.target === slot.id;
@@ -1020,6 +1025,16 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (tap?.pointerId === event.pointerId || drag?.pointerId === event.pointerId) cancelGesture();
   }
 
+  function enableGestures() {
+    return bindMapGestures(host, () => !!drag && (drag.active || drag.startedInEdit), cancelGesture, (from, to) => {
+      const { dx, dz, zoom } = moveCamera(from, to, scale, overviewHeight / height, cameraRight, offset.y / offset.length());
+      manualCamera = true;
+      scale = zoom;
+      lookAt.x = clamp(lookAt.x + dx, -halfWidth, halfWidth);
+      lookAt.z = clamp(lookAt.z + dz, -halfDepth, halfDepth);
+    });
+  }
+
   if (!preview) renderer.domElement.addEventListener('pointerdown', pointerDown);
   if (!preview) renderer.domElement.addEventListener('contextmenu', contextMenu);
   if (!preview) renderer.domElement.addEventListener('keydown', keyDown);
@@ -1032,6 +1047,12 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     cancelGesture,
     sync(next: WorldOptions) {
       const previousRequest = options?.request;
+      if (next.compact !== options?.compact) {
+        unbindGestures?.();
+        unbindGestures = next.compact ? enableGestures() : undefined;
+        manualCamera = false;
+      }
+      if (next.cameraReset !== options?.cameraReset || next.zoom !== options?.zoom) manualCamera = false;
       options = next;
       if (next.editing) showCatHighlight(undefined);
       const decor = JSON.stringify(slots.map(slot => {
@@ -1048,6 +1069,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     },
     dispose() {
       disposed = true;
+      unbindGestures?.();
       window.clearTimeout(gestationTimeout);
       window.clearTimeout(drag?.hold);
       cancelAnimationFrame(frame);

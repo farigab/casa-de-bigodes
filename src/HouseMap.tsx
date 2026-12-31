@@ -11,12 +11,14 @@ import { areaIds, areas, homePlan, type AreaId, type HouseFeatureId, type HouseV
 import { estatePlan } from './estatePlans.ts';
 import type { MapPick, createHouseWorld } from './houseWorld.ts';
 import { dayPhaseAt } from './worldTime.ts';
+import { maxZoom, minZoom, scaleZoom } from './mapCamera.ts';
 
 type Props = {
   festive?: boolean; preview?: boolean; showAreas?: boolean; game: GameState; view: HouseView; zoom: number; editing: boolean; selected: FurnitureId | null;
   request: HouseRequest | null;
   now?: number;
   assistant?: ReactNode;
+  cameraReset?: number;
   onView: (view: HouseView) => void; onPick: (choice: MapPick) => void;
   onRoom: (id: CatId, area: AreaId) => void;
   onObjectVisit?: (item: FurnitureId, cat: CatId) => void;
@@ -25,12 +27,7 @@ type Props = {
   onZoom: Dispatch<SetStateAction<number>>;
 };
 
-const minZoom = .65;
-const maxZoom = 2.8;
-
-function scaleZoom(zoom: number, factor: number) {
-  return Math.max(minZoom, Math.min(maxZoom, zoom * factor));
-}
+const compactMap = '(max-width: 760px), (max-width: 1100px) and (max-height: 560px), (max-width: 1100px) and (pointer: coarse)';
 
 export function HouseClock({ now, festive = false }: { now: number; festive?: boolean }) {
   const day = dayPhaseAt(sceneryTime(now, festive));
@@ -41,30 +38,38 @@ export function HouseClock({ now, festive = false }: { now: number; festive?: bo
   </div>;
 }
 
-export function HouseMap({ festive = false, preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, onView, onPick, onRoom, onZoom, onFeatureVisit, onObjectVisit, onDecorate }: Props) {
+export function HouseMap({ festive = false, preview = false, showAreas = true, game, view, zoom, editing, selected, request, now, assistant, cameraReset = 0, onView, onPick, onRoom, onZoom, onFeatureVisit, onObjectVisit, onDecorate }: Props) {
   const property = festive ? 'snow' : currentProperty(game);
   const features = festivalFeatures(festive ? festival() : null);
   const mount = useRef<HTMLDivElement>(null);
   const world = useRef<ReturnType<typeof createHouseWorld> | undefined>(undefined);
   const pickRef = useRef(onPick);
   const [mode, setMode] = useState<'loading' | '3d' | 'plan'>('loading');
-  const options = { game, view, zoom, editing, selected, request, onFeatureVisit, onObjectVisit };
+  const [compact, setCompact] = useState(() => window.matchMedia(compactMap).matches);
+  const options = { game, view, zoom, editing, selected, request, onFeatureVisit, onObjectVisit, compact, cameraReset };
   const optionsRef = useRef(options);
   const source = selected && findItem(game.layout, selected);
   const plan = mode === 'plan' ? (property === 'home' ? homePlan : estatePlan(festive ? 'christmas' : property)) : undefined;
   // Keep every room available as a destination while furniture is selected.
   const valid = plan?.slots.filter(slot => {
     const item = game.layout[slot.id];
-    return (selected || view === 'all' || slot.area === view) &&
+    return (compact || selected || view === 'all' || slot.area === view) &&
       (item ? !selected || (!!source && selected !== item) : !!selected);
   }) ?? [];
-  const visibleAreas = selected || view === 'all' ? areaIds : [view];
+  const visibleAreas = compact || selected || view === 'all' ? areaIds : [view];
 
   useEffect(() => {
-    optionsRef.current = { game, view, zoom, editing, selected, request, onFeatureVisit, onObjectVisit };
+    const query = window.matchMedia(compactMap);
+    const update = () => setCompact(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    optionsRef.current = { game, view, zoom, editing, selected, request, onFeatureVisit, onObjectVisit, compact, cameraReset };
     pickRef.current = onPick;
     world.current?.sync(optionsRef.current);
-  }, [game, view, zoom, editing, selected, request, onPick, onFeatureVisit, onObjectVisit]);
+  }, [game, view, zoom, editing, selected, request, onPick, onFeatureVisit, onObjectVisit, compact, cameraReset]);
 
   useEffect(() => {
     const host = mount.current;
@@ -114,7 +119,7 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
 
   useEffect(() => {
     const host = mount.current;
-    if (!host || mode !== '3d') return;
+    if (!host || mode !== '3d' || compact) return;
     let pinchDistance = 0;
     const distance = (touches: TouchList) => Math.hypot(
       touches[0].clientX - touches[1].clientX,
@@ -148,7 +153,7 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
       host.removeEventListener('touchend', endPinch);
       host.removeEventListener('touchcancel', endPinch);
     };
-  }, [mode, onZoom]);
+  }, [mode, onZoom, compact]);
 
   useEffect(() => {
     if (mode !== 'plan' || preview || editing || !request) return;
@@ -159,9 +164,10 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
     }
   }, [mode, preview, editing, request, game.layout, features, onFeatureVisit, onObjectVisit]);
 
+  const showFilters = showAreas && !compact;
   return <>
-    {(showAreas || !preview) && <div className="world-toolbar">
-      {showAreas && <div className="world-areas" role="group" aria-label="Áreas da casa">
+    {(showFilters || (!preview && !editing)) && <div className="world-toolbar">
+      {showFilters && <div className="world-areas" role="group" aria-label="Áreas da casa">
         <button type="button" aria-pressed={view === 'all'} onClick={() => onView('all')}>Casa toda</button>
         {areaIds.map(id => <button type="button" key={id} aria-pressed={view === id}
           onClick={() => onView(id)}><i aria-hidden="true" style={{ background: areas[id].color }} />{areas[id].name}</button>)}
@@ -177,15 +183,17 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
       </div>}
       {!preview && now !== undefined && <HouseClock now={now} festive={festive} />}
     </div>}
-    <div data-property={property} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
+    <div data-property={property} data-gestures={compact || undefined} className={`world-stage world-stage--${mode}${editing ? ' world-stage--editing' : ''}`}>
       <div className="world-canvas" ref={mount} />
       <ChristmasGarden />
       {mode === 'loading' && <p className="world-loading" role="status">Montando a casa…</p>}
       {mode === 'plan' && <div className="world-plan" aria-label="Planta interativa da casa">
         {visibleAreas.map(area => <section key={area}>
-          <button className="plan-title" type="button" onClick={() => onView(area)}>
-            <i style={{ background: areas[area].color }} />{areas[area].name}
-          </button>
+          {compact
+            ? <h3 className="plan-title"><i style={{ background: areas[area].color }} />{areas[area].name}</h3>
+            : <button className="plan-title" type="button" onClick={() => onView(area)}>
+              <i style={{ background: areas[area].color }} />{areas[area].name}
+            </button>}
           <div className="plan-slots">
             {plan?.slots.filter(slot => slot.area === area).map(slot => {
               const item = game.layout[slot.id];
@@ -210,7 +218,7 @@ export function HouseMap({ festive = false, preview = false, showAreas = true, g
         </section>)}
       </div>}
     </div>
-    {mode === '3d' && <div className="world-zoom" role="group" aria-label="Zoom da casa">
+    {mode === '3d' && !compact && <div className="world-zoom" role="group" aria-label="Zoom da casa">
       <button type="button" aria-label="Diminuir zoom" disabled={zoom <= minZoom} onClick={() => onZoom(value => scaleZoom(value, 1 / 1.2))}>−</button>
       <button type="button" aria-label="Aumentar zoom" disabled={zoom >= maxZoom} onClick={() => onZoom(value => scaleZoom(value, 1.2))}>+</button>
     </div>}

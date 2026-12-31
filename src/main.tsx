@@ -1359,6 +1359,7 @@ function App() {
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<HouseView>('all');
   const [zoom, setZoom] = useState(1);
+  const [cameraReset, setCameraReset] = useState(0);
   const [rooms, setRooms] = useState<Partial<Record<CatId, AreaId>>>({});
   const updateRoom = useCallback((id: CatId, area: AreaId) => {
     setRooms(current => current[id] === area ? current : { ...current, [id]: area });
@@ -1573,15 +1574,14 @@ function App() {
   function toggleEditing() {
     window.scrollTo(0, 0);
     setEditing(!editing);
-    setInspection(null);
     setSelected(null);
     setPendingPurchase(null);
-    setView('all');
-    setZoom(1);
+    navigateMap('all');
     setStatus('');
   }
 
   function navigateMap(next: HouseView) {
+    setCameraReset(value => value + 1);
     setView(next);
     setInspection(null);
     setZoom(next === 'all' ? 1 : 1.85);
@@ -1958,7 +1958,7 @@ function App() {
               </button>}
             </aside>}
             <section className="world-panel" id="room" aria-label={event?.name ?? 'Mapa da casa'}>
-              <HouseMap festive={festive} key={kind ?? mapProperty} game={village} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom}
+              <HouseMap festive={festive} key={kind ?? mapProperty} game={village} view={recap || welcome ? 'all' : view} zoom={recap || welcome ? 1 : zoom} cameraReset={cameraReset}
                 editing={decorating} selected={decorating ? selected : null} request={furnitureRequest}
                 now={showClockInHeader ? undefined : now}
                 assistant={exploring && !wakeLockEnabled ? <MeiAssistant /> : undefined}
