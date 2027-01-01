@@ -192,6 +192,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   let width = 1;
   let height = 1;
   let overviewHeight = 13.7;
+  let openingZoom = 1;
   let frame = 0;
   let earlier = 0;
   let lastDaylightCheck = 0;
@@ -223,16 +224,22 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     destinationButtons.set(slot.id, button);
   }
 
-  function resize() {
-    width = Math.max(1, host.clientWidth);
-    height = Math.max(1, host.clientHeight);
-    // A higher, slightly diagonal view makes better use of a tall canvas.
+  function frameMap() {
     const ratio = width / height;
+    // On tall phones, open closer and leave the full overview available at 1×.
+    const tall = options?.compact && !preview ? T.MathUtils.smoothstep(height / width, .62, 1.35) : 0;
+    openingZoom = 1 + .5 * tall;
     const portrait = estate ? 0 : T.MathUtils.smoothstep(1.85 - ratio, 0, .8);
-    offset.set(8 * portrait, 16 + 23 * portrait, 28);
+    offset.set(8 * portrait, 16 + (estate ? 17 * tall : 23 * portrait), 28);
     overviewHeight = estate
       ? Math.max(17.2 + heightAt(-2), 35.4 / ratio)
       : Math.max(13.7 + 10 * portrait, (28.8 + 1.4 * portrait) / ratio);
+  }
+
+  function resize() {
+    width = Math.max(1, host.clientWidth);
+    height = Math.max(1, host.clientHeight);
+    frameMap();
     renderer.setSize(width, height, false);
   }
   const observer = new ResizeObserver(resize);
@@ -678,7 +685,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
     if (!manualCamera) {
       const cameraArea = options?.view && options.view !== 'all' ? areas[options.view] : undefined;
       const factor = reduce.matches ? 1 : Math.min(1, dt * 6);
-      const zoom = options?.zoom ?? 1;
+      const zoom = options?.view === 'all' && !options.editing && options.zoom === 1 ? openingZoom : options?.zoom ?? 1;
       const focus = cameraArea ? clamp((zoom - 1) / .85, 0, 1) : 0;
       lookAt.x = T.MathUtils.lerp(lookAt.x, (cameraArea?.x ?? 0) * focus, factor);
       lookAt.z = T.MathUtils.lerp(lookAt.z, (cameraArea?.z ?? 0) * focus, factor);
@@ -1046,14 +1053,15 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
   return {
     cancelGesture,
     sync(next: WorldOptions) {
-      const previousRequest = options?.request;
-      if (next.compact !== options?.compact) {
+      const previous = options;
+      options = next;
+      if (next.compact !== previous?.compact) {
+        frameMap();
         unbindGestures?.();
         unbindGestures = next.compact ? enableGestures() : undefined;
         manualCamera = false;
       }
-      if (next.cameraReset !== options?.cameraReset || next.zoom !== options?.zoom) manualCamera = false;
-      options = next;
+      if (next.cameraReset !== previous?.cameraReset || next.zoom !== previous?.zoom) manualCamera = false;
       if (next.editing) showCatHighlight(undefined);
       const decor = JSON.stringify(slots.map(slot => {
         const item = next.game.layout[slot.id];
@@ -1064,7 +1072,7 @@ export function createHouseWorld(host: HTMLElement, onPick: (choice: MapPick) =>
         .map(litter => `${litter.id}:${litter.readyAt}:${litter.parents.join(',')}`).join('|');
       const planKey = `${decor}|${next.game.cycle}|${next.game.residents.join(',')}|${breedingKey}`;
       if (planKey !== previousPlan) { previousPlan = planKey; setTargets(next.game); }
-      if (next.request && next.request !== previousRequest) invite(next.request, next.game);
+      if (next.request && next.request !== previous?.request) invite(next.request, next.game);
       refreshPlacements();
     },
     dispose() {
